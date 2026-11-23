@@ -406,6 +406,8 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       name,
       class: studentClass,
       roll,
+      stream,
+      year,
       photoUrl,
       personalDetails,
       address,
@@ -468,6 +470,8 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       guardianOccupation: familyDetails?.guardianOccupation ? String(familyDetails.guardianOccupation).trim() : ''
     };
 
+    const cleanStream = (stream !== undefined ? String(stream).trim() : '') || (academicStatus?.stream ? String(academicStatus.stream).trim() : '');
+    const cleanYear = (year !== undefined ? String(year).trim() : '') || (academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : '') || (academicStatus?.year ? String(academicStatus.year).trim() : '');
     const mergedAcademic = {
       admissionNo: academicStatus?.admissionNo ? String(academicStatus.admissionNo).trim() : '',
       admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : new Date().toISOString().split('T')[0],
@@ -475,8 +479,8 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       admissionStatus: academicStatus?.admissionStatus || 'Confirmed',
       rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
       previousCollege: academicStatus?.previousCollege ? String(academicStatus.previousCollege).trim() : '',
-      stream: academicStatus?.stream ? String(academicStatus.stream).trim() : '',
-      degreeYear: academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : ''
+      stream: cleanStream,
+      degreeYear: cleanYear
     };
 
     // Always auto-assign next sequential roll number for the chosen class
@@ -491,6 +495,8 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       name: String(name).trim(),
       class: String(studentClass).trim(),
       roll: rollNum,
+      ...(cleanStream ? { stream: cleanStream } : {}),
+      ...(cleanYear ? { year: cleanYear } : {}),
       photoUrl: (photoUrl && String(photoUrl).trim()) ? String(photoUrl).trim() : 'default_avatar.jpg',
       personalDetails: mergedPersonal,
       address: mergedAddress,

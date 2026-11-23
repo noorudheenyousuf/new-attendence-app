@@ -3,7 +3,7 @@ const mongoose = require('mongoose');
 const appSettingsSchema = new mongoose.Schema({
   appName: {
     type: String,
-    default: 'REGISTERLY',
+    default: 'MAMBA HAJAR APP',
     trim: true
   },
   schoolName: {
@@ -13,7 +13,7 @@ const appSettingsSchema = new mongoose.Schema({
   },
   appLogo: {
     type: String,
-    default: '',
+    default: '/icons/mamba-logo.png',
     trim: true
   },
   headerActionButton: {

@@ -80,7 +80,7 @@ function validateStudentOptionalFields({ personalDetails, address, familyDetails
   return { valid: true };
 }
 
-// Helper: Compute attendance % for a list of students or single student from existing Attendance data
+// Helper: Compute attendance % and sessions {total, present, absent, leave} for a list of students or single student from existing Attendance data
 async function attachAttendanceStatsToStudents(studentsList) {
   if (!Array.isArray(studentsList) || studentsList.length === 0) return [];
   const allAttendance = await Attendance.find({}, 'records isPrivate ownerEmail').lean();
@@ -104,12 +104,31 @@ async function attachAttendanceStatsToStudents(studentsList) {
         }
       }
     }
-    const percentage = sessions > 0 ? Number(((present / sessions) * 100).toFixed(1)) : null;
-    st.attendancePercentage = percentage;
-    st.attendanceSessions = sessions;
-    st.attendancePresent = present;
-    st.attendanceAbsent = absent;
-    st.attendanceLeave = leave;
+    if (sessions > 0) {
+      const percentage = Number(((present / sessions) * 100).toFixed(1));
+      st.attendance = Math.round((present / sessions) * 100);
+      st.sessions = { total: sessions, present, absent, leave };
+      st.attendancePercentage = percentage;
+      st.attendanceSessions = sessions;
+      st.attendancePresent = present;
+      st.attendanceAbsent = absent;
+      st.attendanceLeave = leave;
+    } else {
+      delete st.attendance;
+      delete st.sessions;
+      delete st.attendancePercentage;
+      delete st.attendanceSessions;
+      delete st.attendancePresent;
+      delete st.attendanceAbsent;
+      delete st.attendanceLeave;
+    }
+    // Normalize top-level stream and year for seamless compatibility with old & new records
+    const resolvedStream = st.stream || st.academicStatus?.stream || '';
+    const resolvedYear = st.year || st.academicStatus?.degreeYear || '';
+    if (resolvedStream) st.stream = resolvedStream;
+    else delete st.stream;
+    if (resolvedYear) st.year = resolvedYear;
+    else delete st.year;
     return st;
   });
 }
@@ -228,7 +247,8 @@ router.get('/public-submit-meta', async (req, res) => {
     res.json({
       success: true,
       data: {
-        appName: (settings && settings.appName) ? settings.appName : 'REGISTERLY',
+        appName: (settings && settings.appName) ? settings.appName : 'MAMBA HAJAR APP',
+        appLogo: (settings && settings.appLogo) ? settings.appLogo : '/icons/mamba-logo.png',
         schoolName: (settings && settings.schoolName) ? settings.schoolName : '',
         currentAcademicYear: (settings && settings.currentAcademicYear) ? settings.currentAcademicYear : '2026-27',
         classes: classes.map(c => c.name),
@@ -262,6 +282,8 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
     const {
       name,
       class: studentClass,
+      stream,
+      year,
       photoUrl,
       personalDetails,
       address,
@@ -283,11 +305,15 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
     const nextId = await Student.getNextStudentId();
 
     const isGuardianOther = familyDetails && familyDetails.guardian === 'Other';
+    const cleanStream = (stream !== undefined ? String(stream).trim() : '') || (academicStatus?.stream ? String(academicStatus.stream).trim() : '');
+    const cleanYear = (year !== undefined ? String(year).trim() : '') || (academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : '') || (academicStatus?.year ? String(academicStatus.year).trim() : '');
     const newStudent = await Student.create({
       studentId: nextId,
       name: String(name).trim(),
       class: cleanClass,
       roll: autoRoll,
+      ...(cleanStream ? { stream: cleanStream } : {}),
+      ...(cleanYear ? { year: cleanYear } : {}),
       photoUrl: photoUrl || '',
       personalDetails: {
         dob: personalDetails?.dob ? String(personalDetails.dob).trim() : '',
@@ -322,8 +348,8 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
         admissionStatus: 'Pending Verification',
         rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
         previousCollege: academicStatus?.previousCollege ? String(academicStatus.previousCollege).trim() : '',
-        stream: academicStatus?.stream ? String(academicStatus.stream).trim() : '',
-        degreeYear: academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : ''
+        stream: cleanStream,
+        degreeYear: cleanYear
       },
       isPrivate: false,
       registrationStatus: 'pending',
@@ -820,6 +846,8 @@ router.post('/', authMiddleware, async (req, res) => {
       name,
       class: studentClass,
       roll,
+      stream,
+      year,
       photoUrl,
       personalDetails,
       address,
@@ -913,6 +941,9 @@ router.post('/', authMiddleware, async (req, res) => {
       guardianOccupation: familyDetails?.guardianOccupation ? String(familyDetails.guardianOccupation).trim() : ''
     };
 
+    const cleanStream = (stream !== undefined ? String(stream).trim() : '') || (academicStatus?.stream ? String(academicStatus.stream).trim() : '');
+    const cleanYear = (year !== undefined ? String(year).trim() : '') || (academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : '') || (academicStatus?.year ? String(academicStatus.year).trim() : '');
+
     const whitelistedAcademic = {
       admissionNo: academicStatus?.admissionNo ? String(academicStatus.admissionNo).trim() : '',
       admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : '',
@@ -920,8 +951,8 @@ router.post('/', authMiddleware, async (req, res) => {
       admissionStatus: academicStatus?.admissionStatus || 'Confirmed',
       rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
       previousCollege: academicStatus?.previousCollege ? String(academicStatus.previousCollege).trim() : '',
-      stream: academicStatus?.stream ? String(academicStatus.stream).trim() : '',
-      degreeYear: academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : ''
+      stream: cleanStream,
+      degreeYear: cleanYear
     };
 
     const remarksArray = [];
@@ -962,6 +993,8 @@ router.post('/', authMiddleware, async (req, res) => {
       name: String(name).trim(),
       class: String(studentClass).trim(),
       roll: finalRoll,
+      ...(cleanStream ? { stream: cleanStream } : {}),
+      ...(cleanYear ? { year: cleanYear } : {}),
       photoUrl: photoUrl || '',
       personalDetails: whitelistedPersonal,
       address: whitelistedAddress,
@@ -1015,6 +1048,8 @@ router.put('/:id', authMiddleware, async (req, res) => {
       name,
       class: studentClass,
       roll,
+      stream,
+      year,
       photoUrl,
       personalDetails,
       address,
@@ -1065,6 +1100,15 @@ router.put('/:id', authMiddleware, async (req, res) => {
     } : oldFamily;
 
     const oldAcademic = oldStudent.academicStatus || {};
+    const hasStreamField = stream !== undefined || (academicStatus && academicStatus.stream !== undefined);
+    const hasYearField = year !== undefined || (academicStatus && (academicStatus.degreeYear !== undefined || academicStatus.year !== undefined));
+    const nextStream = hasStreamField
+      ? String(stream !== undefined ? stream : (academicStatus.stream || '')).trim()
+      : String(oldStudent.stream || oldAcademic.stream || '').trim();
+    const nextYear = hasYearField
+      ? String(year !== undefined ? year : (academicStatus.degreeYear !== undefined ? academicStatus.degreeYear : (academicStatus.year || ''))).trim()
+      : String(oldStudent.year || oldAcademic.degreeYear || '').trim();
+
     const mergedAcademic = academicStatus !== undefined ? {
       admissionNo: academicStatus.admissionNo !== undefined ? String(academicStatus.admissionNo).trim() : (oldAcademic.admissionNo || ''),
       admissionDate: academicStatus.admissionDate !== undefined ? String(academicStatus.admissionDate).trim() : (oldAcademic.admissionDate || ''),
@@ -1073,9 +1117,13 @@ router.put('/:id', authMiddleware, async (req, res) => {
       admissionStatus: academicStatus.admissionStatus !== undefined ? academicStatus.admissionStatus : (oldAcademic.admissionStatus || 'Confirmed'),
       rank: academicStatus.rank !== undefined ? String(academicStatus.rank).trim() : (oldAcademic.rank || ''),
       previousCollege: academicStatus.previousCollege !== undefined ? String(academicStatus.previousCollege).trim() : (oldAcademic.previousCollege || ''),
-      stream: academicStatus.stream !== undefined ? String(academicStatus.stream).trim() : (oldAcademic.stream || ''),
-      degreeYear: academicStatus.degreeYear !== undefined ? String(academicStatus.degreeYear).trim() : (oldAcademic.degreeYear || '')
-    } : oldAcademic;
+      stream: nextStream,
+      degreeYear: nextYear
+    } : {
+      ...oldAcademic,
+      stream: nextStream,
+      degreeYear: nextYear
+    };
 
     const nextClass = studentClass ? String(studentClass).trim() : oldStudent.class;
     const classChanged = nextClass.toLowerCase() !== String(oldStudent.class || '').trim().toLowerCase();
@@ -1099,6 +1147,11 @@ router.put('/:id', authMiddleware, async (req, res) => {
       academicStatus: mergedAcademic,
       customFields: customFields !== undefined ? customFields : oldStudent.customFields
     };
+    const unsetPayload = {};
+    if (nextStream) updatePayload.stream = nextStream;
+    else unsetPayload.stream = 1;
+    if (nextYear) updatePayload.year = nextYear;
+    else unsetPayload.year = 1;
 
     // Student ID editing logic:
     // - Private student: owner or admin can edit
@@ -1142,9 +1195,12 @@ router.put('/:id', authMiddleware, async (req, res) => {
       }
     }
 
+    const mongoUpdate = Object.keys(unsetPayload).length > 0
+      ? { $set: updatePayload, $unset: unsetPayload }
+      : updatePayload;
     const updated = await Student.findByIdAndUpdate(
       req.params.id,
-      updatePayload,
+      mongoUpdate,
       { new: true }
     );
 

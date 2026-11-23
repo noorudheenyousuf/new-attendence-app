@@ -141,15 +141,58 @@
     showFormError('');
   }
 
+  function levelOf(c) {
+    c = String(c || '').trim().toLowerCase();
+    if (!c) return 'none';
+    if (/(plus\s*(one|two|1|2)|\+[12]\b|\bxii?\b|\bclass\s*1[12]\b|\b1[12](th)?\b)/i.test(c)) {
+      return 'plus';
+    }
+    if (
+      !/^(class|std|grade)\s*([1-9]|10)\b/i.test(c) &&
+      (
+        /\bbs\s*-?\s*(\d+|one|two|three|four|five)\b/i.test(c) ||
+        /\b(degree|ug|ba|b\.a|bsc|b\.sc|bcom|b\.com|bca|bba|btech|b\.tech|pg|ma|msc|mcom)\b/i.test(c) ||
+        (!/^(class|plus)/i.test(c) && /[a-z]\s*-?\s*\d+$/i.test(c))
+      )
+    ) {
+      return 'degree';
+    }
+    return 'none';
+  }
+
+  function autoYearFromClassName(c) {
+    const s = String(c || '').trim().toLowerCase();
+    const numMatch = s.match(/(\d+)\s*$/);
+    let n = numMatch ? Number(numMatch[1]) : 0;
+    if (!n) {
+      if (/\bone\b/.test(s)) n = 1;
+      else if (/\btwo\b/.test(s)) n = 2;
+      else if (/\bthree\b/.test(s)) n = 3;
+      else if (/\bfour\b/.test(s)) n = 4;
+      else if (/\bfive\b/.test(s)) n = 5;
+    }
+    const ordinals = ['', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
+    return ordinals[n] || '';
+  }
+
   async function handlePublicClassChange() {
     const cls = document.getElementById('pub-class')?.value?.trim() || '';
     const rollInput = document.getElementById('pub-roll');
 
-    const lower = cls.toLowerCase();
+    const lvl = levelOf(cls);
     const wrapStream = document.getElementById('pub-wrap-stream');
     const wrapDeg = document.getElementById('pub-wrap-degreeYear');
-    if (wrapStream) wrapStream.classList.toggle('hidden', !(lower.includes('plus') || lower.includes('+1') || lower.includes('+2')));
-    if (wrapDeg) wrapDeg.classList.toggle('hidden', !lower.includes('degree'));
+    const streamEl = document.getElementById('pub-stream');
+    const yearEl = document.getElementById('pub-degreeYear');
+    if (wrapStream) wrapStream.classList.toggle('hidden', lvl !== 'plus');
+    if (wrapDeg) wrapDeg.classList.toggle('hidden', lvl !== 'degree');
+    if (lvl !== 'plus' && streamEl) streamEl.value = '';
+    if (lvl !== 'degree') {
+      if (yearEl) yearEl.value = '';
+    } else if (yearEl) {
+      const autoYr = autoYearFromClassName(cls);
+      if (autoYr) yearEl.value = autoYr;
+    }
 
     if (!rollInput) return;
     if (!cls) {
@@ -243,9 +286,13 @@
     if (!cls) return showFormError('Please select your Class.');
 
     const genderEl = document.querySelector('input[name="pub-gender"]:checked');
+    const streamVal = document.getElementById('pub-stream')?.value?.trim() || '';
+    const yearVal = document.getElementById('pub-degreeYear')?.value?.trim() || '';
     const payload = {
       name,
       class: cls,
+      ...(streamVal ? { stream: streamVal } : {}),
+      ...(yearVal ? { year: yearVal } : {}),
       photoUrl: uploadedPhotoUrl || undefined,
       personalDetails: {
         dob: document.getElementById('pub-dob')?.value || '',
@@ -321,9 +368,11 @@
       if (json.success && json.data) {
         const d = json.data;
         const appEl = document.getElementById('pub-app-name');
+        const logoEl = document.getElementById('pub-app-logo');
         const schEl = document.getElementById('pub-school-name');
         const yrEl = document.getElementById('pub-year-pill');
         if (appEl && d.appName) appEl.textContent = d.appName;
+        if (logoEl && d.appLogo) logoEl.src = d.appLogo;
         if (schEl && d.schoolName) schEl.textContent = d.schoolName;
         if (yrEl && d.currentAcademicYear) {
           yrEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span><span>${d.currentAcademicYear}</span>`;

@@ -20,8 +20,9 @@ router.get('/settings', authMiddleware, async (req, res) => {
     let settings = await AppSettings.findOne();
     if (!settings) {
       settings = await AppSettings.create({
-        appName: 'REGISTERLY',
+        appName: 'MAMBA HAJAR APP',
         schoolName: '',
+        appLogo: '/icons/mamba-logo.png',
         allowNonAdminEditDelete: false
       });
     }
@@ -44,10 +45,10 @@ router.put('/settings', async (req, res) => {
     if (!settings) {
       settings = new AppSettings();
     }
-    if (appName !== undefined) settings.appName = 'REGISTERLY';
+    if (appName !== undefined) settings.appName = String(appName).trim() || 'MAMBA HAJAR APP';
     if (schoolName !== undefined) settings.schoolName = (schoolName || '').trim();
-    if (headerActionButton !== undefined) settings.headerActionButton = headerActionButton === 'theme' ? 'theme' : 'guide';
-    if (appLogo !== undefined) settings.appLogo = (appLogo || '').trim();
+    if (headerActionButton !== undefined) settings.headerActionButton = ['theme', 'language', 'guide'].includes(headerActionButton) ? headerActionButton : 'guide';
+    if (appLogo !== undefined) settings.appLogo = String(appLogo || '').trim() || '/icons/mamba-logo.png';
     if (allowNonAdminEditDelete !== undefined) settings.allowNonAdminEditDelete = Boolean(allowNonAdminEditDelete);
     if (showTeachersTabToAll !== undefined) settings.showTeachersTabToAll = Boolean(showTeachersTabToAll);
     if (allowStudentDetailsPrint !== undefined) settings.allowStudentDetailsPrint = Boolean(allowStudentDetailsPrint);

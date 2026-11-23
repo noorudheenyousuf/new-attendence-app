@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="ml">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Profile</title>
+<style>
+:root{--navy:#2c526a;--teal:#3e8c82;--green:#3fa66e;--amber:#e0a030;--red:#d64646;--ink:#1c2630;--mute:#72818d;--line:#e3e9ee;--card:#f4f7f9}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,"Noto Sans Malayalam",sans-serif;background:rgba(30,45,58,.55);min-height:100vh;display:grid;place-items:center;padding:14px;color:var(--ink)}
+.modal{position:relative;width:100%;max-width:480px;height:min(94vh,920px);background:#fff;border-radius:30px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.35)}
+.scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;scroll-behavior:smooth}
+.scroll::-webkit-scrollbar{width:6px}.scroll::-webkit-scrollbar-thumb{background:#c5d0d8;border-radius:6px}
+.close{position:absolute;top:14px;right:14px;z-index:5;width:40px;height:40px;border:0;border-radius:50%;background:rgba(255,255,255,.2);color:#fff;font-size:18px;cursor:pointer;backdrop-filter:blur(6px)}
+.hero{position:relative;text-align:center;color:#fff;padding:34px 20px 62px;background:linear-gradient(135deg,#2c526a 0%,#3a7a80 60%,#3e8c82 100%)}
+.hero:before,.hero:after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.07)}
+.hero:before{width:220px;height:220px;top:-90px;left:-70px}.hero:after{width:160px;height:160px;bottom:-60px;right:-40px}
+.live{display:inline-flex;align-items:center;gap:7px;font-size:12px;letter-spacing:.8px;background:rgba(255,255,255,.16);padding:5px 12px;border-radius:20px;position:relative}
+.live i{width:8px;height:8px;border-radius:50%;background:#6ee7a0}
+.ph{position:relative;width:128px;height:128px;margin:16px auto 14px;border-radius:34px;border:4px solid #fff;background:linear-gradient(135deg,#3e8c82,#2c526a);display:grid;place-items:center;font-size:44px;font-weight:700;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.3)}
+.ph img{width:100%;height:100%;object-fit:cover}
+.hero h1{position:relative;font-size:23px;letter-spacing:.3px}
+.chips{position:relative;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.chip{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:6px 14px;border-radius:20px;font-size:13px;font-weight:600}
+.quick{display:flex;gap:10px;margin:-30px 18px 0;position:relative;z-index:2}
+.quick a{flex:1;text-align:center;text-decoration:none;background:#fff;color:var(--navy);font-weight:700;font-size:14px;padding:13px 6px;border-radius:18px;box-shadow:0 6px 18px rgba(44,82,106,.18)}
+.quick a:active{transform:scale(.97)}
+.body{padding:18px 16px 26px}
+.sec{background:var(--card);border-radius:24px;padding:16px;margin-top:14px;border:1px solid var(--line)}
+.sec h2{display:flex;align-items:center;gap:10px;font-size:13px;letter-spacing:.9px;color:var(--navy);margin-bottom:14px}
+.sec h2 span{width:32px;height:32px;border-radius:11px;background:linear-gradient(135deg,var(--navy),var(--teal));display:grid;place-items:center;font-size:15px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#fff;border-radius:16px;padding:11px 13px;border:1px solid var(--line);min-width:0}
+.tile.full{grid-column:1/-1}
+.tile small{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+.tile b{font-size:15px;word-break:break-word}
+.tile a{color:var(--teal);text-decoration:none}
+.att{display:flex;align-items:center;gap:16px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:14px;margin-bottom:10px}
+.ring{--p:0;--c:var(--green);flex:none;width:78px;height:78px;border-radius:50%;background:conic-gradient(var(--c) calc(var(--p)*1%),#e6ecf0 0);display:grid;place-items:center}
+.ring b{width:60px;height:60px;border-radius:50%;background:#fff;display:grid;place-items:center;font-size:17px}
+.att p{font-size:12px;color:var(--mute);margin-top:3px}.att h3{font-size:15px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:-2px 0 10px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:16px;padding:10px 4px;text-align:center}
+.stat b{display:block;font-size:20px}.stat small{font-size:11px;color:var(--mute)}
+.stat.p b{color:var(--green)}.stat.a b{color:var(--red)}.stat.l b{color:var(--amber)}
+.rem{display:flex;gap:12px;background:#fff;border:1px solid var(--line);border-radius:18px;padding:13px;margin-bottom:10px}
+.rem:last-child{margin-bottom:0}
+.av{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-size:15px}
+.rem h3{font-size:15px;line-height:1.25}.rem h3 small{display:block;font-weight:400;font-size:12px;color:var(--mute)}
+.rem p{font-size:14px;line-height:1.5;margin-top:6px}
+.foot{padding:12px 16px 16px;border-top:1px solid var(--line);background:#fff}
+.btn{width:100%;height:54px;border:0;border-radius:28px;color:#fff;font-size:17px;font-weight:700;cursor:pointer;background:linear-gradient(90deg,#355a73,#52877f)}
+</style>
+</head>
+<body>
+<div class="modal" role="dialog" aria-label="Student Profile">
+  <button class="close" id="x" aria-label="Close">&#10005;</button>
+  <div class="scroll" id="scroll"></div>
+  <div class="foot"><button class="btn" id="close2">Close Details</button></div>
+</div>
+
+<script>
+/* ==== Replace this sample with the student object from your Node/Mongo API.
+   Empty or missing fields are hidden automatically. ==== */
+const student={
+  photo:"",                       // photo URL (leave empty to show initials)
+  name:"NOORUDHEEN YOUSUF", studentId:"2026", roll:"1", className:"PLUS TWO",
+  dob:"2008-05-14", gender:"Male", bloodGroup:"O+", email:"student@email.com",
+  address:"ANJIKKATH PANAYAPILLY HOUSE", place:"Thrikkakara", district:"Ernakulam", state:"Kerala", pin:"682021",
+  father:"Yousuf", mother:"Kadheeja", mobile:"08086786432", motherNumber:"",
+  guardian:"Father", guardianName:"", guardianNumber:"", guardianRelation:"", guardianOccupation:"Business",
+  stream:"Humanities", year:"",             // Stream: Plus One/Two only | Year: BS1/BS2/BS3 etc. only
+  admissionNo:"ADM-2024-001", admissionDate:"2024-06-03", rank:"1", prevCollege:"Irshad",
+  attendance:92,                  // % calculated by the server from the attendance report
+  sessions:{total:100,present:92,absent:5,leave:3},   // session counts from the attendance report
+  remarks:[
+    {teacher:"Mr. Anwar K",subject:"Class Teacher",date:"2026-11-12",text:"Very disciplined and punctual. Leads group discussions well."},
+    {teacher:"Ms. Fathima S",subject:"Arabic",date:"2026-11-05",text:"Excellent recitation and grammar. Keep up the practice."},
+    {teacher:"Mr. Rahim M",subject:"Sociology",date:"2026-10-28",text:"Good understanding of concepts; should submit assignments earlier."}
+  ]
+};
+
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const has=v=>v!==undefined&&v!==null&&String(v).trim()!=="";
+const fmt=d=>{const x=new Date(d);return isNaN(x)?d:x.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})};
+const age=d=>{const b=new Date(d),n=new Date();if(isNaN(b))return"";let a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0?a+" years":""};
+const tel=n=>`<a href="tel:${esc(n)}">${esc(n)}</a>`;
+const colors=["#2c526a","#3e8c82","#b0733a","#7a5aa6","#c2546b","#3a7bb0"];
+const hue=s=>colors[[...s].reduce((a,c)=>a+c.charCodeAt(0),0)%colors.length];
+const initials=s=>s.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+
+function tiles(list){
+  return list.filter(t=>has(t[1])).map(t=>`<div class="tile${t[2]?" full":""}"><small>${t[0]}</small><b>${t[3]||esc(t[1])}</b></div>`).join("");
+}
+function sec(icon,title,inner){return inner?`<section class="sec"><h2><span>${icon}</span>${title}</h2>${inner}</section>`:""}
+
+function render(s){
+  const g=s.guardian==="Other";
+  const personal=tiles([["Date of Birth",s.dob&&fmt(s.dob)],["Age",s.dob&&age(s.dob)],["Gender",s.gender],["Blood Group",s.bloodGroup],["Student Email",s.email,1,s.email&&`<a href="mailto:${esc(s.email)}">${esc(s.email)}</a>`]]);
+  const address=tiles([["Full Address",s.address,1],["Place",s.place],["District",s.district],["State",s.state],["PIN Code",s.pin]]);
+  const family=tiles([["Father",s.father],["Mother",s.mother],["Mobile",s.mobile,0,s.mobile&&tel(s.mobile)],["Mother's Number",s.motherNumber,0,s.motherNumber&&tel(s.motherNumber)],
+    ["Guardian",g?(s.guardianName||"Other"):s.guardian],["Guardian Occupation",s.guardianOccupation],
+    ["Guardian Number",g&&s.guardianNumber,0,g&&s.guardianNumber&&tel(s.guardianNumber)],["Relationship",g&&s.guardianRelation]]);
+  let att="";const ss=s.sessions||{};
+  let pv=s.attendance;if(!has(pv)&&+ss.total>0)pv=Math.round((+ss.present||0)/+ss.total*100);
+  if(has(pv)){const p=Math.max(0,Math.min(100,+pv));const c=p>=90?"var(--green)":p>=75?"var(--amber)":"var(--red)";
+    att=`<div class="att"><div class="ring" style="--p:${p};--c:${c}"><b>${p}%</b></div><div><h3>Attendance</h3><p>Auto-calculated from the attendance report</p></div></div>`}
+  if(has(ss.total)||has(ss.present)||has(ss.absent)||has(ss.leave)){const n=v=>has(v)?esc(v):0;
+    att+=`<div class="stats"><div class="stat"><b>${n(ss.total)}</b><small>Total Sessions</small></div><div class="stat p"><b>${n(ss.present)}</b><small>Present</small></div><div class="stat a"><b>${n(ss.absent)}</b><small>Absent</small></div><div class="stat l"><b>${n(ss.leave)}</b><small>Leave</small></div></div>`}
+  const academic=att+(tiles([["Stream",s.stream],["Year",s.year],["Admission No.",s.admissionNo],["Admission Date",s.admissionDate&&fmt(s.admissionDate)],["Rank",s.rank],["Previous College",s.prevCollege]])?`<div class="grid">${tiles([["Stream",s.stream],["Year",s.year],["Admission No.",s.admissionNo],["Admission Date",s.admissionDate&&fmt(s.admissionDate)],["Rank",s.rank],["Previous College",s.prevCollege]])}</div>`:"");
+  const rem=(s.remarks||[]).map(r=>`<div class="rem"><div class="av" style="background:${hue(r.teacher)}">${esc(initials(r.teacher))}</div><div><h3>${esc(r.teacher)}<small>${esc(r.subject||"")}${r.subject&&r.date?" · ":""}${r.date?fmt(r.date):""}</small></h3><p>${esc(r.text)}</p></div></div>`).join("");
+  const call=[s.mobile,s.motherNumber].find(has);
+  document.getElementById("scroll").innerHTML=`
+  <div class="hero"><span class="live"><i></i>STUDENT PROFILE</span>
+    <div class="ph">${s.photo?`<img src="${esc(s.photo)}" alt="">`:esc(initials(s.name))}</div>
+    <h1>${esc(s.name)}</h1>
+    <div class="chips">${has(s.studentId)?`<span class="chip">ID: ${esc(s.studentId)}</span>`:""}${has(s.className)?`<span class="chip">Class: ${esc(s.className)}</span>`:""}${has(s.roll)?`<span class="chip">Roll #${esc(s.roll)}</span>`:""}</div></div>
+  ${call?`<div class="quick"><a href="tel:${esc(call)}">&#128222; Call</a><a href="https://wa.me/91${esc(String(call).replace(/\D/g,"").replace(/^0+/,""))}" target="_blank" rel="noopener">&#128172; WhatsApp</a></div>`:""}
+  <div class="body">
+    ${sec("&#128100;","PERSONAL DETAILS",personal?`<div class="grid">${personal}</div>`:"")}
+    ${sec("&#128205;","ADDRESS DETAILS",address?`<div class="grid">${address}</div>`:"")}
+    ${sec("&#128106;","FAMILY DETAILS",family?`<div class="grid">${family}</div>`:"")}
+    ${sec("&#127891;","ACADEMIC STATUS",academic)}
+    ${sec("&#128221;","TEACHERS' REMARKS",rem)}
+  </div>`;
+}
+render(student);
+document.querySelectorAll(".sec h2").forEach(h=>{if(h.textContent.includes("ACADEMIC"))h.scrollIntoView({block:"start"})});
+const closeIt=()=>{document.body.style.display="none"};   // replace with your modal close function
+document.getElementById("x").onclick=document.getElementById("close2").onclick=closeIt;
+</script>
+</body>
+</html>

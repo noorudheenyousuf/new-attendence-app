@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>REGISTERLY - School Management PWA</title>
-  <link id="dynamic-favicon" rel="icon" type="image/png" href="/icons/icon-192.png">
-  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="/icons/icon-192.png">
+  <title>MAMBA HAJAR APP - School Management PWA</title>
+  <link id="dynamic-favicon" rel="icon" type="image/png" href="/icons/mamba-logo.png">
+  <link id="dynamic-apple-icon" rel="apple-touch-icon" href="/icons/mamba-logo.png">
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#245b70">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -41,10 +41,10 @@
         <div class="absolute inset-0 rounded-3xl border-4 border-[#245b70]/20 border-t-[#245b70] dark:border-teal-400/20 dark:border-t-teal-400 splash-spin-ring"></div>
         <!-- Inner Pulsing Logo Card -->
         <div id="splash-icon-letter" class="w-14 h-14 rounded-2xl overflow-hidden shadow-lg splash-icon-pulse flex items-center justify-center bg-white/10">
-          <img src="/icons/logo.png" class="w-full h-full object-cover rounded-2xl" alt="Logo">
+          <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-2xl p-1" alt="Logo">
         </div>
       </div>
-      <h2 id="splash-app-name" class="text-xl font-black text-[var(--text-main)] tracking-wider">REGISTERLY</h2>
+      <h2 id="splash-app-name" class="text-xl font-black text-[var(--text-main)] tracking-wider">MAMBA HAJAR APP</h2>
       <p class="text-xs text-[var(--text-sub)] font-semibold mt-1 flex items-center gap-1.5">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
         <span id="splash-status-text">Loading application...</span>
@@ -54,12 +54,17 @@
   <script>
     (function() {
       try {
+        var cachedName = localStorage.getItem('registerly_app_name');
+        var cachedLogo = localStorage.getItem('registerly_app_logo') || '/icons/mamba-logo.png';
+        var finalName = (cachedName && cachedName !== 'REGISTERLY') ? cachedName : 'MAMBA HAJAR APP';
         var elName = document.getElementById('splash-app-name');
-        if (elName) elName.textContent = 'REGISTERLY';
+        if (elName) elName.textContent = finalName;
+        var elIcon = document.getElementById('splash-icon-letter');
+        if (elIcon) elIcon.innerHTML = '<img src="' + cachedLogo.replace(/"/g, '&quot;') + '" class="w-full h-full object-contain rounded-2xl p-1" alt="Logo">';
         var fav = document.getElementById('dynamic-favicon');
         var apple = document.getElementById('dynamic-apple-icon');
-        if (fav) fav.href = '/icons/logo.png';
-        if (apple) apple.href = '/icons/logo.png';
+        if (fav) fav.href = cachedLogo;
+        if (apple) apple.href = cachedLogo;
       } catch (e) {}
     })();
   </script>
@@ -73,12 +78,12 @@
         
         <!-- Brand Title & School Name (Under app name if given, enlarged and fluid) -->
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <div id="header-brand-icon" class="w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white font-black text-xl shadow-inner flex-shrink-0 overflow-hidden">
-            <img src="/icons/logo.png" class="w-full h-full object-cover" alt="Logo">
+          <div id="header-brand-icon" class="w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-white/40 flex items-center justify-center text-white font-black text-xl shadow-inner flex-shrink-0 overflow-hidden p-1">
+            <img src="/icons/mamba-logo.png" class="w-full h-full object-contain" alt="Logo">
           </div>
           <div class="min-w-0 flex-1 truncate">
             <div class="font-black text-lg sm:text-xl tracking-wider text-white leading-tight truncate" id="header-app-name">
-              REGISTERLY
+              MAMBA HAJAR APP
             </div>
             <div id="school-name-display" class="hidden text-[11px] text-teal-100 font-medium leading-tight truncate"></div>
           </div>
@@ -1202,36 +1207,58 @@
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <!-- LEFT COLUMN: Identity, Branding & Access Permissions -->
           <div class="space-y-4">
-            <!-- Campus Identity (Permanent App Name & Logo) -->
+            <!-- Campus Identity (Editable App Name, App Photo/Logo & Campus Name) -->
             <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-3.5">
               <div class="flex items-center justify-between">
                 <div class="text-xs font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wide flex items-center gap-2">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                  <span>Campus Identity</span>
+                  <span>App & Campus Branding</span>
                 </div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Permanent Brand</span>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Mobile & Header Sync</span>
               </div>
 
-              <!-- Permanent Logo & App Name Badge -->
+              <!-- App Logo / Photo Upload & Preview (Updates mobile icon, animation icon & header icon) -->
               <div class="flex items-center gap-3.5 bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)]">
-                <div class="w-12 h-12 rounded-2xl border border-[#245b70]/30 overflow-hidden shadow-sm flex-shrink-0 bg-white/10">
-                  <img src="/icons/logo.png" class="w-full h-full object-cover" alt="App Logo">
+                <div class="relative w-14 h-14 rounded-2xl border border-[#245b70]/30 overflow-hidden shadow-sm flex-shrink-0 bg-white flex items-center justify-center p-1 cursor-pointer group" onclick="document.getElementById('admin-input-app-logo').click()" title="Click to change App Photo / Icon">
+                  <div id="admin-logo-preview-box" class="w-full h-full flex items-center justify-center">
+                    <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-xl" alt="App Logo">
+                  </div>
+                  <div id="admin-logo-upload-spinner" class="hidden absolute inset-0 bg-slate-900/60 flex items-center justify-center">
+                    <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
+                  </div>
                 </div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-black text-[var(--text-main)] tracking-wider">REGISTERLY</div>
-                  <p class="text-[10px] text-[var(--text-sub)]">School Attendance & Management System</p>
+                <input type="file" id="admin-input-app-logo" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleAdminAppLogoSelect(event)">
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="text-xs font-black text-[var(--text-main)]">App Photo (Mobile, Launch & Header Icon)</div>
+                  <p class="text-[10px] text-[var(--text-sub)] leading-snug">Updates mobile home-screen icon, opening animation icon, and top header logo.</p>
+                  <div class="flex items-center gap-2 pt-0.5 flex-wrap">
+                    <button type="button" onclick="document.getElementById('admin-input-app-logo').click()" class="px-2.5 py-1 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[10px] flex items-center gap-1 transition active:scale-95">
+                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                      <span>Change Photo</span>
+                    </button>
+                    <button type="button" id="btn-admin-reset-logo" onclick="handleAdminResetAppLogo()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[10px] transition active:scale-95">
+                      Reset to Mamba Logo
+                    </button>
+                  </div>
                 </div>
+              </div>
+
+              <!-- App Name Input -->
+              <div>
+                <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">App Name</label>
+                <input type="text" id="admin-input-app-name" value="MAMBA HAJAR APP" placeholder="e.g. MAMBA HAJAR APP" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-main)]">
+                <p class="text-[10px] text-[var(--text-sub)] mt-1">Main application title shown in the header, splash screen, and mobile app icon.</p>
               </div>
 
               <!-- Campus Name Input -->
               <div>
-                <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Campus Name</label>
-                <input type="text" id="admin-input-school-name" value="" placeholder="Enter campus name (e.g. Al Huda Campus)" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-main)]">
-                <p class="text-[10px] text-[var(--text-sub)] mt-1">Displays beneath REGISTERLY in the top header and on printed reports.</p>
+                <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Campus / Institution Name <span class="text-[10px] font-normal text-[var(--text-sub)]">(Optional)</span></label>
+                <input type="text" id="admin-input-school-name" value="" placeholder="Enter campus name (e.g. Mamba Ul Uloom)" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-main)]">
+                <p class="text-[10px] text-[var(--text-sub)] mt-1">Displays beneath the app name in the top header and on printed reports.</p>
               </div>
 
               <button onclick="saveAdminSchoolSettings()" class="touch-btn w-full bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-xs py-2.5 rounded-xl transition shadow-sm active:scale-95">
-                Save Campus Name
+                Save App Name & Branding
               </button>
             </div>
 
@@ -3057,12 +3084,19 @@
             <!-- Dynamic Stream (Plus One / Plus Two) -->
             <div id="spf-wrap-stream" class="hidden">
               <label class="block text-[10px] font-bold text-[var(--text-main)] mb-0.5">Stream (Plus One / Plus Two)</label>
-              <input type="text" id="spf-stream" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+              <input type="text" id="spf-stream" list="streams-datalist" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <!-- Dynamic Degree Year -->
             <div id="spf-wrap-degreeYear" class="hidden">
               <label class="block text-[10px] font-bold text-[var(--text-main)] mb-0.5">Year (Degree)</label>
-              <input type="text" id="spf-degreeYear" placeholder="e.g. 1st Year, 2nd Year, 3rd Year" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+              <select id="spf-degreeYear" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+                <option value="">Select</option>
+                <option value="1st Year">1st Year</option>
+                <option value="2nd Year">2nd Year</option>
+                <option value="3rd Year">3rd Year</option>
+                <option value="4th Year">4th Year</option>
+                <option value="5th Year">5th Year</option>
+              </select>
             </div>
           </div>
 
@@ -3695,12 +3729,24 @@
           <!-- Dynamic Field: Stream (Plus One / Plus Two) -->
           <div id="new-wrap-stream" class="hidden">
             <label class="block text-[10px] font-bold text-[var(--text-main)] mb-0.5">Stream <span class="text-[#245b70] dark:text-cyan-400 font-bold text-[9px]">(Plus One / Plus Two)</span></label>
-            <input type="text" id="new-student-stream" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+            <input type="text" id="new-student-stream" list="streams-datalist" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+            <datalist id="streams-datalist">
+              <option value="Science"></option>
+              <option value="Commerce"></option>
+              <option value="Humanities"></option>
+            </datalist>
           </div>
-          <!-- Dynamic Field: Year (Degree) -->
+          <!-- Dynamic Field: Year (Degree: BS1, BS2, BS3, BS4...) -->
           <div id="new-wrap-degreeYear" class="hidden">
             <label class="block text-[10px] font-bold text-[var(--text-main)] mb-0.5">Year <span class="text-[#245b70] dark:text-cyan-400 font-bold text-[9px]">(Degree)</span></label>
-            <input type="text" id="new-student-degreeYear" placeholder="e.g. 1st Year, 2nd Year, 3rd Year" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+            <select id="new-student-degreeYear" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+              <option value="">Select</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+              <option value="5th Year">5th Year</option>
+            </select>
           </div>
         </div>
 
@@ -3962,12 +4008,19 @@
           <!-- Dynamic Field: Stream (Plus One / Plus Two) -->
           <div id="edit-wrap-stream" class="hidden">
             <label class="block text-[10px] font-bold text-[var(--text-main)] mb-0.5">Stream <span class="text-[#245b70] dark:text-cyan-400 font-bold text-[9px]">(Plus One / Plus Two)</span></label>
-            <input type="text" id="edit-student-stream" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+            <input type="text" id="edit-student-stream" list="streams-datalist" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
           </div>
-          <!-- Dynamic Field: Year (Degree) -->
+          <!-- Dynamic Field: Year (Degree: BS1, BS2, BS3, BS4...) -->
           <div id="edit-wrap-degreeYear" class="hidden">
             <label class="block text-[10px] font-bold text-[var(--text-main)] mb-0.5">Year <span class="text-[#245b70] dark:text-cyan-400 font-bold text-[9px]">(Degree)</span></label>
-            <input type="text" id="edit-student-degreeYear" placeholder="e.g. 1st Year, 2nd Year, 3rd Year" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+            <select id="edit-student-degreeYear" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
+              <option value="">Select</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+              <option value="5th Year">5th Year</option>
+            </select>
           </div>
         </div>
 
@@ -4169,161 +4222,82 @@
     </div>
   </div>
 
-  <!-- ================= READ-ONLY STUDENT DETAILS MODAL (FROM ATTENDANCE PHOTO CLICK) ================= -->
-  <div id="modal-student-details" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-y-auto space-y-4">
-      <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
-        <div class="flex items-center gap-2">
-          <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
-          <h3 class="font-black text-base text-[var(--text-main)]">Student Profile</h3>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" onclick="handleEditProfileFromDetailsModal()" class="touch-btn px-3 py-1.5 rounded-xl bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition" title="Edit Student Profile">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            <span>Edit Profile</span>
-          </button>
-          <button onclick="closeStudentDetailsModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 hover:text-slate-900 dark:hover:text-white flex items-center justify-center font-bold">✕</button>
-        </div>
+  <!-- ================= READ-ONLY STUDENT DETAILS MODAL (MATCHING reference/profile_modal_stream.html) ================= -->
+  <style id="spm-profile-modal-styles">
+    #modal-student-details { --spm-navy:#2c526a; --spm-teal:#3e8c82; --spm-green:#3fa66e; --spm-amber:#e0a030; --spm-red:#d64646; --spm-ink:#1c2630; --spm-mute:#72818d; --spm-line:#e3e9ee; --spm-card:#f4f7f9; }
+    .dark #modal-student-details { --spm-ink:#f1f5f9; --spm-mute:#94a3b8; --spm-line:#1e293b; --spm-card:#0f172a; }
+    .spm-dialog { position:relative; width:100%; max-width:480px; height:min(94vh,920px); background:var(--card-bg, #fff); color:var(--spm-ink); border-radius:30px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.35); border:1px solid var(--spm-line); }
+    .spm-scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; scroll-behavior:smooth; }
+    .spm-scroll::-webkit-scrollbar { width:6px; }
+    .spm-scroll::-webkit-scrollbar-thumb { background:#c5d0d8; border-radius:6px; }
+    .spm-close { position:absolute; top:14px; right:14px; z-index:5; width:40px; height:40px; border:0; border-radius:50%; background:rgba(255,255,255,.2); color:#fff; font-size:18px; cursor:pointer; backdrop-filter:blur(6px); display:grid; place-items:center; transition:background .15s; }
+    .spm-close:hover { background:rgba(255,255,255,.32); }
+    .spm-hero { position:relative; text-align:center; color:#fff; padding:34px 20px 62px; background:linear-gradient(135deg,#2c526a 0%,#3a7a80 60%,#3e8c82 100%); overflow:hidden; }
+    .spm-hero:before, .spm-hero:after { content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.07); pointer-events:none; }
+    .spm-hero:before { width:220px; height:220px; top:-90px; left:-70px; }
+    .spm-hero:after { width:160px; height:160px; bottom:-60px; right:-40px; }
+    .spm-live { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; letter-spacing:.8px; background:rgba(255,255,255,.16); padding:5px 12px; border-radius:20px; position:relative; }
+    .spm-live i { width:8px; height:8px; border-radius:50%; background:#6ee7a0; display:inline-block; }
+    .spm-ph { position:relative; width:128px; height:128px; margin:16px auto 14px; border-radius:34px; border:4px solid #fff; background:linear-gradient(135deg,#3e8c82,#2c526a); display:grid; place-items:center; font-size:44px; font-weight:700; color:#fff; overflow:hidden; box-shadow:0 10px 26px rgba(0,0,0,.3); cursor:pointer; transition:transform .2s; }
+    .spm-ph:hover { transform:scale(1.03); }
+    .spm-ph img { width:100%; height:100%; object-fit:cover; }
+    .spm-hero h1 { position:relative; font-size:22px; font-weight:800; letter-spacing:.3px; line-height:1.25; }
+    .spm-chips { position:relative; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+    .spm-chip { background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35); padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600; }
+    .spm-quick { display:flex; gap:10px; margin:-30px 18px 0; position:relative; z-index:2; }
+    .spm-quick a { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; text-align:center; text-decoration:none; background:var(--card-bg, #fff); color:var(--spm-navy); font-weight:700; font-size:14px; padding:13px 6px; border-radius:18px; box-shadow:0 6px 18px rgba(44,82,106,.18); border:1px solid var(--spm-line); transition:transform .12s; }
+    .dark .spm-quick a { color:#67e8f9; }
+    .spm-quick a:active { transform:scale(.97); }
+    .spm-body { padding:18px 16px 26px; }
+    .spm-sec { background:var(--spm-card); border-radius:24px; padding:16px; margin-top:14px; border:1px solid var(--spm-line); }
+    .spm-sec h2 { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; letter-spacing:.9px; color:var(--spm-navy); margin-bottom:14px; text-transform:uppercase; }
+    .dark .spm-sec h2 { color:#67e8f9; }
+    .spm-sec h2 span.spm-ico { width:32px; height:32px; border-radius:11px; background:linear-gradient(135deg,var(--spm-navy),var(--spm-teal)); color:#fff; display:grid; place-items:center; font-size:15px; flex-shrink:0; }
+    .spm-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+    .spm-tile { background:var(--card-bg, #fff); border-radius:16px; padding:11px 13px; border:1px solid var(--spm-line); min-width:0; }
+    .spm-tile.full { grid-column:1/-1; }
+    .spm-tile small { display:block; font-size:12px; color:var(--spm-mute); margin-bottom:3px; font-weight:600; }
+    .spm-tile b { font-size:14.5px; font-weight:700; color:var(--spm-ink); word-break:break-word; display:block; }
+    .spm-tile a { color:var(--spm-teal); text-decoration:none; }
+    .spm-att { display:flex; align-items:center; gap:16px; background:var(--card-bg, #fff); border:1px solid var(--spm-line); border-radius:18px; padding:14px; margin-bottom:10px; }
+    .spm-ring { --p:0; --c:var(--spm-green); flex:none; width:78px; height:78px; border-radius:50%; background:conic-gradient(var(--c) calc(var(--p)*1%),#e6ecf0 0); display:grid; place-items:center; }
+    .dark .spm-ring { background:conic-gradient(var(--c) calc(var(--p)*1%),#1e293b 0); }
+    .spm-ring b { width:60px; height:60px; border-radius:50%; background:var(--card-bg, #fff); color:var(--spm-ink); display:grid; place-items:center; font-size:17px; font-weight:800; }
+    .spm-att p { font-size:12px; color:var(--spm-mute); margin-top:3px; }
+    .spm-att h3 { font-size:15px; font-weight:800; color:var(--spm-ink); }
+    .spm-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:-2px 0 10px; }
+    .spm-stat { background:var(--card-bg, #fff); border:1px solid var(--spm-line); border-radius:16px; padding:10px 4px; text-align:center; }
+    .spm-stat b { display:block; font-size:20px; font-weight:800; color:var(--spm-ink); }
+    .spm-stat small { font-size:11px; color:var(--spm-mute); font-weight:600; }
+    .spm-stat.p b { color:var(--spm-green); }
+    .spm-stat.a b { color:var(--spm-red); }
+    .spm-stat.l b { color:var(--spm-amber); }
+    .spm-rem { display:flex; gap:12px; background:var(--card-bg, #fff); border:1px solid var(--spm-line); border-radius:18px; padding:13px; margin-bottom:10px; }
+    .spm-rem:last-child { margin-bottom:0; }
+    .spm-av { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:700; font-size:15px; overflow:hidden; }
+    .spm-av img { width:100%; height:100%; object-fit:cover; }
+    .spm-rem h3 { font-size:15px; font-weight:700; line-height:1.25; color:var(--spm-ink); }
+    .spm-rem h3 small { display:block; font-weight:500; font-size:12px; color:var(--spm-mute); margin-top:2px; }
+    .spm-rem p { font-size:14px; line-height:1.5; margin-top:6px; color:var(--spm-ink); word-break:break-word; }
+    .spm-foot { padding:12px 16px 16px; border-top:1px solid var(--spm-line); background:var(--card-bg, #fff); display:flex; gap:10px; }
+    .spm-btn { flex:1; height:50px; border:0; border-radius:26px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; background:linear-gradient(90deg,#355a73,#52877f); display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .12s, opacity .15s; }
+    .spm-btn:active { transform:scale(.98); }
+    .spm-btn-secondary { background:var(--spm-card); color:var(--spm-navy); border:1.5px solid var(--spm-line); }
+    .dark .spm-btn-secondary { color:#e2e8f0; }
+  </style>
+  <div id="modal-student-details" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto hidden no-print" onclick="if(event.target===this) closeStudentDetailsModal()">
+    <div class="spm-dialog" role="dialog" aria-label="Student Profile">
+      <button type="button" class="spm-close" onclick="closeStudentDetailsModal()" aria-label="Close">&#10005;</button>
+      <div class="spm-scroll" id="details-profile-scroll">
+        <!-- Populated dynamically via openStudentDetailsModal() matching reference/profile_modal_stream.html -->
       </div>
-
-      <!-- Photo & Top Badges (Clicking photo opens enlarged view!) -->
-      <div class="text-center space-y-2">
-        <div class="relative w-24 h-24 mx-auto cursor-pointer group" onclick="triggerEnlargeFromDetails()" title="Click photo to enlarge & download">
-          <img id="details-student-photo" src="" alt="Student Photo" class="w-full h-full rounded-2xl object-cover border border-[#245b70] shadow-md group-hover:scale-105 transition-all">
-          <div class="absolute inset-0 bg-black/40 rounded-2xl opacity-0 group-hover:opacity-100 transition flex items-center justify-center text-white text-[11px] font-bold">
-            <svg class="w-3 h-3 inline-block align-[-1px] mr-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line><line x1="11" y1="8" x2="11" y2="14"></line><line x1="8" y1="11" x2="14" y2="11"></line></svg>Enlarge
-          </div>
-        </div>
-        <p class="text-[10px] text-[#245b70] font-bold cursor-pointer" onclick="triggerEnlargeFromDetails()" data-i18n="tap_photo_to_enlarge">
-          (Tap photo to view large & download)
-        </p>
-        <h4 id="details-student-name" class="font-black text-lg text-[var(--text-main)] leading-tight"></h4>
-        <div class="flex items-center justify-center gap-2 flex-wrap">
-          <span id="details-student-id" class="px-2.5 py-0.5 rounded-full bg-[#245b70]/10 text-[#245b70] dark:text-cyan-400 font-black text-xs"></span>
-          <span id="details-student-class" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] font-bold text-xs"></span>
-          <span id="details-student-roll" class="px-2.5 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] font-bold text-xs"></span>
-          <span id="details-student-stream-badge" class="hidden px-2.5 py-0.5 rounded-full bg-purple-500/10 text-purple-600 dark:text-purple-300 font-bold text-xs"></span>
-          <span id="details-student-degreeYear-badge" class="hidden px-2.5 py-0.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-300 font-bold text-xs"></span>
-        </div>
-      </div>
-
-      <!-- ATTENDANCE SUMMARY DIVS (Eye-Catching Special Small Metric Cards) -->
-      <div class="grid grid-cols-5 gap-1.5 p-2 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center shadow-xs">
-        <div class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/60 flex flex-col items-center justify-center">
-          <div class="text-[9px] font-black uppercase text-slate-500 dark:text-slate-400 truncate">Total</div>
-          <div id="details-stat-sessions" class="text-xs sm:text-sm font-black text-slate-800 dark:text-slate-100">0</div>
-        </div>
-        <div class="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/20 flex flex-col items-center justify-center">
-          <div class="text-[9px] font-black uppercase text-emerald-600 dark:text-emerald-400 truncate">Present</div>
-          <div id="details-stat-present" class="text-xs sm:text-sm font-black text-emerald-600 dark:text-emerald-400">0</div>
-        </div>
-        <div class="p-2 rounded-xl bg-rose-500/10 border border-rose-500/20 flex flex-col items-center justify-center">
-          <div class="text-[9px] font-black uppercase text-rose-600 dark:text-rose-400 truncate">Absent</div>
-          <div id="details-stat-absent" class="text-xs sm:text-sm font-black text-rose-600 dark:text-rose-400">0</div>
-        </div>
-        <div class="p-2 rounded-xl bg-amber-500/10 border border-amber-500/20 flex flex-col items-center justify-center">
-          <div class="text-[9px] font-black uppercase text-amber-600 dark:text-amber-400 truncate">Leave</div>
-          <div id="details-stat-leave" class="text-xs sm:text-sm font-black text-amber-600 dark:text-amber-400">0</div>
-        </div>
-        <div class="p-2 rounded-xl bg-cyan-500/10 border border-cyan-500/20 flex flex-col items-center justify-center">
-          <div class="text-[9px] font-black uppercase text-[#245b70] dark:text-cyan-400 truncate">Rate %</div>
-          <div id="details-stat-percent" class="text-xs sm:text-sm font-black text-[#245b70] dark:text-cyan-400">0%</div>
-        </div>
-      </div>
-
-      <!-- Student App Login Access Card (Teacher/Admin Link, Connect Code & Unlink) -->
-      <div id="details-app-access-card" class="bg-[var(--bg-page)] p-3.5 rounded-2xl border border-[var(--border-color)] space-y-2.5 text-xs">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5 font-black text-[11px] uppercase tracking-wider text-[#245b70] dark:text-cyan-400">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>
-            <span>Student App Access</span>
-          </div>
-          <span id="details-app-access-badge" class="px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">Checking...</span>
-        </div>
-        <div id="details-app-access-body" class="space-y-2">
-          <p class="text-[11px] text-[var(--text-sub)]">Loading connection status...</p>
-        </div>
-      </div>
-
-      <!-- Personal Details (Read Only - hides empty fields) -->
-      <div id="details-personal-section" class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-1.5 text-xs hidden">
-        <div class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">Personal Details</div>
-        <div class="grid grid-cols-2 gap-2 text-[11px]">
-          <div id="details-wrap-dob" class="hidden"><span class="text-[var(--text-sub)]">Date of Birth:</span> <span id="details-student-dob" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-age" class="hidden"><span class="text-[var(--text-sub)]">Age:</span> <span id="details-student-age" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-gender" class="hidden"><span class="text-[var(--text-sub)]">Gender:</span> <span id="details-student-gender" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-blood" class="hidden"><span class="text-[var(--text-sub)]">Blood Group:</span> <span id="details-student-blood" class="font-bold block text-[var(--text-main)]"></span></div>
-        </div>
-        <div id="details-wrap-studentPhone" class="hidden pt-0.5 text-[11px]"><span class="text-[var(--text-sub)]">Student Phone:</span> <span id="details-student-studentPhone" class="font-bold text-[var(--text-main)]"></span></div>
-        <div id="details-wrap-email" class="hidden pt-0.5 text-[11px]"><span class="text-[var(--text-sub)]">Student Email:</span> <span id="details-student-email" class="font-bold text-[var(--text-main)] break-all"></span></div>
-      </div>
-
-      <!-- Address Info (Read Only) -->
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-1.5 text-xs">
-        <div class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">Address Details</div>
-        <div><span class="text-[var(--text-sub)] font-semibold">Full Address:</span> <span id="details-student-address" class="font-bold text-[var(--text-main)]"></span></div>
-        <div class="grid grid-cols-3 gap-1 pt-1 text-[11px]">
-          <div><span class="text-[var(--text-sub)]">Place:</span> <span id="details-student-place" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div><span class="text-[var(--text-sub)]">District:</span> <span id="details-student-district" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div><span class="text-[var(--text-sub)]">State:</span> <span id="details-student-state" class="font-bold block text-[var(--text-main)]"></span></div>
-        </div>
-        <div id="details-wrap-pin" class="hidden pt-1 text-[11px]"><span class="text-[var(--text-sub)]">PIN Code:</span> <span id="details-student-pin" class="font-bold text-[var(--text-main)]"></span></div>
-      </div>
-
-      <!-- Family Info (Read Only) -->
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-1.5 text-xs">
-        <div class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">Family Details</div>
-        <div class="grid grid-cols-2 gap-2">
-          <div><span class="text-[var(--text-sub)] font-semibold">Father:</span> <span id="details-student-father" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div><span class="text-[var(--text-sub)] font-semibold">Mother:</span> <span id="details-student-mother" class="font-bold block text-[var(--text-main)]"></span></div>
-        </div>
-        <div class="grid grid-cols-2 gap-2 pt-1">
-          <div><span class="text-[var(--text-sub)] font-semibold">Mobile:</span> <span id="details-student-mobile" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-motherNumber" class="hidden"><span class="text-[var(--text-sub)] font-semibold">Mother's Number:</span> <span id="details-student-motherNumber" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-wa" class="hidden"><span class="text-[var(--text-sub)] font-semibold">WhatsApp:</span> <span id="details-student-wa" class="font-bold block text-emerald-600"></span></div>
-        </div>
-        <div id="details-wrap-guardian" class="hidden grid grid-cols-2 gap-2 pt-1 text-[11px]">
-          <div id="details-wrap-guardianType" class="hidden"><span class="text-[var(--text-sub)]">Guardian:</span> <span id="details-student-guardian" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-guardianOcc" class="hidden"><span class="text-[var(--text-sub)]">Occupation:</span> <span id="details-student-guardianOcc" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-guardianName" class="hidden"><span class="text-[var(--text-sub)]">Guardian Name:</span> <span id="details-student-guardianName" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-guardianNum" class="hidden"><span class="text-[var(--text-sub)]">Guardian Number:</span> <span id="details-student-guardianNum" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-guardianRel" class="hidden col-span-2"><span class="text-[var(--text-sub)]">Relationship:</span> <span id="details-student-guardianRel" class="font-bold text-[var(--text-main)]"></span></div>
-        </div>
-      </div>
-
-      <!-- Academic Info (Read Only) -->
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-1.5 text-xs">
-        <div class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">Academic Status</div>
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-[11px]">
-          <div id="details-wrap-stream" class="hidden"><span class="text-[var(--text-sub)]">Stream:</span> <span id="details-student-stream" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-degreeYear" class="hidden"><span class="text-[var(--text-sub)]">Degree Year:</span> <span id="details-student-degreeYear" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-admNo" class="hidden"><span class="text-[var(--text-sub)]">Admission No.:</span> <span id="details-student-admNo" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-admDate" class="hidden"><span class="text-[var(--text-sub)]">Admission Date:</span> <span id="details-student-admDate" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div id="details-wrap-year"><span class="text-[var(--text-sub)]">Year Joined:</span> <span id="details-student-year" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div><span class="text-[var(--text-sub)]">Rank:</span> <span id="details-student-rank" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div><span class="text-[var(--text-sub)]">Prev College:</span> <span id="details-student-college" class="font-bold block text-[var(--text-main)]"></span></div>
-          <div><span class="text-[var(--text-sub)]">Attendance %:</span> <span id="details-student-attendance" class="font-black block text-emerald-600 dark:text-emerald-400"></span></div>
-        </div>
-      </div>
-
-      <!-- Teachers' Remarks (Read & Add/Manage Own Remarks) -->
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-2.5 text-xs">
-        <div class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">Teachers' Remarks</div>
-        <div id="details-student-remarks-list" class="space-y-2 max-h-56 overflow-y-auto"></div>
-        <div id="details-add-remark-box" class="pt-2 border-t border-[var(--border-color)] space-y-1.5">
-          <textarea id="details-new-remark-text" rows="2" placeholder="Write a teacher remark..." class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl p-2 text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]"></textarea>
-          <button type="button" onclick="handleAddRemarkFromDetailsModal()" class="px-3 py-1.5 rounded-xl bg-[#245b70] text-white font-bold text-[11px] hover:opacity-95 transition">
-            + Add Remark
-          </button>
-        </div>
-      </div>
-
-      <div class="grid grid-cols-2 gap-2 pt-1">
-        <button type="button" onclick="handleEditProfileFromDetailsModal()" class="touch-btn w-full bg-[#245b70] hover:bg-[#1a4454] text-white font-extrabold text-xs sm:text-sm py-2.5 rounded-xl shadow-md flex items-center justify-center gap-1.5 active:scale-95 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+      <!-- Bottom Footer: Single Edit Profile button + Close Details button -->
+      <div class="spm-foot">
+        <button type="button" id="details-bottom-edit-btn" onclick="handleEditProfileFromDetailsModal()" class="spm-btn">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
           <span>Edit Profile</span>
         </button>
-        <button type="button" onclick="closeStudentDetailsModal()" class="touch-btn w-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-[var(--text-main)] font-extrabold text-xs sm:text-sm py-2.5 rounded-xl border border-[var(--border-color)] active:scale-95 transition">
+        <button type="button" onclick="closeStudentDetailsModal()" class="spm-btn spm-btn-secondary">
           Close Details
         </button>
       </div>
@@ -4428,11 +4402,11 @@
       <!-- Top Brand Header -->
       <div class="flex items-start justify-between">
         <div class="flex items-center gap-3">
-          <div class="w-12 h-12 rounded-2xl custom-gradient-header flex items-center justify-center text-white font-black text-2xl shadow-md flex-shrink-0">
-            R
+          <div id="auth-brand-icon" class="w-12 h-12 rounded-2xl bg-white border border-[#245b70]/25 flex items-center justify-center text-white font-black text-2xl shadow-md flex-shrink-0 overflow-hidden p-1">
+            <img src="/icons/mamba-logo.png" class="w-full h-full object-contain" alt="Logo">
           </div>
           <div>
-            <h2 class="text-lg sm:text-xl font-black text-[var(--text-main)] leading-tight tracking-wide">REGISTERLY</h2>
+            <h2 id="auth-app-name" class="text-lg sm:text-xl font-black text-[var(--text-main)] leading-tight tracking-wide">MAMBA HAJAR APP</h2>
             <p class="text-xs text-[var(--text-sub)] font-medium">School Attendance & Management</p>
           </div>
         </div>
@@ -6011,13 +5985,20 @@
         <!-- Dynamic Stream (Plus One / Plus Two) or Degree Year (Undergraduate) -->
         <div id="pw-wrap-stream" class="hidden">
           <label class="block text-[10px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Stream <span class="text-pink-500 font-normal">(Plus One / Plus Two)</span></label>
-          <input type="text" id="pw-input-student-stream" placeholder="e.g. Science, Commerce, Humanities"
+          <input type="text" id="pw-input-student-stream" list="streams-datalist" placeholder="e.g. Science, Commerce, Humanities"
                  class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
         </div>
         <div id="pw-wrap-degreeYear" class="hidden">
-          <label class="block text-[10px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Degree Year <span class="text-pink-500 font-normal">(Undergraduate)</span></label>
-          <input type="text" id="pw-input-student-degreeYear" placeholder="e.g. 1st Year, 2nd Year, 3rd Year"
-                 class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
+          <label class="block text-[10px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Year <span class="text-pink-500 font-normal">(Degree)</span></label>
+          <select id="pw-input-student-degreeYear"
+                  class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
+            <option value="">Select</option>
+            <option value="1st Year">1st Year</option>
+            <option value="2nd Year">2nd Year</option>
+            <option value="3rd Year">3rd Year</option>
+            <option value="4th Year">4th Year</option>
+            <option value="5th Year">5th Year</option>
+          </select>
         </div>
 
         <!-- Student Mobile Number -->

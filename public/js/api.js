@@ -146,10 +146,14 @@ const API = {
     });
   },
 
-  async updateClass(id, name, classTeacher, assignedSubjects = [], classTeacherEmail = '') {
+  async updateClass(id, name, classTeacher, assignedSubjects = undefined, classTeacherEmail = '') {
+    const payload = { name, classTeacher, classTeacherEmail };
+    if (Array.isArray(assignedSubjects)) {
+      payload.assignedSubjects = assignedSubjects;
+    }
     return this.request(`/classes/${id}`, {
       method: 'PUT',
-      body: JSON.stringify({ name, classTeacher, assignedSubjects, classTeacherEmail })
+      body: JSON.stringify(payload)
     });
   },
 

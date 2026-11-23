@@ -246,18 +246,16 @@ router.put('/:id', authMiddleware, async (req, res) => {
       classTeacherEmail: resolvedClassTeacherEmail
     };
 
-    if (assignedSubjects !== undefined) {
+    if (Array.isArray(assignedSubjects) && assignedSubjects.length > 0) {
       const oldSubjects = Array.isArray(oldClass.assignedSubjects) ? oldClass.assignedSubjects : [];
-      const newSubjects = Array.isArray(assignedSubjects)
-        ? assignedSubjects.map(s => String(s).trim()).filter(Boolean)
-        : [];
+      const newSubjects = assignedSubjects.map(s => String(s).trim()).filter(Boolean);
       updatePayload.assignedSubjects = newSubjects;
 
       // 1. Ensure this class has its own dedicated Subject document for each assigned subject
       for (const subName of newSubjects) {
         const existing = await Subject.findOne({
           name: caseInsensitiveRegex(subName),
-          assignedClasses: cleanName,
+          assignedClasses: caseInsensitiveRegex(cleanName),
           ...(oldClass.isPrivate ? { isPrivate: true, ownerEmail: oldClass.ownerEmail } : { isPrivate: { $ne: true } })
         });
         if (!existing) {
@@ -283,14 +281,14 @@ router.put('/:id', authMiddleware, async (req, res) => {
       for (const remSub of removedSubjects) {
         const subDoc = await Subject.findOne({
           name: caseInsensitiveRegex(remSub),
-          assignedClasses: oldName,
+          assignedClasses: caseInsensitiveRegex(oldName),
           ...(oldClass.isPrivate ? { isPrivate: true, ownerEmail: oldClass.ownerEmail } : { isPrivate: { $ne: true } })
         });
         if (subDoc) {
           if (subDoc.assignedClasses.length <= 1) {
             await Subject.findByIdAndDelete(subDoc._id);
           } else {
-            subDoc.assignedClasses = subDoc.assignedClasses.filter(c => c !== oldName && c !== cleanName);
+            subDoc.assignedClasses = subDoc.assignedClasses.filter(c => c && c.toLowerCase() !== oldName.toLowerCase() && c.toLowerCase() !== cleanName.toLowerCase());
             await subDoc.save();
           }
         }

@@ -57,10 +57,10 @@ app.get(['/manifest-icon-192.png', '/manifest-icon-512.png', '/api/app-icon', '/
     const settings = await AppSettings.findOne();
     if (settings && settings.appLogo) {
       const logo = settings.appLogo.trim();
-      if (logo.startsWith('/uploads/')) {
-        const resolvedUploads = path.resolve(uploadsDir);
+      if (logo.startsWith('/uploads/') || logo.startsWith('/icons/')) {
+        const resolvedPublic = path.resolve(path.join(__dirname, '..', 'public'));
         const localPath = path.resolve(path.join(__dirname, '..', 'public', logo));
-        if (localPath.startsWith(resolvedUploads + path.sep) && fs.existsSync(localPath)) {
+        if (localPath.startsWith(resolvedPublic + path.sep) && fs.existsSync(localPath)) {
           res.setHeader('Cache-Control', 'public, max-age=60');
           return res.sendFile(localPath);
         }
@@ -69,7 +69,7 @@ app.get(['/manifest-icon-192.png', '/manifest-icon-512.png', '/api/app-icon', '/
       }
     }
   } catch (err) {}
-  res.sendFile(path.join(__dirname, '../public/icons/icon-192.png'));
+  res.sendFile(path.join(__dirname, '../public/icons/mamba-logo.png'));
 });
 
 // Dynamic Web App Manifest reflecting custom App Name & App Logo for devices
@@ -87,7 +87,7 @@ app.get('/manifest.json', async (req, res) => {
         manifestData.name = settings.appName;
         manifestData.short_name = settings.appName;
       }
-      const iconUrl = settings.appLogo ? settings.appLogo : '/icons/icon-192.png';
+      const iconUrl = settings.appLogo ? settings.appLogo : '/icons/mamba-logo.png';
       const iconExt = path.extname(iconUrl.split('?')[0]).toLowerCase();
       const mime = iconExt === '.png' ? 'image/png' : (iconExt === '.webp' ? 'image/webp' : (iconExt === '.svg' ? 'image/svg+xml' : 'image/jpeg'));
       manifestData.icons = [

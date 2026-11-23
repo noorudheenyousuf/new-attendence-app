@@ -33,6 +33,43 @@ router.get('/', optionalAuth, async (req, res) => {
       }
     }
 
+    // Auto-reconcile class-subject links:
+    // 1. If a Class has assignedSubjects that don't have a Subject doc for that class, recreate them
+    // 2. If a Subject has assignedClasses, ensure Class.assignedSubjects contains the subject name
+    try {
+      const publicClasses = await Class.find({ isPrivate: { $ne: true } }).lean();
+      for (const cls of publicClasses) {
+        const clsName = String(cls.name || '').trim();
+        if (!clsName) continue;
+        const assignedSubs = Array.isArray(cls.assignedSubjects) ? cls.assignedSubjects : [];
+        for (const subName of assignedSubs) {
+          const cleanSub = String(subName || '').trim();
+          if (!cleanSub) continue;
+          const exists = await Subject.findOne({
+            name: caseInsensitiveRegex(cleanSub),
+            assignedClasses: caseInsensitiveRegex(clsName),
+            isPrivate: { $ne: true }
+          }).lean();
+          if (!exists) {
+            const template = await Subject.findOne({ name: caseInsensitiveRegex(cleanSub), isPrivate: { $ne: true } }).lean();
+            const code = (template && template.subjectCode)
+              ? template.subjectCode
+              : ((cleanSub.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'SUB') + '101');
+            await Subject.create({
+              name: cleanSub,
+              subjectCode: code,
+              teacher: template ? (template.teacher || '') : '',
+              teacherEmail: template ? (template.teacherEmail || '') : '',
+              assignedClasses: [clsName],
+              isPrivate: false
+            });
+          }
+        }
+      }
+    } catch (syncErr) {
+      console.warn('[Subject Reconcile Warning]', syncErr.message);
+    }
+
     const subjects = await Subject.find(query).sort({ order: 1, createdAt: 1 });
     res.json({ success: true, data: subjects });
   } catch (error) {
@@ -143,8 +180,8 @@ router.post('/', authMiddleware, async (req, res) => {
 
     if (classesArray.length === 1) {
       const classQuery = isPrivateBool
-        ? { name: classesArray[0], isPrivate: true, ownerEmail: userEmail }
-        : { name: classesArray[0] };
+        ? { name: caseInsensitiveRegex(classesArray[0]), isPrivate: true, ownerEmail: userEmail }
+        : { name: caseInsensitiveRegex(classesArray[0]), isPrivate: { $ne: true } };
       await Class.updateOne(classQuery, { $addToSet: { assignedSubjects: cleanName } });
     }
 
@@ -203,11 +240,11 @@ router.put('/:id', authMiddleware, async (req, res) => {
     const oldClass = (oldSubject.assignedClasses || [])[0] || '';
     const newClass = newClasses[0] || '';
 
-    // Update Class.assignedSubjects: pull from old class, push to new class
-    if (oldClass && oldClass !== newClass) {
+    // Update Class.assignedSubjects: pull from old class, push to new class (case-insensitive)
+    if (oldClass && oldClass.toLowerCase() !== newClass.toLowerCase()) {
       const oldClassQ = oldSubject.isPrivate
-        ? { name: oldClass, isPrivate: true, ownerEmail: oldSubject.ownerEmail }
-        : { name: oldClass };
+        ? { name: caseInsensitiveRegex(oldClass), isPrivate: true, ownerEmail: oldSubject.ownerEmail }
+        : { name: caseInsensitiveRegex(oldClass), isPrivate: { $ne: true } };
       await Class.updateOne(oldClassQ, { $pull: { assignedSubjects: oldSubject.name } });
       if (updatedName !== oldSubject.name) {
         await Class.updateOne(oldClassQ, { $pull: { assignedSubjects: updatedName } });
@@ -215,15 +252,15 @@ router.put('/:id', authMiddleware, async (req, res) => {
     }
     if (newClass) {
       const newClassQ = oldSubject.isPrivate
-        ? { name: newClass, isPrivate: true, ownerEmail: oldSubject.ownerEmail }
-        : { name: newClass };
+        ? { name: caseInsensitiveRegex(newClass), isPrivate: true, ownerEmail: oldSubject.ownerEmail }
+        : { name: caseInsensitiveRegex(newClass), isPrivate: { $ne: true } };
       await Class.updateOne(newClassQ, { $addToSet: { assignedSubjects: updatedName } });
     }
     // If name changed, rename in old class's assignedSubjects
-    if (updatedName !== oldSubject.name && oldClass && oldClass === newClass) {
+    if (updatedName !== oldSubject.name && oldClass && oldClass.toLowerCase() === newClass.toLowerCase()) {
       const classQ = oldSubject.isPrivate
-        ? { name: oldClass, isPrivate: true, ownerEmail: oldSubject.ownerEmail }
-        : { name: oldClass };
+        ? { name: caseInsensitiveRegex(oldClass), isPrivate: true, ownerEmail: oldSubject.ownerEmail }
+        : { name: caseInsensitiveRegex(oldClass), isPrivate: { $ne: true } };
       await Class.updateOne(classQ, { $pull: { assignedSubjects: oldSubject.name } });
       await Class.updateOne(classQ, { $addToSet: { assignedSubjects: updatedName } });
     }

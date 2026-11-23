@@ -704,22 +704,29 @@ function pwHandleStudentNameInput() {
   }
 }
 
-function pwHandleStudentClassChange() {
+function pwHandleStudentClassChange(forceAutoYear = false) {
   const classSelect = document.getElementById('pw-input-student-class');
   if (!classSelect) return;
   const selClass = classSelect.value || '';
-  const cat = typeof getClassCategory === 'function' ? getClassCategory(selClass) : 'general';
+  const lvl = typeof levelOf === 'function' ? levelOf(selClass) : 'none';
   const streamWrap = document.getElementById('pw-wrap-stream');
   const degreeWrap = document.getElementById('pw-wrap-degreeYear');
-  if (cat === 'plus_two') {
-    if (streamWrap) streamWrap.classList.remove('hidden');
-    if (degreeWrap) degreeWrap.classList.add('hidden');
-  } else if (cat === 'degree') {
-    if (streamWrap) streamWrap.classList.add('hidden');
-    if (degreeWrap) degreeWrap.classList.remove('hidden');
-  } else {
-    if (streamWrap) streamWrap.classList.add('hidden');
-    if (degreeWrap) degreeWrap.classList.add('hidden');
+  const streamInput = document.getElementById('pw-input-student-stream');
+  const yearInput = document.getElementById('pw-input-student-degreeYear');
+
+  if (streamWrap) streamWrap.classList.toggle('hidden', lvl !== 'plus');
+  if (degreeWrap) degreeWrap.classList.toggle('hidden', lvl !== 'degree');
+
+  if (lvl !== 'plus' && streamInput) {
+    streamInput.value = '';
+  }
+  if (lvl !== 'degree') {
+    if (yearInput) yearInput.value = '';
+  } else if (yearInput && typeof autoYearFromClassName === 'function') {
+    const autoYr = autoYearFromClassName(selClass);
+    if (autoYr && (forceAutoYear || !yearInput.value)) {
+      yearInput.value = autoYr;
+    }
   }
 }
 
@@ -782,7 +789,7 @@ async function pwEditStudent(id) {
   const streamEl = document.getElementById('pw-input-student-stream');
   if (streamEl) streamEl.value = st.stream || st.academicStatus?.stream || '';
   const yrEl = document.getElementById('pw-input-student-degreeYear');
-  if (yrEl) yrEl.value = st.degreeYear || st.academicStatus?.degreeYear || '';
+  if (yrEl) yrEl.value = st.year || st.degreeYear || st.academicStatus?.degreeYear || '';
   document.getElementById('pw-input-student-address').value = st.address || '';
   document.getElementById('pw-input-student-place').value = st.place || '';
   document.getElementById('pw-input-student-district').value = st.district || '';
@@ -857,7 +864,7 @@ async function pwSaveStudent(e) {
   if (dup) return showToast(`ID "${studentId}" already exists in your workspace!`, true);
 
   const payload = {
-    name, class: cls, roll, studentId, stream, degreeYear,
+    name, class: cls, roll, studentId, stream, year: degreeYear, degreeYear,
     photoUrl: pwStudentPhotoUrl || undefined,
     personalDetails: {
       studentPhone

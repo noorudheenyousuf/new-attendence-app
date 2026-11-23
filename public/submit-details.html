@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Student Registration — REGISTERLY</title>
-  <link rel="icon" type="image/png" href="/favicon.ico">
+  <title>Student Registration — MAMBA HAJAR APP</title>
+  <link rel="icon" type="image/png" href="/icons/mamba-logo.png">
   <meta name="theme-color" content="#245b70">
   <link rel="stylesheet" href="/css/style.css">
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -21,11 +21,11 @@
   <header class="sticky top-0 z-30 custom-gradient-header text-white shadow-md">
     <div class="max-w-2xl mx-auto px-4 py-3.5 flex items-center justify-between gap-3">
       <div class="flex items-center gap-3 min-w-0">
-        <div class="w-10 h-10 rounded-2xl bg-white/15 border border-white/25 overflow-hidden flex items-center justify-center flex-shrink-0 shadow-sm">
-          <img src="/icons/logo.png" alt="Logo" class="w-full h-full object-cover">
+        <div class="w-10 h-10 rounded-2xl bg-white/95 border border-white/40 overflow-hidden flex items-center justify-center flex-shrink-0 shadow-sm p-1">
+          <img id="pub-app-logo" src="/icons/mamba-logo.png" alt="Logo" class="w-full h-full object-contain">
         </div>
         <div class="min-w-0">
-          <div id="pub-app-name" class="text-sm font-black tracking-wider uppercase truncate">REGISTERLY</div>
+          <div id="pub-app-name" class="text-sm font-black tracking-wider uppercase truncate">MAMBA HAJAR APP</div>
           <div id="pub-school-name" class="text-[11px] text-white/80 font-medium truncate">Student Details Submission</div>
         </div>
       </div>
@@ -145,12 +145,24 @@
 
           <div id="pub-wrap-stream" class="hidden">
             <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Stream <span class="text-[10px] text-[#245b70] dark:text-cyan-400">(Plus One / Plus Two)</span></label>
-            <input type="text" id="pub-stream" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
+            <input type="text" id="pub-stream" list="pub-streams-datalist" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
+            <datalist id="pub-streams-datalist">
+              <option value="Science"></option>
+              <option value="Commerce"></option>
+              <option value="Humanities"></option>
+            </datalist>
           </div>
 
           <div id="pub-wrap-degreeYear" class="hidden">
             <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Year <span class="text-[10px] text-[#245b70] dark:text-cyan-400">(Degree)</span></label>
-            <input type="text" id="pub-degreeYear" placeholder="e.g. 1st Year, 2nd Year, 3rd Year" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
+            <select id="pub-degreeYear" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
+              <option value="">Select</option>
+              <option value="1st Year">1st Year</option>
+              <option value="2nd Year">2nd Year</option>
+              <option value="3rd Year">3rd Year</option>
+              <option value="4th Year">4th Year</option>
+              <option value="5th Year">5th Year</option>
+            </select>
           </div>
         </div>
 

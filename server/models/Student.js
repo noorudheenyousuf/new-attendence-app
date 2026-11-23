@@ -23,6 +23,14 @@ const studentSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
+  stream: {
+    type: String,
+    trim: true
+  },
+  year: {
+    type: String,
+    trim: true
+  },
   personalDetails: {
     dob: { type: String, default: '' },
     gender: { type: String, default: '' },

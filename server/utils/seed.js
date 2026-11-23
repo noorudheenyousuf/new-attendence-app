@@ -13,10 +13,25 @@ const seedInitialData = async () => {
     let settings = await AppSettings.findOne();
     if (!settings) {
       settings = await AppSettings.create({
-        appName: 'REGISTERLY',
-        schoolName: ''
+        appName: 'MAMBA HAJAR APP',
+        schoolName: '',
+        appLogo: '/icons/mamba-logo.png'
       });
       console.log('[Seed] Default App Settings initialized');
+    } else {
+      let changed = false;
+      if (!settings.appName || settings.appName === 'REGISTERLY') {
+        settings.appName = 'MAMBA HAJAR APP';
+        changed = true;
+      }
+      if (!settings.appLogo || settings.appLogo === '/icons/logo.png' || settings.appLogo === '/icons/icon-192.png') {
+        settings.appLogo = '/icons/mamba-logo.png';
+        changed = true;
+      }
+      if (changed) {
+        await settings.save();
+        console.log('[Seed] Updated default branding to MAMBA HAJAR APP & /icons/mamba-logo.png');
+      }
     }
 
     // Ensure sparse unique index on email

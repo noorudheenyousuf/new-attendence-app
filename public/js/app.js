@@ -887,40 +887,74 @@ window.showCustomAlert = function(opts) {
   });
 };
 
-// ================= DYNAMIC CLASS CATEGORY & STUDENT FORM FIELDS =================
-function getClassCategory(className) {
-  if (!className || typeof className !== 'string') return 'general';
-  const c = className.trim().toLowerCase();
-  // Plus One / Plus Two: +1, +2, plus one, plus two, 11, 12, xi, xii
-  if (/(plus\s*(one|two|1|2|\+1|\+2)|\+1|\+2|\b11th?\b|\b12th?\b|\bxi\b|\bxii\b)/i.test(c)) {
-    return 'plus_two';
+// ================= DYNAMIC CLASS LEVEL (`levelOf`) & STUDENT FORM FIELDS =================
+// Class-based extra inputs:
+// - Class 10 and below -> 'none' (show nothing extra)
+// - Plus One / Plus Two (Class 11, 12, +1, +2, XI, XII) -> 'plus' (show Stream input with Science/Commerce/Humanities suggestions)
+// - BS1, BS2, BS3 and above (degree classes) -> 'degree' (show Year dropdown, auto-selected from number in class name)
+function levelOf(c) {
+  c = String(c || '').trim().toLowerCase();
+  if (!c) return 'none';
+  if (/(plus\s*(one|two|1|2)|\+[12]\b|\bxii?\b|\bclass\s*1[12]\b|\b1[12](th)?\b)/i.test(c)) {
+    return 'plus';
   }
-  // Degree: degree, ug, ba, bsc, bcom, bca, bba, btech, etc.
-  if (/(degree|\bug\b|\bba\b|\bb\.a\b|\bbsc\b|\bb\.sc\b|\bbcom\b|\bb\.com\b|\bbca\b|\bbba\b|\bbtech\b|\bb\.tech\b|\bunder\s*graduate\b)/i.test(c)) {
+  if (
+    !/^(class|std|grade)\s*([1-9]|10)\b/i.test(c) &&
+    (
+      /\bbs\s*-?\s*(\d+|one|two|three|four|five)\b/i.test(c) ||
+      /\b(degree|ug|ba|b\.a|bsc|b\.sc|bcom|b\.com|bca|bba|btech|b\.tech|pg|ma|msc|mcom)\b/i.test(c) ||
+      (!/^(class|plus)/i.test(c) && /[a-z]\s*-?\s*\d+$/i.test(c))
+    )
+  ) {
     return 'degree';
   }
-  // Class 5 to 10
-  if (/(\b(5|6|7|8|9|10)(th)?\b|\bv\b|\bvi\b|\bvii\b|\bviii\b|\bix\b|\bx\b)/i.test(c)) {
-    return 'school_5_10';
+  return 'none';
+}
+window.levelOf = levelOf;
+
+function autoYearFromClassName(c) {
+  const s = String(c || '').trim().toLowerCase();
+  const numMatch = s.match(/(\d+)\s*$/);
+  let n = numMatch ? Number(numMatch[1]) : 0;
+  if (!n) {
+    if (/\bone\b/.test(s)) n = 1;
+    else if (/\btwo\b/.test(s)) n = 2;
+    else if (/\bthree\b/.test(s)) n = 3;
+    else if (/\bfour\b/.test(s)) n = 4;
+    else if (/\bfive\b/.test(s)) n = 5;
   }
+  const ordinals = ['', '1st Year', '2nd Year', '3rd Year', '4th Year', '5th Year'];
+  return ordinals[n] || '';
+}
+window.autoYearFromClassName = autoYearFromClassName;
+
+function getClassCategory(className) {
+  const lvl = levelOf(className);
+  if (lvl === 'plus') return 'plus_two';
+  if (lvl === 'degree') return 'degree';
   return 'general';
 }
 
-function updateDynamicClassFields(mode, className) {
-  const cat = getClassCategory(className);
+function updateDynamicClassFields(mode, className, forceAutoYear = false) {
+  const lvl = levelOf(className);
   const streamWrap = document.getElementById(`${mode}-wrap-stream`);
   const degreeWrap = document.getElementById(`${mode}-wrap-degreeYear`);
-  
-  if (cat === 'plus_two') {
-    if (streamWrap) streamWrap.classList.remove('hidden');
-    if (degreeWrap) degreeWrap.classList.add('hidden');
-  } else if (cat === 'degree') {
-    if (streamWrap) streamWrap.classList.add('hidden');
-    if (degreeWrap) degreeWrap.classList.remove('hidden');
-  } else {
-    // 5 to 10 or other general
-    if (streamWrap) streamWrap.classList.add('hidden');
-    if (degreeWrap) degreeWrap.classList.add('hidden');
+  const streamInput = document.getElementById(`${mode}-student-stream`) || document.getElementById(`${mode}-stream`);
+  const yearInput = document.getElementById(`${mode}-student-degreeYear`) || document.getElementById(`${mode}-degreeYear`);
+
+  if (streamWrap) streamWrap.classList.toggle('hidden', lvl !== 'plus');
+  if (degreeWrap) degreeWrap.classList.toggle('hidden', lvl !== 'degree');
+
+  if (lvl !== 'plus' && streamInput) {
+    streamInput.value = '';
+  }
+  if (lvl !== 'degree') {
+    if (yearInput) yearInput.value = '';
+  } else if (yearInput) {
+    const autoYr = autoYearFromClassName(className);
+    if (autoYr && (forceAutoYear || !yearInput.value)) {
+      yearInput.value = autoYr;
+    }
   }
 }
 
@@ -1270,15 +1304,15 @@ function updateDeviceIcons(logoUrl) {
 }
 
 // ================= APP SETTINGS (App Name & School Name & App Logo) =================
-function updateAdminLogoPreview(logoUrl, letter = 'R') {
+function updateAdminLogoPreview(logoUrl, letter = 'M') {
   const box = document.getElementById('admin-logo-preview-box');
   const resetBtn = document.getElementById('btn-admin-reset-logo');
   if (!box) return;
 
-  const activeLogo = (logoUrl && logoUrl.trim()) ? logoUrl.trim() : '/icons/logo.png';
-  box.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-cover rounded-2xl" alt="App Icon">`;
+  const activeLogo = (logoUrl && logoUrl.trim()) ? logoUrl.trim() : '/icons/mamba-logo.png';
+  box.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl" alt="App Icon">`;
   if (resetBtn) {
-    if (logoUrl && logoUrl.trim() && logoUrl.trim() !== '/icons/logo.png') {
+    if (logoUrl && logoUrl.trim() && logoUrl.trim() !== '/icons/mamba-logo.png') {
       resetBtn.classList.remove('hidden');
     } else {
       resetBtn.classList.add('hidden');
@@ -1289,16 +1323,16 @@ function updateAdminLogoPreview(logoUrl, letter = 'R') {
 function updateHeaderBranding(appName, schoolName, appLogo) {
   const appEl = document.getElementById('header-app-name');
   const schoolEl = document.getElementById('school-name-display');
-  const rawApp = (appName !== undefined && appName !== null ? String(appName) : '').trim();
+  const rawApp = ((appName !== undefined && appName !== null ? String(appName) : '').trim()) || 'MAMBA HAJAR APP';
   const rawSchool = (schoolName !== undefined && schoolName !== null ? String(schoolName) : '').trim();
   const rawLogo = (appLogo !== undefined && appLogo !== null ? String(appLogo) : (appSettings && appSettings.appLogo ? appSettings.appLogo : '')).trim();
 
-  const firstLetter = (rawApp ? rawApp.trim()[0] : 'R').toUpperCase();
-  const activeLogo = rawLogo || '/icons/logo.png';
+  const firstLetter = (rawApp ? rawApp.trim()[0] : 'M').toUpperCase();
+  const activeLogo = rawLogo || '/icons/mamba-logo.png';
 
   // 1. Keep localStorage cached for instantaneous launch display
   try {
-    localStorage.setItem('registerly_app_name', rawApp || 'REGISTERLY');
+    localStorage.setItem('registerly_app_name', rawApp);
     if (rawLogo) {
       localStorage.setItem('registerly_app_logo', rawLogo);
     } else {
@@ -1306,20 +1340,30 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
     }
   } catch (e) {}
 
+  try {
+    document.title = `${rawApp}${rawSchool ? ' - ' + rawSchool : ''}`;
+  } catch (e) {}
+
   // 2. Place 1: Top-Left Header Brand Icon
   const brandIcon = document.getElementById('header-brand-icon');
   if (brandIcon) {
-    brandIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-cover rounded-2xl" alt="App Logo">`;
-    brandIcon.className = "w-10 h-10 rounded-2xl bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white font-black text-xl shadow-inner flex-shrink-0 overflow-hidden";
+    brandIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl" alt="App Logo">`;
+    brandIcon.className = "w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-white/40 flex items-center justify-center text-white font-black text-xl shadow-inner flex-shrink-0 overflow-hidden p-1";
   }
 
-  // 3. Place 2: Opening App Launch Animation (Splash Screen)
+  // 3. Place 2: Opening App Launch Animation (Splash Screen) & Auth Modal
   const splashName = document.getElementById('splash-app-name');
   const splashLetter = document.getElementById('splash-icon-letter');
-  if (splashName) splashName.textContent = rawApp || 'REGISTERLY';
+  if (splashName) splashName.textContent = rawApp;
   if (splashLetter) {
-    splashLetter.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-cover rounded-2xl" alt="App Logo">`;
-    splashLetter.className = "w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg splash-icon-pulse overflow-hidden bg-white/10";
+    splashLetter.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-2xl p-1" alt="App Logo">`;
+    splashLetter.className = "w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg splash-icon-pulse overflow-hidden bg-white/95";
+  }
+  const authName = document.getElementById('auth-app-name');
+  const authIcon = document.getElementById('auth-brand-icon');
+  if (authName) authName.textContent = rawApp;
+  if (authIcon) {
+    authIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain" alt="App Logo">`;
   }
 
   // 4. Place 3: Mobile & Devices App Icon (Favicon & Apple Touch Icon & PWA Manifest)
@@ -1437,17 +1481,17 @@ async function handleAdminResetAppLogo() {
   if (spinner) spinner.classList.remove('hidden');
 
   try {
-    const saveRes = await API.updateAdminSettings({ appLogo: '' });
+    const saveRes = await API.updateAdminSettings({ appLogo: '/icons/mamba-logo.png' });
     if (!saveRes.success) {
       throw new Error(saveRes.message || 'Failed to reset app logo');
     }
 
     if (appSettings) {
-      appSettings.appLogo = '';
+      appSettings.appLogo = '/icons/mamba-logo.png';
     }
 
-    updateHeaderBranding(appSettings ? appSettings.appName : '', appSettings ? appSettings.schoolName : '', '');
-    showToast('App icon and photo reset to default!');
+    updateHeaderBranding(appSettings ? appSettings.appName : 'MAMBA HAJAR APP', appSettings ? appSettings.schoolName : '', '/icons/mamba-logo.png');
+    showToast('App icon and photo reset to default Mamba Logo!');
   } catch (err) {
     console.error('[Admin Reset Logo Error]', err);
     showToast('Error resetting logo: ' + (err.message || 'Failed'), true);
@@ -1461,14 +1505,14 @@ async function loadAppSettings() {
     const res = await API.getAdminSettings();
     if (res.success && res.data) {
       appSettings = res.data;
-      const appName = 'REGISTERLY';
+      const appName = (res.data.appName && res.data.appName.trim()) ? res.data.appName.trim() : 'MAMBA HAJAR APP';
       const schoolName = res.data.schoolName !== undefined ? res.data.schoolName : '';
-      const appLogo = '/icons/logo.png';
+      const appLogo = (res.data.appLogo && res.data.appLogo.trim()) ? res.data.appLogo.trim() : '/icons/mamba-logo.png';
       updateHeaderBranding(appName, schoolName, appLogo);
 
       const adminAppInput = document.getElementById('admin-input-app-name');
       const adminSchoolInput = document.getElementById('admin-input-school-name');
-      if (adminAppInput) adminAppInput.value = 'REGISTERLY';
+      if (adminAppInput) adminAppInput.value = appName;
       if (adminSchoolInput) adminSchoolInput.value = schoolName;
 
       const toggleEl = document.getElementById('admin-toggle-edit-delete');
@@ -1543,7 +1587,7 @@ async function handleAdminHeaderButtonChange(val) {
   appSettings.headerActionButton = val;
   applyHeaderButtonPreference();
   try {
-    await API.updateAdminSettings('REGISTERLY', appSettings.schoolName || '', { headerActionButton: val });
+    await API.updateAdminSettings({ headerActionButton: val });
     showToast('Header button preference updated!');
   } catch (e) {
     showToast(e.message || 'Error updating setting', true);
@@ -1573,11 +1617,7 @@ function _applyTeachersTabVisibility() {
 
 async function handleAdminToggleTeachersTab(enabled) {
   try {
-    const res = await API.updateAdminSettings(
-      'REGISTERLY',
-      appSettings ? appSettings.schoolName : '',
-      { showTeachersTabToAll: enabled }
-    );
+    const res = await API.updateAdminSettings({ showTeachersTabToAll: enabled });
     if (res.success) {
       if (appSettings) appSettings.showTeachersTabToAll = enabled;
       _applyTeachersTabVisibility();
@@ -1612,11 +1652,13 @@ async function handleAdminToggleEditDelete(enabled) {
 
 async function saveAdminSchoolSettings() {
   try {
+    const appInput = document.getElementById('admin-input-app-name');
     const schoolInput = document.getElementById('admin-input-school-name');
+    const appName = (appInput ? appInput.value : '').trim() || 'MAMBA HAJAR APP';
     const schoolName = (schoolInput ? schoolInput.value : '').trim();
-    const res = await API.updateAdminSettings('REGISTERLY', schoolName);
+    const res = await API.updateAdminSettings({ appName, schoolName });
     if (res.success) {
-      showToast('Campus Name updated!');
+      showToast('App Name & Branding updated!');
       await loadAppSettings();
       closeAdminPanel();
     }
@@ -2153,11 +2195,11 @@ async function handleUpdateClass(e) {
   const selOpt = teacherEl && teacherEl.selectedIndex >= 0 ? teacherEl.options[teacherEl.selectedIndex] : null;
   const classTeacherEmail = selOpt ? (selOpt.getAttribute('data-email') || '') : '';
   try {
-    const res = await API.updateClass(activeEditClassId, name, classTeacher, [], classTeacherEmail);
+    const res = await API.updateClass(activeEditClassId, name, classTeacher, undefined, classTeacherEmail);
     if (res.success) {
       showToast(`Class "${name}" updated!`);
       closeEditClassModal();
-      await loadClasses();
+      await Promise.all([loadClasses(), loadSubjects()]);
       updateAttendanceSubjectsDropdown(currentClass);
       await loadAttendanceRoster();
     }
@@ -2747,7 +2789,8 @@ function renderSubjectsList() {
   const container = document.getElementById('subject-cards-container');
   if (!container) return;
 
-  if (subjectsList.length === 0) {
+  const publicClasses = (classesList || []).filter(c => !c.isPrivate);
+  if (subjectsList.length === 0 && publicClasses.length === 0) {
     container.innerHTML = `<div class="p-4 text-center text-xs text-[var(--text-sub)]">No subjects added yet.</div>`;
     return;
   }
@@ -2756,36 +2799,49 @@ function renderSubjectsList() {
   let html = '';
   const renderedSubjectIds = new Set();
 
-  (classesList || []).forEach(cls => {
+  publicClasses.forEach(cls => {
     const clsName = (cls.name || cls || '').trim();
-    // Match subjects assigned to this class
-    const classSubs = subjectsList.filter(s =>
-      Array.isArray(s.assignedClasses) && s.assignedClasses.some(ac => isClassEqual(ac, clsName))
-    );
+    if (!clsName) return;
+    // Match subjects assigned to this class (or listed in cls.assignedSubjects)
+    const classAssignedNames = Array.isArray(cls.assignedSubjects)
+      ? cls.assignedSubjects.map(n => String(n || '').trim().toLowerCase()).filter(Boolean)
+      : [];
+    const classSubs = subjectsList.filter(s => {
+      if (s.isPrivate) return false;
+      const inAssignedClasses = Array.isArray(s.assignedClasses) && s.assignedClasses.some(ac => isClassEqual(ac, clsName));
+      if (inAssignedClasses) return true;
+      const hasNoAssignedClass = !Array.isArray(s.assignedClasses) || s.assignedClasses.length === 0;
+      const inClassDoc = hasNoAssignedClass && classAssignedNames.includes(String(s.name || '').trim().toLowerCase());
+      return inClassDoc;
+    });
 
-    if (classSubs.length > 0) {
-      classSubs.forEach(s => renderedSubjectIds.add(String(s._id)));
-      html += `
-        <div class="space-y-2.5 pt-1 pb-1">
-          <div class="flex items-center justify-between pt-2 pb-1 select-none">
-            <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#245b70] via-[#2a6880] to-[#1e4e60] text-white shadow-sm border border-[#245b70]/40">
-              <svg class="w-3.5 h-3.5 text-white/90 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-              <span class="text-xs font-black tracking-wider uppercase">${escapeHtml(clsName)}</span>
-              <span class="inline-flex items-center px-2 py-0.5 rounded-xl bg-white/20 text-white font-black text-[11px] shadow-2xs">
-                TOTAL: ${classSubs.length}
-              </span>
-            </div>
-            <div class="h-[2px] flex-1 bg-gradient-to-r from-[#245b70]/30 via-[#245b70]/15 to-transparent rounded-full ml-3"></div>
+    classSubs.forEach(s => renderedSubjectIds.add(String(s._id)));
+    html += `
+      <div class="space-y-2.5 pt-1 pb-1">
+        <div class="flex items-center justify-between pt-2 pb-1 select-none">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#245b70] via-[#2a6880] to-[#1e4e60] text-white shadow-sm border border-[#245b70]/40">
+            <svg class="w-3.5 h-3.5 text-white/90 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span class="text-xs font-black tracking-wider uppercase">${escapeHtml(clsName)}</span>
+            <span class="inline-flex items-center px-2 py-0.5 rounded-xl bg-white/20 text-white font-black text-[11px] shadow-2xs">
+              TOTAL: ${classSubs.length}
+            </span>
           </div>
-          <div class="space-y-2.5">
-            ${classSubs.map(s => {
-              const globalIndex = subjectsList.findIndex(item => String(item._id) === String(s._id));
-              return _generateSubjectCardHtml(s, globalIndex >= 0 ? globalIndex : 0, clsName);
-            }).join('')}
-          </div>
+          <div class="h-[2px] flex-1 bg-gradient-to-r from-[#245b70]/30 via-[#245b70]/15 to-transparent rounded-full ml-3"></div>
         </div>
-      `;
-    }
+        <div class="space-y-2.5">
+          ${classSubs.length > 0
+            ? classSubs.map(s => {
+                const globalIndex = subjectsList.findIndex(item => String(item._id) === String(s._id));
+                return _generateSubjectCardHtml(s, globalIndex >= 0 ? globalIndex : 0, clsName);
+              }).join('')
+            : `<div class="p-3 rounded-2xl bg-[var(--card-bg)] border border-dashed border-[var(--border-color)] flex items-center justify-between gap-2 text-xs text-[var(--text-sub)]">
+                 <span>No subjects assigned to <strong class="text-[var(--text-main)]">${escapeHtml(clsName)}</strong> yet.</span>
+                 <button type="button" onclick="openSubjectModalForClass('${escapeQuotes(clsName)}')" class="px-2.5 py-1 rounded-xl bg-[#245b70]/10 hover:bg-[#245b70] text-[#245b70] dark:text-cyan-300 hover:text-white font-bold text-[11px] transition">+ Add Subject</button>
+               </div>`
+          }
+        </div>
+      </div>
+    `;
   });
 
   // Subjects not assigned to any class
@@ -2817,6 +2873,15 @@ function renderSubjectsList() {
 }
 
 
+
+async function openSubjectModalForClass(preselectedClassName) {
+  await openSubjectModal();
+  const sel = document.getElementById('add-sub-class-select');
+  if (sel && preselectedClassName) {
+    const opt = Array.from(sel.options).find(o => isClassEqual(o.value, preselectedClassName));
+    if (opt) sel.value = opt.value;
+  }
+}
 
 async function openSubjectModal() {
   document.getElementById('input-sub-name').value = '';
@@ -3363,7 +3428,7 @@ function renderReportTable(data, summary) {
       </td>
       <td class="py-2.5 px-2 font-bold">
         <div class="flex items-center gap-2">
-          <img src="${isCustomPhoto(row.photoUrl) ? row.photoUrl : getInitialsAvatar(row.name, '245b70')}" class="w-7 h-7 rounded-lg object-cover border border-[#245b70] shadow-sm">
+          <img src="${isCustomPhoto(row.photoUrl) ? row.photoUrl : getInitialsAvatar(row.name, '245b70')}" onclick="openStudentDetailsModal('${escapeQuotes(String(row.studentId))}')" title="Click photo to view student profile" class="w-7 h-7 rounded-lg object-cover border border-[#245b70] shadow-sm cursor-pointer hover:scale-110 active:scale-95 transition">
           <div>${row.name}</div>
         </div>
       </td>
@@ -4660,7 +4725,7 @@ function handleNewStudentClassChanged() {
   const rollInput = document.getElementById('new-student-roll');
   if (!classSelect) return;
   const selClass = classSelect.value || '';
-  updateDynamicClassFields('new', selClass);
+  updateDynamicClassFields('new', selClass, true);
   applyRollInputPermission('new-student-roll');
   if (!rollInput || !selClass) return;
 
@@ -4671,7 +4736,7 @@ function handleEditStudentClassChanged() {
   const classSelect = document.getElementById('edit-student-class');
   if (!classSelect) return;
   const selClass = classSelect.value || '';
-  updateDynamicClassFields('edit', selClass);
+  updateDynamicClassFields('edit', selClass, true);
   const isAdmin = currentUser && currentUser.role === 'admin';
   if (!isAdmin) {
     const rollInput = document.getElementById('edit-student-roll');
@@ -4812,7 +4877,7 @@ function validateStudentModalForm(prefix) {
 
 function getStudentFormStateSerialized(prefix) {
   const keys = [
-    'name', 'class', 'roll', 'dob', 'bloodGroup', 'studentEmail',
+    'name', 'class', 'roll', 'stream', 'degreeYear', 'dob', 'bloodGroup', 'studentEmail', 'studentPhone',
     'address', 'place', 'district', 'state', 'pinCode',
     'fatherName', 'motherName', 'fatherMobile', 'motherNumber',
     'guardian', 'guardianName', 'guardianNumber', 'guardianRelation', 'guardianOccupation',
@@ -4985,8 +5050,9 @@ async function handleSaveNewStudent(e) {
     class: studentClass,
     roll,
     studentId: customStudentId || undefined,
-    stream,
-    degreeYear,
+    stream: stream || undefined,
+    year: degreeYear || undefined,
+    degreeYear: degreeYear || undefined,
     photoUrl,
     personalDetails: { dob, gender, bloodGroup, studentEmail, studentPhone },
     address: { fullAddress, place, district, state, pinCode },
@@ -5128,9 +5194,9 @@ async function openEditStudentModal(id) {
     setVal('edit-student-class', student.class);
     setVal('edit-student-roll', student.roll);
     applyRollInputPermission('edit-student-roll');
-    setVal('edit-student-stream', student.academicStatus?.stream || student.stream || '');
-    setVal('edit-student-degreeYear', student.academicStatus?.degreeYear || student.degreeYear || '');
-    updateDynamicClassFields('edit', student.class);
+    setVal('edit-student-stream', student.stream || student.academicStatus?.stream || '');
+    setVal('edit-student-degreeYear', student.year || student.academicStatus?.degreeYear || student.degreeYear || '');
+    updateDynamicClassFields('edit', student.class, false);
 
     const warnEl = document.getElementById('warning-edit-studentId');
     if (warnEl) warnEl.classList.add('hidden');
@@ -5254,6 +5320,7 @@ async function handleSaveEditedStudent(e) {
     roll,
     studentId: customStudentId || undefined,
     stream,
+    year: degreeYear,
     degreeYear,
     photoUrl: editStudentPhotoUrl || editStudentBase64Photo,
     personalDetails: { dob, gender, bloodGroup, studentEmail, studentPhone },
@@ -5330,6 +5397,40 @@ function formatRemarkDate(dateVal) {
   return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 }
 
+function spmHas(v) {
+  return v !== undefined && v !== null && String(v).trim() !== '' && String(v).trim() !== '-';
+}
+
+function spmFmtDate(d) {
+  if (!spmHas(d)) return '';
+  const x = new Date(d);
+  return isNaN(x.getTime()) ? String(d) : x.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function spmInitials(s) {
+  return String(s || 'S').trim().split(/\s+/).slice(0, 2).map(w => (w[0] || '')).join('').toUpperCase() || 'S';
+}
+
+function spmHue(s) {
+  const colors = ['#2c526a', '#3e8c82', '#b0733a', '#7a5aa6', '#c2546b', '#3a7bb0'];
+  const str = String(s || 'T');
+  let sum = 0;
+  for (let i = 0; i < str.length; i++) sum += str.charCodeAt(i);
+  return colors[sum % colors.length];
+}
+
+function spmTiles(list) {
+  return list
+    .filter(t => spmHas(t[1]))
+    .map(t => `<div class="spm-tile${t[2] ? ' full' : ''}"><small>${t[0]}</small><b>${t[3] || escapeHtml(String(t[1]))}</b></div>`)
+    .join('');
+}
+
+function spmSec(iconSvg, title, inner, extraId = '') {
+  if (!inner) return '';
+  return `<section class="spm-sec"${extraId ? ` id="${extraId}"` : ''}><h2><span class="spm-ico">${iconSvg}</span>${title}</h2>${inner}</section>`;
+}
+
 function renderStudentRemarksList(student, containerId) {
   const container = document.getElementById(containerId);
   if (!container) return;
@@ -5345,18 +5446,17 @@ function renderStudentRemarksList(student, containerId) {
   const isAdmin = currentUser && currentUser.role === 'admin';
   const myEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase().trim() : '';
   const myId = currentUser ? String(currentUser._id || currentUser.id || '') : '';
+  const isProfileModal = containerId === 'details-student-remarks-list';
 
   container.innerHTML = remarks.map(rem => {
-    const tName = rem.teacherName || 'Teacher';
-    const tSub = rem.teacherSubject || 'Faculty';
-    const dateStr = formatRemarkDate(rem.createdAt);
-    const avatarSrc = isCustomPhoto(rem.teacherAvatar)
-      ? rem.teacherAvatar
-      : getInitialsAvatar(tName, '245b70', 'ffffff', true);
+    const tName = rem.teacherName || rem.teacher || 'Teacher';
+    const tSub = rem.teacherSubject || rem.subject || 'Faculty';
+    const dateStr = formatRemarkDate(rem.createdAt || rem.date);
+    const hasCustomAv = isCustomPhoto(rem.teacherAvatar);
 
     const isOwner = (rem.teacherId && myId && String(rem.teacherId) === myId) ||
                     (rem.teacherEmail && myEmail && rem.teacherEmail.toLowerCase().trim() === myEmail);
-    const canModify = Boolean(isAdmin || isOwner);
+    const canModify = Boolean(isAdmin || isOwner) && student && student._id && rem._id;
 
     const actionsHtml = canModify ? `
       <div class="flex items-center gap-1 ml-auto flex-shrink-0">
@@ -5365,6 +5465,24 @@ function renderStudentRemarksList(student, containerId) {
       </div>
     ` : '';
 
+    if (isProfileModal) {
+      return `
+        <div class="spm-rem">
+          <div class="spm-av" style="background:${spmHue(tName)}">
+            ${hasCustomAv ? `<img src="${escapeHtml(rem.teacherAvatar)}" alt="${escapeHtml(tName)}">` : escapeHtml(spmInitials(tName))}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-1.5">
+              <h3>${escapeHtml(tName)}<small>${escapeHtml(tSub)}${tSub && dateStr ? ' &middot; ' : ''}${escapeHtml(dateStr)}</small></h3>
+              ${actionsHtml}
+            </div>
+            <p>${escapeHtml(rem.text || '')}</p>
+          </div>
+        </div>
+      `;
+    }
+
+    const avatarSrc = hasCustomAv ? rem.teacherAvatar : getInitialsAvatar(tName, '245b70', 'ffffff', true);
     return `
       <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)]">
         <img src="${avatarSrc}" alt="${escapeHtml(tName)}" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[#245b70]/30">
@@ -5493,21 +5611,6 @@ async function handleDeleteStudentRemark(studentId, remarkId) {
   }
 }
 
-function setDetailsFieldVisibility(wrapId, valId, value) {
-  const wrap = document.getElementById(wrapId);
-  const valEl = document.getElementById(valId);
-  const clean = value !== undefined && value !== null ? String(value).trim() : '';
-  if (clean && clean !== '-') {
-    if (valEl) valEl.innerText = clean;
-    if (wrap) wrap.classList.remove('hidden');
-    return true;
-  } else {
-    if (valEl) valEl.innerText = '';
-    if (wrap) wrap.classList.add('hidden');
-    return false;
-  }
-}
-
 async function openStudentDetailsModal(studentId) {
   const targetId = String(studentId);
   let student = null;
@@ -5521,6 +5624,12 @@ async function openStudentDetailsModal(studentId) {
 
   if (!student) {
     student = (studentsList || []).find(s => String(s.studentId) === targetId || String(s._id) === targetId);
+  }
+  if (!student && typeof cachedAllStudents !== 'undefined' && Array.isArray(cachedAllStudents)) {
+    student = cachedAllStudents.find(s => String(s.studentId) === targetId || String(s._id) === targetId);
+  }
+  if (!student && typeof currentOutcomersList !== 'undefined' && Array.isArray(currentOutcomersList)) {
+    student = currentOutcomersList.find(s => String(s.studentId) === targetId || String(s._id) === targetId);
   }
   if (!student && typeof pwStudentsList !== 'undefined' && Array.isArray(pwStudentsList)) {
     student = pwStudentsList.find(s => String(s.studentId) === targetId || String(s._id) === targetId);
@@ -5540,136 +5649,220 @@ async function openStudentDetailsModal(studentId) {
 
   currentDetailsStudent = student;
 
-  const photo = isCustomPhoto(student.photoUrl) ? student.photoUrl : getInitialsAvatar(student.name, '245b70');
-  document.getElementById('details-student-photo').src = photo;
-  document.getElementById('details-student-name').innerText = student.name;
-  document.getElementById('details-student-id').innerText = `ID: ${student.studentId}`;
-  document.getElementById('details-student-class').innerText = `Class: ${student.class}`;
-  document.getElementById('details-student-roll').innerText = `Roll #${student.roll}`;
+  const scrollEl = document.getElementById('details-profile-scroll');
+  if (!scrollEl) return;
 
-  // Personal Details (show section only if at least one field is non-empty)
-  const dob = student.personalDetails?.dob || '';
-  const age = calculateAgeFromDob(dob);
-  const hasDob = setDetailsFieldVisibility('details-wrap-dob', 'details-student-dob', dob);
-  const hasAge = setDetailsFieldVisibility('details-wrap-age', 'details-student-age', age);
-  const hasGender = setDetailsFieldVisibility('details-wrap-gender', 'details-student-gender', student.personalDetails?.gender);
-  const hasBlood = setDetailsFieldVisibility('details-wrap-blood', 'details-student-blood', student.personalDetails?.bloodGroup);
-  const hasEmail = setDetailsFieldVisibility('details-wrap-email', 'details-student-email', student.personalDetails?.studentEmail);
-  const hasStudentPhone = setDetailsFieldVisibility('details-wrap-studentPhone', 'details-student-studentPhone', student.personalDetails?.studentPhone);
-  const personalSec = document.getElementById('details-personal-section');
-  if (personalSec) {
-    if (hasDob || hasAge || hasGender || hasBlood || hasEmail || hasStudentPhone) {
-      personalSec.classList.remove('hidden');
-    } else {
-      personalSec.classList.add('hidden');
-    }
+  const p = student.personalDetails || {};
+  const a = student.address || {};
+  const f = student.familyDetails || {};
+  const ac = student.academicStatus || {};
+
+  const customPhoto = isCustomPhoto(student.photoUrl) ? student.photoUrl : '';
+  const dob = p.dob || '';
+  const ageVal = dob ? calculateAgeFromDob(dob) : '';
+  const gender = p.gender || '';
+  const bloodGroup = p.bloodGroup || '';
+  const email = p.studentEmail || '';
+  const studentPhone = p.studentPhone || '';
+
+  const fullAddress = (typeof student.address === 'string' ? student.address : a.fullAddress) || '';
+  const place = a.place || student.place || '';
+  const district = a.district || student.district || '';
+  const state = a.state || student.state || '';
+  const pin = a.pinCode || '';
+
+  const father = f.fatherName || student.fatherName || '';
+  const mother = f.motherName || student.motherName || '';
+  const mobile = f.fatherMobile || student.fatherMobile || '';
+  const motherNumber = f.motherNumber || '';
+  const guardian = f.guardian || '';
+  const isGuardianOther = guardian === 'Other';
+  const guardianName = f.guardianName || '';
+  const guardianNumber = f.guardianNumber || '';
+  const guardianRelation = f.guardianRelation || '';
+  const guardianOccupation = f.guardianOccupation || '';
+
+  const lvl = levelOf(student.class);
+  const rawStream = student.stream || ac.stream || '';
+  const rawYear = student.year || ac.degreeYear || student.degreeYear || '';
+  const stream = lvl === 'plus' ? rawStream : (rawStream && lvl !== 'degree' ? rawStream : '');
+  const year = lvl === 'degree' ? rawYear : (rawYear && lvl !== 'plus' ? rawYear : '');
+  const admissionNo = ac.admissionNo || '';
+  const admissionDate = ac.admissionDate || '';
+  const rank = ac.rank || student.rank || '';
+  const prevCollege = ac.previousCollege || student.previousCollege || '';
+  const yearJoined = ac.yearJoined || student.yearJoined || '';
+
+  const telLink = (n) => `<a href="tel:${escapeHtml(String(n))}">${escapeHtml(String(n))}</a>`;
+
+  // 1. PERSONAL DETAILS
+  const personalTiles = spmTiles([
+    ['Date of Birth', dob && spmFmtDate(dob)],
+    ['Age', ageVal],
+    ['Gender', gender],
+    ['Blood Group', bloodGroup],
+    ['Student Phone', studentPhone, 0, studentPhone && telLink(studentPhone)],
+    ['Student Email', email, 1, email && `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`]
+  ]);
+
+  // 2. ADDRESS DETAILS
+  const addressTiles = spmTiles([
+    ['Full Address', fullAddress, 1],
+    ['Place', place],
+    ['District', district],
+    ['State', state],
+    ['PIN Code', pin]
+  ]);
+
+  // 3. FAMILY DETAILS
+  const familyTiles = spmTiles([
+    ['Father', father],
+    ['Mother', mother],
+    ['Mobile', mobile, 0, mobile && telLink(mobile)],
+    ["Mother's Number", motherNumber, 0, motherNumber && telLink(motherNumber)],
+    ['Guardian', isGuardianOther ? (guardianName || 'Other') : guardian],
+    ['Guardian Occupation', guardianOccupation],
+    ['Guardian Number', isGuardianOther && guardianNumber, 0, isGuardianOther && guardianNumber && telLink(guardianNumber)],
+    ['Relationship', isGuardianOther && guardianRelation]
+  ]);
+
+  // 4. ACADEMIC STATUS (Attendance Ring + 4-box Stats + Stream/Year/Admission/Rank/PrevCollege tiles)
+  const ss = student.sessions || (
+    (Number(student.attendanceSessions) > 0)
+      ? {
+          total: Number(student.attendanceSessions),
+          present: Number(student.attendancePresent || 0),
+          absent: Number(student.attendanceAbsent || 0),
+          leave: Number(student.attendanceLeave || 0)
+        }
+      : {}
+  );
+  let pv = student.attendance !== undefined && student.attendance !== null
+    ? student.attendance
+    : (student.attendancePercentage !== undefined && student.attendancePercentage !== null && Number(ss.total) > 0
+        ? Math.round(Number(student.attendancePercentage))
+        : undefined);
+  if (!spmHas(pv) && Number(ss.total) > 0) {
+    pv = Math.round(((Number(ss.present) || 0) / Number(ss.total)) * 100);
   }
 
-  if (typeof loadStudentAppAccessCard === 'function') {
+  let attHtml = '';
+  if (spmHas(pv) && Number(ss.total) > 0) {
+    const pct = Math.max(0, Math.min(100, Number(pv)));
+    const ringColor = pct >= 90 ? 'var(--spm-green)' : (pct >= 75 ? 'var(--spm-amber)' : 'var(--spm-red)');
+    attHtml += `
+      <div class="spm-att">
+        <div class="spm-ring" style="--p:${pct};--c:${ringColor}"><b>${pct}%</b></div>
+        <div>
+          <h3>Attendance</h3>
+          <p>Auto-calculated from the attendance report</p>
+        </div>
+      </div>
+    `;
+  }
+  if (Number(ss.total) > 0) {
+    const n = (v) => spmHas(v) ? escapeHtml(String(v)) : 0;
+    attHtml += `
+      <div class="spm-stats">
+        <div class="spm-stat"><b>${n(ss.total)}</b><small>Total Sessions</small></div>
+        <div class="spm-stat p"><b>${n(ss.present)}</b><small>Present</small></div>
+        <div class="spm-stat a"><b>${n(ss.absent)}</b><small>Absent</small></div>
+        <div class="spm-stat l"><b>${n(ss.leave)}</b><small>Leave</small></div>
+      </div>
+    `;
+  }
+
+  const academicTiles = spmTiles([
+    ['Stream', stream],
+    ['Year', year],
+    ['Admission No.', admissionNo],
+    ['Admission Date', admissionDate && spmFmtDate(admissionDate)],
+    ['Year Joined', !admissionDate ? yearJoined : ''],
+    ['Rank', rank],
+    ['Previous College', prevCollege]
+  ]);
+  const academicHtml = attHtml + (academicTiles ? `<div class="spm-grid">${academicTiles}</div>` : '');
+
+  // Quick Call & WhatsApp phone number
+  const callNumber = [mobile, studentPhone, motherNumber, guardianNumber].find(spmHas);
+  const cleanWa = callNumber ? String(callNumber).replace(/\D/g, '').replace(/^0+/, '').slice(-10) : '';
+
+  const userSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
+  const pinSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+  const famSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>';
+  const gradSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>';
+  const linkSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
+  const remSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>';
+  const phoneSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>';
+  const chatSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
+
+  const isStaff = currentUser && (currentUser.role === 'teacher' || currentUser.role === 'admin');
+  const appAccessSectionHtml = (!student.isPrivate && isStaff) ? `
+    <section class="spm-sec" id="details-app-access-card">
+      <div class="flex items-center justify-between gap-2 mb-2.5">
+        <h2 style="margin-bottom:0"><span class="spm-ico">${linkSvg}</span>STUDENT APP ACCESS</h2>
+        <span id="details-app-access-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">Checking...</span>
+      </div>
+      <div id="details-app-access-body" class="space-y-2 text-xs">
+        <p class="text-[11px] text-[var(--text-sub)]">Loading connection status...</p>
+      </div>
+    </section>
+  ` : '';
+
+  const remarksSectionHtml = `
+    <section class="spm-sec">
+      <h2><span class="spm-ico">${remSvg}</span>TEACHERS' REMARKS</h2>
+      <div id="details-student-remarks-list" class="space-y-2.5"></div>
+      ${isStaff && student._id ? `
+        <div id="details-add-remark-box" class="pt-3 mt-3 border-t border-[var(--spm-line)] space-y-2">
+          <textarea id="details-new-remark-text" rows="2" placeholder="Write a teacher remark..." class="w-full bg-[var(--card-bg)] border border-[var(--spm-line)] rounded-2xl p-2.5 text-xs font-semibold text-[var(--spm-ink)] focus:outline-none focus:border-[#2c526a]"></textarea>
+          <button type="button" onclick="handleAddRemarkFromDetailsModal()" class="px-3.5 py-1.5 rounded-xl bg-[#2c526a] hover:bg-[#1e3a4c] text-white font-bold text-xs transition">
+            + Add Remark
+          </button>
+        </div>
+      ` : ''}
+    </section>
+  `;
+
+  scrollEl.innerHTML = `
+    <div class="spm-hero">
+      <span class="spm-live"><i></i>STUDENT PROFILE</span>
+      <div class="spm-ph" onclick="triggerEnlargeFromDetails()" title="Tap photo to view large & download">
+        ${customPhoto ? `<img id="details-student-photo" src="${escapeHtml(customPhoto)}" alt="${escapeHtml(student.name)}">` : `<span id="details-student-photo-initials">${escapeHtml(spmInitials(student.name))}</span>`}
+      </div>
+      <h1 id="details-student-name">${escapeHtml(student.name || 'Student')}</h1>
+      <div class="spm-chips">
+        ${spmHas(student.studentId) ? `<span class="spm-chip" id="details-student-id">ID: ${escapeHtml(String(student.studentId))}</span>` : ''}
+        ${spmHas(student.class) ? `<span class="spm-chip" id="details-student-class">Class: ${escapeHtml(String(student.class))}</span>` : ''}
+        ${spmHas(student.roll) ? `<span class="spm-chip" id="details-student-roll">Roll #${escapeHtml(String(student.roll))}</span>` : ''}
+      </div>
+    </div>
+    ${callNumber ? `
+      <div class="spm-quick">
+        <a href="tel:${escapeHtml(String(callNumber))}">${phoneSvg}<span>Call</span></a>
+        <a href="https://wa.me/91${escapeHtml(cleanWa)}" target="_blank" rel="noopener">${chatSvg}<span>WhatsApp</span></a>
+      </div>
+    ` : ''}
+    <div class="spm-body">
+      ${spmSec(userSvg, 'PERSONAL DETAILS', personalTiles ? `<div class="spm-grid">${personalTiles}</div>` : '')}
+      ${spmSec(pinSvg, 'ADDRESS DETAILS', addressTiles ? `<div class="spm-grid">${addressTiles}</div>` : '')}
+      ${spmSec(famSvg, 'FAMILY DETAILS', familyTiles ? `<div class="spm-grid">${familyTiles}</div>` : '')}
+      ${spmSec(gradSvg, 'ACADEMIC STATUS', academicHtml)}
+      ${appAccessSectionHtml}
+      ${remarksSectionHtml}
+    </div>
+  `;
+
+  renderStudentRemarksList(student, 'details-student-remarks-list');
+
+  if (!student.isPrivate && isStaff && typeof loadStudentAppAccessCard === 'function') {
     loadStudentAppAccessCard(student);
   }
 
-  // Address Details
-  document.getElementById('details-student-address').innerText = (student.address && student.address.fullAddress) || '-';
-  document.getElementById('details-student-place').innerText = (student.address && student.address.place) || '-';
-  document.getElementById('details-student-district').innerText = (student.address && student.address.district) || '-';
-  document.getElementById('details-student-state').innerText = (student.address && student.address.state) || '-';
-  setDetailsFieldVisibility('details-wrap-pin', 'details-student-pin', student.address?.pinCode);
-
-  // Family Details
-  document.getElementById('details-student-father').innerText = (student.familyDetails && student.familyDetails.fatherName) || '-';
-  document.getElementById('details-student-mother').innerText = (student.familyDetails && student.familyDetails.motherName) || '-';
-  document.getElementById('details-student-mobile').innerText = (student.familyDetails && student.familyDetails.fatherMobile) || '-';
-  setDetailsFieldVisibility('details-wrap-motherNumber', 'details-student-motherNumber', student.familyDetails?.motherNumber);
-  // Show legacy WhatsApp only if old student has it and motherNumber is empty
-  if (!student.familyDetails?.motherNumber && student.familyDetails?.fatherWhatsapp) {
-    setDetailsFieldVisibility('details-wrap-wa', 'details-student-wa', student.familyDetails.fatherWhatsapp);
-  } else {
-    setDetailsFieldVisibility('details-wrap-wa', 'details-student-wa', '');
+  const editBtn = document.getElementById('details-bottom-edit-btn');
+  if (editBtn) {
+    editBtn.classList.toggle('hidden', !isStaff);
   }
-
-  const hasGType = setDetailsFieldVisibility('details-wrap-guardianType', 'details-student-guardian', student.familyDetails?.guardian);
-  const hasGOcc = setDetailsFieldVisibility('details-wrap-guardianOcc', 'details-student-guardianOcc', student.familyDetails?.guardianOccupation);
-  const isGOther = student.familyDetails?.guardian === 'Other';
-  const hasGName = setDetailsFieldVisibility('details-wrap-guardianName', 'details-student-guardianName', isGOther ? student.familyDetails?.guardianName : '');
-  const hasGNum = setDetailsFieldVisibility('details-wrap-guardianNum', 'details-student-guardianNum', isGOther ? student.familyDetails?.guardianNumber : '');
-  const hasGRel = setDetailsFieldVisibility('details-wrap-guardianRel', 'details-student-guardianRel', isGOther ? student.familyDetails?.guardianRelation : '');
-  const gWrap = document.getElementById('details-wrap-guardian');
-  if (gWrap) {
-    if (hasGType || hasGOcc || hasGName || hasGNum || hasGRel) {
-      gWrap.classList.remove('hidden');
-    } else {
-      gWrap.classList.add('hidden');
-    }
-  }
-
-  // Academic Status
-  setDetailsFieldVisibility('details-wrap-admNo', 'details-student-admNo', student.academicStatus?.admissionNo);
-  setDetailsFieldVisibility('details-wrap-admDate', 'details-student-admDate', student.academicStatus?.admissionDate);
-  const yr = student.academicStatus?.yearJoined || '';
-  setDetailsFieldVisibility('details-wrap-year', 'details-student-year', yr);
-  document.getElementById('details-student-rank').innerText = (student.academicStatus && student.academicStatus.rank) || '-';
-  document.getElementById('details-student-college').innerText = (student.academicStatus && student.academicStatus.previousCollege) || '-';
-
-  const attEl = document.getElementById('details-student-attendance');
-  if (attEl) {
-    if (student.attendancePercentage !== undefined && student.attendancePercentage !== null) {
-      attEl.innerText = `${student.attendancePercentage}%`;
-    } else {
-      attEl.innerText = 'N/A';
-    }
-  }
-
-  // 5 Scannable Colored Metric Cards
-  const totalSessions = student.attendanceSessions !== undefined ? student.attendanceSessions : 0;
-  const presentSessions = student.attendancePresent !== undefined ? student.attendancePresent : 0;
-  const absentSessions = student.attendanceAbsent !== undefined ? student.attendanceAbsent : 0;
-  const leaveSessions = student.attendanceLeave !== undefined ? student.attendanceLeave : 0;
-  const rateSessions = (student.attendancePercentage !== undefined && student.attendancePercentage !== null)
-    ? `${student.attendancePercentage}%`
-    : (totalSessions > 0 ? `${Math.round((presentSessions / totalSessions) * 100)}%` : '0%');
-
-  const setCardVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.innerText = String(val);
-  };
-  setCardVal('details-stat-sessions', totalSessions);
-  setCardVal('details-stat-present', presentSessions);
-  setCardVal('details-stat-absent', absentSessions);
-  setCardVal('details-stat-leave', leaveSessions);
-  setCardVal('details-stat-percent', rateSessions);
-
-  // Dynamic Class Badges & Academic Status Fields
-  const cat = getClassCategory(student.class);
-  const streamBadge = document.getElementById('details-student-stream-badge');
-  const yearBadge = document.getElementById('details-student-year-badge');
-  const streamVal = student.academicStatus?.stream || student.stream || '';
-  const degreeYearVal = student.academicStatus?.degreeYear || student.degreeYear || '';
-
-  if (cat === 'plus_two' && streamVal) {
-    if (streamBadge) {
-      streamBadge.innerText = `Stream: ${streamVal}`;
-      streamBadge.classList.remove('hidden');
-    }
-    if (yearBadge) yearBadge.classList.add('hidden');
-  } else if (cat === 'degree' && degreeYearVal) {
-    if (streamBadge) streamBadge.classList.add('hidden');
-    if (yearBadge) {
-      yearBadge.innerText = `Year: ${degreeYearVal}`;
-      yearBadge.classList.remove('hidden');
-    }
-  } else {
-    if (streamBadge) streamBadge.classList.add('hidden');
-    if (yearBadge) yearBadge.classList.add('hidden');
-  }
-
-  setDetailsFieldVisibility('details-wrap-stream', 'details-student-stream', cat === 'plus_two' ? streamVal : '');
-  setDetailsFieldVisibility('details-wrap-degreeYear', 'details-student-degreeYear', cat === 'degree' ? degreeYearVal : '');
-
-  // Remarks
-  const remInput = document.getElementById('details-new-remark-text');
-  if (remInput) remInput.value = '';
-  renderStudentRemarksList(student, 'details-student-remarks-list');
 
   document.getElementById('modal-student-details').classList.remove('hidden');
 }
@@ -5681,11 +5874,9 @@ function closeStudentDetailsModal() {
 // Triggered when teacher taps photo in the Details Modal
 function triggerEnlargeFromDetails() {
   if (currentDetailsStudent) {
-    openEnlargedPhoto(currentDetailsStudent.photoUrl, currentDetailsStudent.name, currentDetailsStudent);
-  } else {
-    const photoSrc = document.getElementById('details-student-photo').src;
-    const name = document.getElementById('details-student-name').innerText;
-    openEnlargedPhoto(photoSrc, name);
+    const fallback = getInitialsAvatar(currentDetailsStudent.name, '2c526a');
+    const url = isCustomPhoto(currentDetailsStudent.photoUrl) ? currentDetailsStudent.photoUrl : fallback;
+    openEnlargedPhoto(url, currentDetailsStudent.name, currentDetailsStudent);
   }
 }
 
@@ -13542,18 +13733,8 @@ async function handleStudentOnboardingClassChange() {
   if (!classEl) return;
   const selClass = classEl.value.trim();
 
-  // Dynamic Stream (Plus One / Plus Two) & Degree Year fields
-  const lower = selClass.toLowerCase();
-  const streamWrap = document.getElementById('spf-wrap-stream');
-  const degWrap = document.getElementById('spf-wrap-degreeYear');
-  if (streamWrap) {
-    const isPlus = /plus\s*(one|two|1|2)|\+1|\+2/i.test(lower);
-    streamWrap.classList.toggle('hidden', !isPlus);
-  }
-  if (degWrap) {
-    const isDeg = /degree|ba|bsc|bcom|bba|bca/i.test(lower);
-    degWrap.classList.toggle('hidden', !isDeg);
-  }
+  // Dynamic Stream (Plus One / Plus Two) & Degree Year fields via levelOf()
+  updateDynamicClassFields('spf', selClass, true);
 
   if (!selClass) {
     if (rollEl) rollEl.value = '';
@@ -13660,6 +13841,8 @@ async function handleStudentDetailsSubmit(e) {
       name,
       class: studentClass,
       roll: roll ? Number(roll) : undefined,
+      stream: val('spf-stream') || undefined,
+      year: val('spf-degreeYear') || undefined,
       photoUrl,
       personalDetails: {
         dob: val('spf-dob'),
@@ -15053,7 +15236,7 @@ function renderOutcomers(list) {
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border ${borderClass} shadow-sm transition-all">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
-            <img src="${isCustomPhoto(s.photoUrl) ? s.photoUrl : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0">
+            <img src="${isCustomPhoto(s.photoUrl) ? s.photoUrl : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click photo to view student profile" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h4 class="font-black text-sm sm:text-base text-[var(--text-main)] truncate max-w-full">${escapeHtml(s.name)}</h4>

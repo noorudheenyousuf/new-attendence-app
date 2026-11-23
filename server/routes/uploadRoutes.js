@@ -8,7 +8,7 @@ const { createRateLimiter } = require('../middleware/rateLimit');
 const uploadService = require('../services/uploadService');
 
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
-const ALLOWED_FOLDERS = new Set(['students', 'avatars', 'logos', 'general']);
+const ALLOWED_FOLDERS = new Set(['students', 'avatars', 'logos', 'branding', 'general']);
 const ALLOWED_REMOTE_IMAGE_HOSTS = new Set([
   'res.cloudinary.com',
   'images.unsplash.com',
