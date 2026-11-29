@@ -6,13 +6,17 @@ function isCustomPhoto(url) {
   if (!url || typeof url !== 'string') return false;
   const clean = url.trim();
   if (!clean) return false;
+  if (/[\r\n<>"'`\\]/.test(clean)) return false;
   if (clean === DEFAULT_AVATAR || clean === '/default_avatar.jpg') return false;
   if (clean.includes('default_avatar.jpg')) return false;
   if (clean.includes('unsplash.com')) return false;
   if (clean.includes('gravatar.com')) return false;
   if (clean.startsWith("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'") ||
       clean.startsWith('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"')) return false;
-  return true;
+  if (/^\/(uploads|icons)\/[a-zA-Z0-9/_\-.]+$/.test(clean) && !clean.includes('..')) return true;
+  if (/^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(clean)) return true;
+  if (/^https:\/\/[^\s<>"'`\\]+$/i.test(clean)) return true;
+  return false;
 }
 
 // Generate theme-colored initials avatar (SVG Data-URI, rounded-square compatible)
@@ -362,7 +366,24 @@ function escapeHtml(str) {
 
 function escapeQuotes(str) {
   if (str === null || str === undefined) return '';
-  return String(str).replace(/'/g, "\\'").replace(/"/g, '&quot;');
+  return String(str)
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\r/g, '\\r')
+    .replace(/\n/g, '\\n')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function csvSafe(val) {
+  if (val === null || val === undefined) return '""';
+  let str = String(val);
+  if (/^[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?%?$/.test(str)) {
+    str = `'${str}`;
+  }
+  return `"${str.replace(/"/g, '""')}"`;
 }
 
 let appSettings = { appName: 'REGISTERLY', schoolName: '', allowNonAdminEditDelete: false, showTeachersTabToAll: true };
@@ -1050,8 +1071,8 @@ function showToast(message, isError = false) {
 
 // ================= USER & AUTHENTICATION =================
 async function loadCurrentUser() {
-  const token = API.getToken();
-  if (token) {
+  const hasSession = typeof API.hasSession === 'function' ? API.hasSession() : Boolean(API.getToken());
+  if (hasSession) {
     try {
       const res = await API.getMe();
       if (res.success && res.user) {
@@ -1725,7 +1746,7 @@ function populateClassDropdowns() {
   const editStudentClass = document.getElementById('edit-student-class');
   const newStudentClass = document.getElementById('new-student-class');
 
-  const optionsHtml = classesList.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+  const optionsHtml = classesList.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
 
   if (selClass) {
     const isTeacher = currentUser && currentUser.role !== 'admin';
@@ -1734,7 +1755,7 @@ function populateClassDropdowns() {
     if (isTeacher && allowedClasses.length === 0) {
       selClass.innerHTML = `<option value="" disabled selected>No classes assigned to you</option>`;
     } else {
-      selClass.innerHTML = placeholderOpt + allowedClasses.map(c => `<option value="${c.name}">${c.name}</option>`).join('');
+      selClass.innerHTML = placeholderOpt + allowedClasses.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
     }
   }
   if (repClass) {
@@ -3172,13 +3193,13 @@ function renderAttendanceList() {
         <!-- Student Info: Photo & Name ONLY (No ID and No Roll) - Click Photo to View Details -->
         <div class="flex items-center gap-3 min-w-0">
           <div class="relative flex-shrink-0 cursor-pointer group" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view student details">
-            <img src="${isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] group-hover:scale-105 transition shadow-sm">
+            <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] group-hover:scale-105 transition shadow-sm">
             <span class="absolute -bottom-1 -right-1 text-[9px] font-black px-1.5 py-0.2 rounded-md ${
               isP ? 'bg-emerald-600 text-white' : isA ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
-            }">${record.status}</span>
+            }">${escapeHtml(record.status)}</span>
           </div>
           <div class="truncate">
-            <span class="font-extrabold text-[var(--text-main)] text-sm sm:text-base truncate block">${st.name}</span>
+            <span class="font-extrabold text-[var(--text-main)] text-sm sm:text-base truncate block">${escapeHtml(st.name)}</span>
           </div>
         </div>
 
@@ -3428,8 +3449,8 @@ function renderReportTable(data, summary) {
       </td>
       <td class="py-2.5 px-2 font-bold">
         <div class="flex items-center gap-2">
-          <img src="${isCustomPhoto(row.photoUrl) ? row.photoUrl : getInitialsAvatar(row.name, '245b70')}" onclick="openStudentDetailsModal('${escapeQuotes(String(row.studentId))}')" title="Click photo to view student profile" class="w-7 h-7 rounded-lg object-cover border border-[#245b70] shadow-sm cursor-pointer hover:scale-110 active:scale-95 transition">
-          <div>${row.name}</div>
+          <img src="${isCustomPhoto(row.photoUrl) ? escapeHtml(row.photoUrl) : getInitialsAvatar(row.name, '245b70')}" onclick="openStudentDetailsModal('${escapeQuotes(String(row.studentId))}')" title="Click photo to view student profile" class="w-7 h-7 rounded-lg object-cover border border-[#245b70] shadow-sm cursor-pointer hover:scale-110 active:scale-95 transition">
+          <div>${escapeHtml(row.name)}</div>
         </div>
       </td>
       <td class="py-2.5 px-1.5 text-center font-bold">${row.sessions}</td>
@@ -3441,11 +3462,11 @@ function renderReportTable(data, summary) {
       </td>
       <td class="py-2.5 px-1.5 text-center">
         <!-- Status: Excellent, Regular, Warning, Critical -->
-        <span class="status-badge ${badgeClass}">${effStatus}</span>
+        <span class="status-badge ${badgeClass}">${escapeHtml(effStatus)}</span>
       </td>
       <td class="py-2.5 px-2 text-center no-print">
         <!-- Action: Button named "Log" -->
-        <button onclick="openStudentLogModal(${row.studentId}, '${row.name.replace(/'/g, "\\'")}', ${row.roll})" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-[#245b70]/10 hover:bg-[#245b70] hover:text-white text-[#245b70] transition shadow-sm">
+        <button onclick="openStudentLogModal('${escapeQuotes(String(row.studentId))}', '${escapeQuotes(row.name)}', '${escapeQuotes(String(row.roll ?? ''))}')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-[#245b70]/10 hover:bg-[#245b70] hover:text-white text-[#245b70] transition shadow-sm">
           Log
         </button>
       </td>
@@ -3494,17 +3515,17 @@ async function openStudentLogModal(studentId, name, roll) {
           <div class="p-2.5 rounded-xl bg-[var(--bg-page)] flex items-center justify-between text-xs border border-[var(--border-color)]">
             <div class="min-w-0 pr-2">
               <div class="font-bold text-[var(--text-main)] flex items-center gap-2 flex-wrap">
-                <span>${log.date}</span>
+                <span>${escapeHtml(log.date)}</span>
                 <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:bg-[#245b70]/30 dark:text-cyan-300">
-                  ${subjectName}
+                  ${escapeHtml(subjectName)}
                 </span>
               </div>
-              ${log.note ? `<div class="text-[10px] text-[var(--text-sub)] mt-0.5">Note: ${log.note}</div>` : ''}
+              ${log.note ? `<div class="text-[10px] text-[var(--text-sub)] mt-0.5">Note: ${escapeHtml(log.note)}</div>` : ''}
             </div>
             <span class="px-2.5 py-0.5 rounded-md font-black text-xs flex-shrink-0 ${
               log.status === 'P' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300' :
               log.status === 'A' ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/70 dark:text-rose-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300'
-            }">${log.statusText}</span>
+            }">${escapeHtml(log.statusText)}</span>
           </div>
         `;
       }).join('');
@@ -3643,26 +3664,26 @@ async function renderStudentsDirectory() {
     }
 
     const renderStudentCardItem = (st) => `
-      <div id="student-card-${st.studentId}" class="bg-[var(--card-bg)] p-3.5 rounded-2xl border border-[var(--border-color)] shadow-sm space-y-2">
+      <div id="student-card-${escapeHtml(String(st.studentId))}" class="bg-[var(--card-bg)] p-3.5 rounded-2xl border border-[var(--border-color)] shadow-sm space-y-2">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5 min-w-0 select-none">
-            <img src="${isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] flex-shrink-0 shadow-sm cursor-pointer hover:scale-105 active:scale-95 transition" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
+            <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] flex-shrink-0 shadow-sm cursor-pointer hover:scale-105 active:scale-95 transition" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
             <div class="truncate">
               <div class="flex items-center gap-1.5">
-                <span class="font-extrabold text-[var(--text-main)] text-sm truncate">${st.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${st.name}</span>
-                <span class="text-[10px] font-black bg-[#245b70]/10 text-[#245b70] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${st.studentId}</span>
+                <span class="font-extrabold text-[var(--text-main)] text-sm truncate">${st.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(st.name)}</span>
+                <span class="text-[10px] font-black bg-[#245b70]/10 text-[#245b70] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${escapeHtml(String(st.studentId))}</span>
               </div>
-              <p class="text-xs text-[var(--text-sub)] truncate">${st.class} · Roll: ${st.roll}</p>
+              <p class="text-xs text-[var(--text-sub)] truncate">${escapeHtml(st.class)} · Roll: ${escapeHtml(String(st.roll ?? ''))}</p>
             </div>
           </div>
 
           <!-- Edit and Delete Buttons -->
           ${canUserEditDelete() ? `
           <div class="flex items-center gap-1 flex-shrink-0">
-            <button onclick="openEditStudentModal('${st._id}')" title="Edit Student (All fields)" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-main)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition">
+            <button onclick="openEditStudentModal('${escapeQuotes(String(st._id))}')" title="Edit Student (All fields)" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-main)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
-            <button onclick="confirmDeleteStudent('${st._id}', '${st.name.replace(/'/g, "\\'")}', ${st.studentId})" title="Delete Student" class="w-8 h-8 rounded-xl btn-delete flex items-center justify-center transition">
+            <button onclick="confirmDeleteStudent('${escapeQuotes(String(st._id))}', '${escapeQuotes(st.name)}', '${escapeQuotes(String(st.studentId))}')" title="Delete Student" class="w-8 h-8 rounded-xl btn-delete flex items-center justify-center transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
             </button>
           </div>
@@ -6018,6 +6039,7 @@ async function downloadCurrentEnlargedPhoto() {
     const proxyUrl = `/api/upload/download-proxy?url=${encodeURIComponent(photoUrl)}&name=${encodeURIComponent(filename)}`;
     const token = API.getToken ? API.getToken() : localStorage.getItem('registerly_token');
     const resp = await fetch(proxyUrl, {
+      credentials: 'same-origin',
       headers: token ? { Authorization: `Bearer ${token}` } : {}
     });
     if (!resp.ok) throw new Error('Proxy download failed');
@@ -6593,21 +6615,21 @@ async function loadAdminTeachersList() {
           <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-[var(--border-color)] flex items-center justify-between gap-2 shadow-sm">
             <div class="min-w-0">
               <div class="font-bold text-[var(--text-main)] text-xs flex items-center gap-1.5 flex-wrap">
-                <span class="truncate">${t.name}</span>
+                <span class="truncate">${escapeHtml(t.name)}</span>
                 ${isAdmin ? '<span class="text-[9px] font-black text-amber-800 bg-amber-100 dark:bg-amber-900/60 dark:text-amber-300 px-1.5 py-0.5 rounded">Admin</span>' : '<span class="text-[9px] font-bold text-blue-800 bg-blue-100 dark:bg-blue-900/60 dark:text-blue-300 px-1.5 py-0.5 rounded">Teacher</span>'}
               </div>
-              <div class="text-[10px] text-[var(--text-sub)] truncate">${t.email}</div>
+              <div class="text-[10px] text-[var(--text-sub)] truncate">${escapeHtml(t.email || '')}</div>
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button onclick="toggleTeacherAdminRole('${t._id}', '${t.name.replace(/'/g, "\\'")}', '${t.role}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shadow-sm ${
+              <button onclick="toggleTeacherAdminRole('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shadow-sm ${
                 isAdmin ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#245b70] hover:bg-[#1b4454] text-white'
               }">
                 ${isAdmin ? 'Remove Admin' : 'Make Admin'}
               </button>
-              <button onclick="deleteTeacherAccount('${t._id}', '${t.name.replace(/'/g, "\\'")}', '${t.role}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:hover:bg-rose-900 dark:text-rose-300 transition" title="Delete account">
+              <button onclick="deleteTeacherAccount('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:hover:bg-rose-900 dark:text-rose-300 transition" title="Delete account">
                 Remove
               </button>
-              <button onclick="editTeacherName('${t._id}', '${t.name.replace(/'/g, "\\'")}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+              <button onclick="editTeacherName('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
                 Edit
               </button>
             </div>
@@ -6708,6 +6730,7 @@ async function exportBackupData() {
 
     const res = await fetch('/api/backup/export', {
       method: 'GET',
+      credentials: 'same-origin',
       headers
     });
 
@@ -11442,7 +11465,7 @@ async function executeStudentPrintA4() {
             <!-- Header: Photo + ID & Name -->
             <div style="display:flex;align-items:center;gap:6px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:2px;">
               ${fields.photo ? `
-                <img src="${photo}" alt="" style="width:34px;height:34px;border-radius:6px;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;">
+                <img src="${escapeHtml(photo)}" alt="" style="width:34px;height:34px;border-radius:6px;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;">
               ` : `
                 <div style="width:34px;height:34px;border-radius:6px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11pt;color:#334155;flex-shrink:0;">
                   ${escapeHtml((st.name || 'S')[0].toUpperCase())}
@@ -11451,9 +11474,9 @@ async function executeStudentPrintA4() {
               <div style="min-width:0;flex:1;overflow:hidden;">
                 ${fields.name ? `<div style="font-weight:800;font-size:8pt;color:#0f172a;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(st.name)}</div>` : ''}
                 <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:1.5px;">
-                  ${fields.id ? `<span style="font-weight:700;font-size:6.5pt;color:#475569;">ID: #${st.studentId}</span>` : ''}
+                  ${fields.id ? `<span style="font-weight:700;font-size:6.5pt;color:#475569;">ID: #${escapeHtml(String(st.studentId ?? ''))}</span>` : ''}
                   ${fields.class ? `<span style="font-weight:700;font-size:6.5pt;color:#0284c7;background:#e0f2fe;padding:0.5px 4px;border-radius:3px;">${escapeHtml(st.class)}</span>` : ''}
-                  ${fields.roll ? `<span style="font-weight:700;font-size:6.5pt;color:#334155;background:#f1f5f9;padding:0.5px 4px;border-radius:3px;">Roll: ${roll}</span>` : ''}
+                  ${fields.roll ? `<span style="font-weight:700;font-size:6.5pt;color:#334155;background:#f1f5f9;padding:0.5px 4px;border-radius:3px;">Roll: ${escapeHtml(String(roll ?? ''))}</span>` : ''}
                 </div>
               </div>
             </div>
@@ -11613,34 +11636,34 @@ async function executeStudentExportCSV() {
       const prevCollege = (st.academicStatus && st.academicStatus.previousCollege) || '';
       const attPercent = st.attendancePercentage !== undefined ? `${st.attendancePercentage}%` : '';
 
-      if (fields.photo) row.push(`"${(st.photoUrl || '').replace(/"/g, '""')}"`);
-      if (fields.id) row.push(`"${st.studentId}"`);
-      if (fields.name) row.push(`"${(st.name || '').replace(/"/g, '""')}"`);
-      if (fields.class) row.push(`"${(st.class || '').replace(/"/g, '""')}"`);
-      if (fields.stream) row.push(`"${streamOrYear.replace(/"/g, '""')}"`);
-      if (fields.roll) row.push(`"${st.roll !== undefined ? st.roll : ''}"`);
-      if (fields.dob) row.push(`"${dob.replace(/"/g, '""')}"`);
-      if (fields.age) row.push(`"${age.replace(/"/g, '""')}"`);
-      if (fields.gender) row.push(`"${gender.replace(/"/g, '""')}"`);
-      if (fields.bloodGroup) row.push(`"${bloodGroup.replace(/"/g, '""')}"`);
-      if (fields.email) row.push(`"${email.replace(/"/g, '""')}"`);
-      if (fields.address) row.push(`"${address.replace(/"/g, '""')}"`);
-      if (fields.place) row.push(`"${place.replace(/"/g, '""')}"`);
-      if (fields.district) row.push(`"${district.replace(/"/g, '""')}"`);
-      if (fields.state) row.push(`"${state.replace(/"/g, '""')}"`);
-      if (fields.pinCode) row.push(`"${pinCode.replace(/"/g, '""')}"`);
-      if (fields.father) row.push(`"${fatherName.replace(/"/g, '""')}"`);
-      if (fields.mobile) row.push(`"${fatherMobile.replace(/"/g, '""')}"`);
-      if (fields.mother) row.push(`"${motherName.replace(/"/g, '""')}"`);
-      if (fields.motherNumber) row.push(`"${motherNumber.replace(/"/g, '""')}"`);
-      if (fields.guardian) row.push(`"${guardian.replace(/"/g, '""')}"`);
-      if (fields.guardianOcc) row.push(`"${guardianOcc.replace(/"/g, '""')}"`);
-      if (fields.admNo) row.push(`"${admNo.replace(/"/g, '""')}"`);
-      if (fields.admDate) row.push(`"${admDate.replace(/"/g, '""')}"`);
-      if (fields.year) row.push(`"${yearJoined.replace(/"/g, '""')}"`);
-      if (fields.rank) row.push(`"${rank.replace(/"/g, '""')}"`);
-      if (fields.college) row.push(`"${prevCollege.replace(/"/g, '""')}"`);
-      if (fields.attendance) row.push(`"${attPercent.replace(/"/g, '""')}"`);
+      if (fields.photo) row.push(csvSafe(st.photoUrl || ''));
+      if (fields.id) row.push(csvSafe(st.studentId));
+      if (fields.name) row.push(csvSafe(st.name || ''));
+      if (fields.class) row.push(csvSafe(st.class || ''));
+      if (fields.stream) row.push(csvSafe(streamOrYear));
+      if (fields.roll) row.push(csvSafe(st.roll !== undefined ? st.roll : ''));
+      if (fields.dob) row.push(csvSafe(dob));
+      if (fields.age) row.push(csvSafe(age));
+      if (fields.gender) row.push(csvSafe(gender));
+      if (fields.bloodGroup) row.push(csvSafe(bloodGroup));
+      if (fields.email) row.push(csvSafe(email));
+      if (fields.address) row.push(csvSafe(address));
+      if (fields.place) row.push(csvSafe(place));
+      if (fields.district) row.push(csvSafe(district));
+      if (fields.state) row.push(csvSafe(state));
+      if (fields.pinCode) row.push(csvSafe(pinCode));
+      if (fields.father) row.push(csvSafe(fatherName));
+      if (fields.mobile) row.push(csvSafe(fatherMobile));
+      if (fields.mother) row.push(csvSafe(motherName));
+      if (fields.motherNumber) row.push(csvSafe(motherNumber));
+      if (fields.guardian) row.push(csvSafe(guardian));
+      if (fields.guardianOcc) row.push(csvSafe(guardianOcc));
+      if (fields.admNo) row.push(csvSafe(admNo));
+      if (fields.admDate) row.push(csvSafe(admDate));
+      if (fields.year) row.push(csvSafe(yearJoined));
+      if (fields.rank) row.push(csvSafe(rank));
+      if (fields.college) row.push(csvSafe(prevCollege));
+      if (fields.attendance) row.push(csvSafe(attPercent));
 
       csvRows.push(row.join(','));
     });
@@ -11691,11 +11714,11 @@ async function executeStudentRosterPrintA4() {
     const cols = [];
     cols.push({ label: '#', align: 'center', width: '35px', render: (st, idx) => idx + 1 });
     if (fields.photo) cols.push({ label: 'Photo', align: 'center', width: '45px', render: st => {
-      const p = isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '245b70');
+      const p = isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70');
       return `<img src="${p}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;display:inline-block;border:1px solid #cbd5e1;">`;
     }});
-    if (fields.id) cols.push({ label: 'ID', align: 'left', render: st => st.studentId || st._id || '-' });
-    if (fields.roll) cols.push({ label: 'Roll', align: 'center', width: '45px', render: st => st.roll !== undefined ? st.roll : '-' });
+    if (fields.id) cols.push({ label: 'ID', align: 'left', render: st => escapeHtml(String(st.studentId || st._id || '-')) });
+    if (fields.roll) cols.push({ label: 'Roll', align: 'center', width: '45px', render: st => escapeHtml(String(st.roll !== undefined ? st.roll : '-')) });
     if (fields.name) cols.push({ label: 'Student Name', align: 'left', render: st => `<b>${escapeHtml(st.name || '-')}</b>` });
     if (fields.class) cols.push({ label: 'Class', align: 'center', render: st => escapeHtml(st.class || classFilter) });
     if (fields.stream) cols.push({ label: 'Stream/Year', align: 'center', render: st => escapeHtml((st.academicStatus && (st.academicStatus.stream || st.academicStatus.degreeYear)) || '-') });
@@ -11887,10 +11910,10 @@ async function executeAttendanceExportCSV() {
     // Common info at top, then blank row, then headings in exact order:
     // id, name, roll, total, present, absent, leave, percent, status
     const csvRows = [
-      `"Class","${classDisplay.replace(/"/g, '""')}"`,
-      `"Subject","${subjectDisplay.replace(/"/g, '""')}"`,
-      `"Year","${yearDisplay.replace(/"/g, '""')}"`,
-      `"Month","${monthDisplay.replace(/"/g, '""')}"`,
+      `"Class",${csvSafe(classDisplay)}`,
+      `"Subject",${csvSafe(subjectDisplay)}`,
+      `"Year",${csvSafe(yearDisplay)}`,
+      `"Month",${csvSafe(monthDisplay)}`,
       `""`,
       `"Student ID","Name","Roll No","Class","Subject","Year","Month","Total Sessions","Present","Absent","Leave","Percentage (%)","Status"`
     ];
@@ -11898,19 +11921,19 @@ async function executeAttendanceExportCSV() {
     data.forEach(row => {
       const effStatus = row.status || (row.percent >= 90 ? 'Excellent' : row.percent >= 75 ? 'Regular' : row.percent >= 60 ? 'Warning' : 'Critical');
       const csvRow = [
-        `"${row.studentId !== undefined ? row.studentId : ''}"`,
-        `"${(row.name || '').replace(/"/g, '""')}"`,
-        `"${row.roll !== undefined ? row.roll : ''}"`,
-        `"${(row.class || classDisplay).replace(/"/g, '""')}"`,
-        `"${subjectDisplay.replace(/"/g, '""')}"`,
-        `"${yearDisplay.replace(/"/g, '""')}"`,
-        `"${monthDisplay.replace(/"/g, '""')}"`,
-        `"${row.sessions !== undefined ? row.sessions : 0}"`,
-        `"${row.present !== undefined ? row.present : 0}"`,
-        `"${row.absent !== undefined ? row.absent : 0}"`,
-        `"${row.leave !== undefined ? row.leave : (row.late !== undefined ? row.late : 0)}"`,
-        `"${row.percent !== undefined ? row.percent : 100}%"`,
-        `"${effStatus}"`
+        csvSafe(row.studentId !== undefined ? row.studentId : ''),
+        csvSafe(row.name || ''),
+        csvSafe(row.roll !== undefined ? row.roll : ''),
+        csvSafe(row.class || classDisplay),
+        csvSafe(subjectDisplay),
+        csvSafe(yearDisplay),
+        csvSafe(monthDisplay),
+        csvSafe(row.sessions !== undefined ? row.sessions : 0),
+        csvSafe(row.present !== undefined ? row.present : 0),
+        csvSafe(row.absent !== undefined ? row.absent : 0),
+        csvSafe(row.leave !== undefined ? row.leave : (row.late !== undefined ? row.late : 0)),
+        csvSafe(`${row.percent !== undefined ? row.percent : 100}%`),
+        csvSafe(effStatus)
       ];
       csvRows.push(csvRow.join(','));
     });
@@ -12266,9 +12289,9 @@ function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions) {
   }
 
   const csvRows = [
-    `"Teacher","${teacherName.replace(/"/g, '""')}"`,
-    `"Year","${yearVal}"`,
-    `"Class Filter","${classVal}"`,
+    `"Teacher",${csvSafe(teacherName)}`,
+    `"Year",${csvSafe(yearVal)}`,
+    `"Class Filter",${csvSafe(classVal)}`,
     `""`,
     `"Date","Class","Subject","Period","Total Students","Present","Absent","Leave"`
   ];
@@ -12279,14 +12302,14 @@ function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions) {
     const abs = s.absentCount !== undefined ? s.absentCount : (s.summary && s.summary.absent !== undefined ? s.summary.absent : 0);
     const lve = s.leaveCount !== undefined ? s.leaveCount : (s.summary && (s.summary.leave !== undefined ? s.summary.leave : (s.summary.late || 0)));
     csvRows.push([
-      `"${s.date || ''}"`,
-      `"${(s.class || '').replace(/"/g, '""')}"`,
-      `"${(s.subject || '').replace(/"/g, '""')}"`,
-      `"${(s.period || '').replace(/"/g, '""')}"`,
-      `"${tot}"`,
-      `"${pres}"`,
-      `"${abs}"`,
-      `"${lve}"`
+      csvSafe(s.date || ''),
+      csvSafe(s.class || ''),
+      csvSafe(s.subject || ''),
+      csvSafe(s.period || ''),
+      csvSafe(tot),
+      csvSafe(pres),
+      csvSafe(abs),
+      csvSafe(lve)
     ].join(','));
   });
 
@@ -14014,19 +14037,19 @@ async function loadStudentHomeDashboard() {
             <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-3 shadow-2xs hover:border-[#245b70]/40 transition">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
-                  ${(s.subject || 'SUB').substring(0, 3).toUpperCase()}
+                  ${escapeHtml((s.subject || 'SUB').substring(0, 3).toUpperCase())}
                 </div>
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
-                    <h4 class="text-xs font-black text-[var(--text-main)] truncate">${s.subject || 'Subject'}</h4>
-                    ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[9px]">Room: ${s.room}</span>` : ''}
+                    <h4 class="text-xs font-black text-[var(--text-main)] truncate">${escapeHtml(s.subject || 'Subject')}</h4>
+                    ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[9px]">Room: ${escapeHtml(s.room)}</span>` : ''}
                   </div>
-                  <p class="text-[10px] text-[var(--text-sub)] font-medium truncate">Teacher: <b>${s.teacherName || 'Faculty'}</b></p>
+                  <p class="text-[10px] text-[var(--text-sub)] font-medium truncate">Teacher: <b>${escapeHtml(s.teacherName || 'Faculty')}</b></p>
                 </div>
               </div>
               <div class="text-right flex-shrink-0">
                 <span class="px-2.5 py-1 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[#245b70] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
-                  ${s.timeSlot || '--:--'}
+                  ${escapeHtml(s.timeSlot || '--:--')}
                 </span>
               </div>
             </div>
@@ -14050,15 +14073,15 @@ async function loadStudentHomeDashboard() {
           const isImp = n.priority === 'important';
           const dateStr = n.publishedAt ? new Date(n.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
           return `
-            <div onclick="openStudentNoticeModal('${n._id}', 'announcement')" class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition active:scale-98 cursor-pointer space-y-1 shadow-2xs">
+            <div onclick="openStudentNoticeModal('${escapeQuotes(String(n._id))}', 'announcement')" class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition active:scale-98 cursor-pointer space-y-1 shadow-2xs">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   ${isImp ? '<span class="px-1.5 py-0.2 rounded bg-amber-500 text-white font-black text-[9px] uppercase">Alert</span>' : '<span class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)] font-bold text-[9px]">Circular</span>'}
-                  <h4 class="text-xs font-black text-[var(--text-main)] truncate">${n.title}</h4>
+                  <h4 class="text-xs font-black text-[var(--text-main)] truncate">${escapeHtml(n.title || '')}</h4>
                 </div>
-                <span class="text-[10px] text-[var(--text-sub)] font-medium flex-shrink-0">${dateStr}</span>
+                <span class="text-[10px] text-[var(--text-sub)] font-medium flex-shrink-0">${escapeHtml(dateStr)}</span>
               </div>
-              <p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${n.description || ''}</p>
+              <p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${escapeHtml(n.description || '')}</p>
             </div>
           `;
         }).join('');
@@ -14169,20 +14192,20 @@ function renderStudentTimetableSlots(slots) {
       <div class="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition flex items-center justify-between gap-3 shadow-2xs">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
-            ${(s.subject || 'SUB').substring(0, 3).toUpperCase()}
+            ${escapeHtml((s.subject || 'SUB').substring(0, 3).toUpperCase())}
           </div>
           <div>
             <div class="flex items-center gap-2 flex-wrap">
-              <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">${s.subject || 'Subject'}</h4>
-              <span class="px-2 py-0.2 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[10px]">${daysLabel}</span>
-              ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[10px]">Room: ${s.room}</span>` : ''}
+              <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'Subject')}</h4>
+              <span class="px-2 py-0.2 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[10px]">${escapeHtml(daysLabel)}</span>
+              ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[10px]">Room: ${escapeHtml(s.room)}</span>` : ''}
             </div>
-            <p class="text-[11px] text-[var(--text-sub)] font-medium mt-0.5">Teacher: <b>${s.teacherName || s.teacherEmail || 'Teacher'}</b></p>
+            <p class="text-[11px] text-[var(--text-sub)] font-medium mt-0.5">Teacher: <b>${escapeHtml(s.teacherName || s.teacherEmail || 'Teacher')}</b></p>
           </div>
         </div>
         <div class="text-right flex-shrink-0">
           <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-[var(--border-color)] text-[#245b70] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
-            ${s.timeSlot || '--:--'}
+            ${escapeHtml(s.timeSlot || '--:--')}
           </span>
         </div>
       </div>
@@ -14219,14 +14242,14 @@ async function loadStudentSubjects() {
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
-                ${(s.name || 'SUB').substring(0, 3).toUpperCase()}
+                ${escapeHtml((s.name || 'SUB').substring(0, 3).toUpperCase())}
               </div>
               <div class="min-w-0">
-                <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)] truncate">${s.name}</h4>
-                <p class="text-[10px] text-[var(--text-sub)] font-medium truncate">Faculty: <b>${s.teacher || 'Assigned'}</b></p>
+                <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)] truncate">${escapeHtml(s.name || '')}</h4>
+                <p class="text-[10px] text-[var(--text-sub)] font-medium truncate">Faculty: <b>${escapeHtml(s.teacher || 'Assigned')}</b></p>
               </div>
             </div>
-            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-mono text-[9px] font-bold flex-shrink-0">${s.subjectCode}</span>` : ''}
+            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-mono text-[9px] font-bold flex-shrink-0">${escapeHtml(s.subjectCode)}</span>` : ''}
           </div>
 
           <!-- Subject Attendance Bar -->
@@ -14467,9 +14490,9 @@ function selectStudentCalendarDate(dayNum) {
       return `
         <div class="p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] flex items-center justify-between gap-2 shadow-2xs">
           <div>
-            <h5 class="text-xs font-black text-[var(--text-main)]">${s.subject || 'General Attendance'}</h5>
-            <p class="text-[10px] text-[var(--text-sub)] font-medium">${s.period ? `Period: ${s.period} • ` : ''}Marked by: ${s.markedBy || 'Administration'}</p>
-            ${s.note ? `<p class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">Note: ${s.note}</p>` : ''}
+            <h5 class="text-xs font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'General Attendance')}</h5>
+            <p class="text-[10px] text-[var(--text-sub)] font-medium">${s.period ? `Period: ${escapeHtml(s.period)} • ` : ''}Marked by: ${escapeHtml(s.markedBy || 'Administration')}</p>
+            ${s.note ? `<p class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">Note: ${escapeHtml(s.note)}</p>` : ''}
           </div>
           <span class="text-xs font-black ${sColor}">${sText}</span>
         </div>
@@ -14497,14 +14520,14 @@ async function loadSubjectAttendanceBreakdown() {
       return `
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-1.5 shadow-2xs">
           <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-[var(--text-main)]">${s.name}</span>
-            <span class="text-xs font-black text-[#245b70] dark:text-cyan-400">${pctStr}</span>
+            <span class="text-xs font-bold text-[var(--text-main)]">${escapeHtml(s.name || '')}</span>
+            <span class="text-xs font-black text-[#245b70] dark:text-cyan-400">${escapeHtml(pctStr)}</span>
           </div>
           <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-            <div class="h-full bg-teal-600 rounded-full" style="width: ${pct || 0}%"></div>
+            <div class="h-full bg-teal-600 rounded-full" style="width: ${Number(pct) || 0}%"></div>
           </div>
           <div class="flex items-center justify-between text-[10px] text-[var(--text-sub)]">
-            <span>Faculty: ${s.teacher || 'Assigned'}</span>
+            <span>Faculty: ${escapeHtml(s.teacher || 'Assigned')}</span>
             <span>${att.present || 0} / ${att.totalSessions || 0} attended</span>
           </div>
         </div>
@@ -14562,8 +14585,8 @@ function renderStudentAttendanceSessions(sessions, filter = 'all') {
         <div class="flex items-center gap-2.5">
           <span class="w-2.5 h-2.5 rounded-full ${s.status === 'P' ? 'bg-teal-500' : (s.status === 'A' ? 'bg-rose-500' : 'bg-amber-500')}"></span>
           <div>
-            <h5 class="text-xs font-black text-[var(--text-main)]">${s.date || 'Date'}</h5>
-            <p class="text-[10px] text-[var(--text-sub)] font-medium">${s.subject ? `Subject: ${s.subject}` : `Class: ${s.class || ''}`} ${s.period ? `• Period ${s.period}` : ''}</p>
+            <h5 class="text-xs font-black text-[var(--text-main)]">${escapeHtml(s.date || 'Date')}</h5>
+            <p class="text-[10px] text-[var(--text-sub)] font-medium">${s.subject ? `Subject: ${escapeHtml(s.subject)}` : `Class: ${escapeHtml(s.class || '')}`} ${s.period ? `• Period ${escapeHtml(s.period)}` : ''}</p>
           </div>
         </div>
         <span class="px-2.5 py-1 rounded-xl text-xs font-black border ${badgeColor}">
@@ -14678,8 +14701,8 @@ function renderFilteredStudentUpdates() {
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center justify-between gap-1.5">
-                    <span class="px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-800/90 ${theme.accent} font-black text-[9px] uppercase tracking-wider shadow-2xs">${ev.status || 'Upcoming'}</span>
-                    <span class="text-[10px] font-bold text-[var(--text-sub)]">${ev.date || ''}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-800/90 ${theme.accent} font-black text-[9px] uppercase tracking-wider shadow-2xs">${escapeHtml(ev.status || 'Upcoming')}</span>
+                    <span class="text-[10px] font-bold text-[var(--text-sub)]">${escapeHtml(ev.date || '')}</span>
                   </div>
                   <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(ev.name || '')}</h5>
                   ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${escapeHtml(ev.description)}</p>` : ''}
@@ -14777,8 +14800,8 @@ function openStudentNoticeModal(id, type) {
     }
     if (contentEl) {
       contentEl.innerHTML = `
-        <p>${item.description || 'No description provided'}</p>
-        ${item.location ? `<p class="mt-2 font-bold text-cyan-700 dark:text-cyan-300">Venue: ${item.location}</p>` : ''}
+        <p>${escapeHtml(item.description || 'No description provided')}</p>
+        ${item.location ? `<p class="mt-2 font-bold text-cyan-700 dark:text-cyan-300">Venue: ${escapeHtml(item.location)}</p>` : ''}
       `;
     }
     if (authorEl) authorEl.textContent = 'School Calendar Event';
@@ -14894,11 +14917,7 @@ async function handleForgotPasswordRequestOtp(e) {
       if (s1) s1.classList.add('hidden');
       if (s2) s2.classList.remove('hidden');
       if (info) {
-        let html = `OTP sent to <b>${res.maskedPhone || phone}</b>${res.accountHint ? ` for account <b>${escapeHtml(res.accountHint)}</b>` : ''}. Valid for 5 minutes.`;
-        if (res.devOtp) {
-          html += `<div class="mt-1.5 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-900 dark:text-amber-200 font-black">Test OTP (SMS not configured): <span class="tracking-widest">${res.devOtp}</span></div>`;
-        }
-        info.innerHTML = html;
+        info.innerHTML = `OTP sent to <b>${escapeHtml(res.maskedPhone || phone)}</b>${res.accountHint ? ` for account <b>${escapeHtml(res.accountHint)}</b>` : ''}. Valid for 5 minutes.`;
       }
       const otpIn = document.getElementById('fp-otp-input');
       if (otpIn) {
@@ -15236,7 +15255,7 @@ function renderOutcomers(list) {
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border ${borderClass} shadow-sm transition-all">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
-            <img src="${isCustomPhoto(s.photoUrl) ? s.photoUrl : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click photo to view student profile" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition">
+            <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click photo to view student profile" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h4 class="font-black text-sm sm:text-base text-[var(--text-main)] truncate max-w-full">${escapeHtml(s.name)}</h4>
@@ -15359,7 +15378,7 @@ function openOutcomerDetailsPage(id) {
     contentEl.innerHTML = `
       <!-- Profile Hero Card -->
       <div class="bg-[var(--card-bg)] rounded-3xl p-5 border border-[var(--border-color)] shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-        <img src="${isCustomPhoto(s.photoUrl) ? s.photoUrl : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" class="w-20 h-20 rounded-3xl object-cover border-2 border-[#245b70]/30 bg-slate-200 flex-shrink-0">
+        <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" class="w-20 h-20 rounded-3xl object-cover border-2 border-[#245b70]/30 bg-slate-200 flex-shrink-0">
         <div class="min-w-0 flex-1 space-y-2">
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-lg sm:text-xl font-black text-[var(--text-main)]">${escapeHtml(s.name)}</h3>

@@ -3,11 +3,18 @@ const router = express.Router();
 const Subject = require('../models/Subject');
 const Class = require('../models/Class');
 const User = require('../models/User');
+const AppSettings = require('../models/AppSettings');
 const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const optionalAuth = require('../middleware/optionalAuth');
 const { caseInsensitiveRegex } = require('../utils/caseHelper');
+
+async function canModifyPublicResource(user) {
+  if (user && user.role === 'admin') return true;
+  const settings = await AppSettings.findOne().lean();
+  return Boolean(settings && settings.allowNonAdminEditDelete);
+}
 
 // @route   GET /api/subjects
 // @desc    Get subjects sorted by custom order (supports ?scope=private, ?scope=public, or default all accessible)
@@ -33,41 +40,41 @@ router.get('/', optionalAuth, async (req, res) => {
       }
     }
 
-    // Auto-reconcile class-subject links:
-    // 1. If a Class has assignedSubjects that don't have a Subject doc for that class, recreate them
-    // 2. If a Subject has assignedClasses, ensure Class.assignedSubjects contains the subject name
-    try {
-      const publicClasses = await Class.find({ isPrivate: { $ne: true } }).lean();
-      for (const cls of publicClasses) {
-        const clsName = String(cls.name || '').trim();
-        if (!clsName) continue;
-        const assignedSubs = Array.isArray(cls.assignedSubjects) ? cls.assignedSubjects : [];
-        for (const subName of assignedSubs) {
-          const cleanSub = String(subName || '').trim();
-          if (!cleanSub) continue;
-          const exists = await Subject.findOne({
-            name: caseInsensitiveRegex(cleanSub),
-            assignedClasses: caseInsensitiveRegex(clsName),
-            isPrivate: { $ne: true }
-          }).lean();
-          if (!exists) {
-            const template = await Subject.findOne({ name: caseInsensitiveRegex(cleanSub), isPrivate: { $ne: true } }).lean();
-            const code = (template && template.subjectCode)
-              ? template.subjectCode
-              : ((cleanSub.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'SUB') + '101');
-            await Subject.create({
-              name: cleanSub,
-              subjectCode: code,
-              teacher: template ? (template.teacher || '') : '',
-              teacherEmail: template ? (template.teacherEmail || '') : '',
-              assignedClasses: [clsName],
-              isPrivate: false
-            });
+    // Auto-reconcile class-subject links ONLY for authenticated staff (never trigger DB writes on unauthenticated GETs)
+    if (req.user && (req.user.role === 'admin' || req.user.role === 'teacher')) {
+      try {
+        const publicClasses = await Class.find({ isPrivate: { $ne: true } }).lean();
+        for (const cls of publicClasses) {
+          const clsName = String(cls.name || '').trim();
+          if (!clsName) continue;
+          const assignedSubs = Array.isArray(cls.assignedSubjects) ? cls.assignedSubjects : [];
+          for (const subName of assignedSubs) {
+            const cleanSub = String(subName || '').trim();
+            if (!cleanSub) continue;
+            const exists = await Subject.findOne({
+              name: caseInsensitiveRegex(cleanSub),
+              assignedClasses: caseInsensitiveRegex(clsName),
+              isPrivate: { $ne: true }
+            }).lean();
+            if (!exists) {
+              const template = await Subject.findOne({ name: caseInsensitiveRegex(cleanSub), isPrivate: { $ne: true } }).lean();
+              const code = (template && template.subjectCode)
+                ? template.subjectCode
+                : ((cleanSub.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'SUB') + '101');
+              await Subject.create({
+                name: cleanSub,
+                subjectCode: code,
+                teacher: template ? (template.teacher || '') : '',
+                teacherEmail: template ? (template.teacherEmail || '') : '',
+                assignedClasses: [clsName],
+                isPrivate: false
+              });
+            }
           }
         }
+      } catch (syncErr) {
+        console.warn('[Subject Reconcile Warning]', syncErr.message);
       }
-    } catch (syncErr) {
-      console.warn('[Subject Reconcile Warning]', syncErr.message);
     }
 
     const subjects = await Subject.find(query).sort({ order: 1, createdAt: 1 });
@@ -81,18 +88,34 @@ router.get('/', optionalAuth, async (req, res) => {
 router.use(authMiddleware, staffMiddleware);
 
 // @route   PUT /api/subjects/reorder
-// @desc    Update subjects display order via drag-and-drop
+// @desc    Update subjects display order via drag-and-drop (strictly isolated by private/public ownership)
 router.put('/reorder', authMiddleware, async (req, res) => {
   try {
     const { orderedIds } = req.body;
     if (!Array.isArray(orderedIds)) {
       return res.status(400).json({ success: false, message: 'orderedIds array required' });
     }
-    const updatePromises = orderedIds.map((id, index) =>
-      Subject.findByIdAndUpdate(id, { order: index })
-    );
+    const isAdmin = Boolean(req.user && req.user.role === 'admin');
+    const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
+    const canModifyPublic = await canModifyPublicResource(req.user);
+
+    const allowedUpdateFilter = isAdmin
+      ? {}
+      : (canModifyPublic
+          ? (userEmail ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] } : { isPrivate: { $ne: true } })
+          : (userEmail ? { isPrivate: true, ownerEmail: userEmail } : { _id: null }));
+
+    const updatePromises = orderedIds
+      .filter(id => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id))
+      .map((id, index) => Subject.findOneAndUpdate({ _id: id, ...allowedUpdateFilter }, { order: index }));
     await Promise.all(updatePromises);
-    const subjects = await Subject.find().sort({ order: 1, createdAt: 1 });
+
+    const visibilityQuery = isAdmin
+      ? {}
+      : (userEmail
+          ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
+          : { isPrivate: { $ne: true } });
+    const subjects = await Subject.find(visibilityQuery).sort({ order: 1, createdAt: 1 });
     res.json({ success: true, data: subjects });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -220,6 +243,9 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (oldSubject.isPrivate && !isAdmin && oldSubject.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private subject' });
     }
+    if (!oldSubject.isPrivate && !(await canModifyPublicResource(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Editing public subjects is restricted by Administrator settings' });
+    }
 
     const updatedName    = name        ? name.trim()        : oldSubject.name;
     const updatedCode    = subjectCode ? subjectCode.trim()  : oldSubject.subjectCode;
@@ -306,6 +332,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     const isAdmin = req.user && req.user.role === 'admin';
     if (subject.isPrivate && !isAdmin && subject.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private subject' });
+    }
+    if (!subject.isPrivate && !(await canModifyPublicResource(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Deleting public subjects is restricted by Administrator settings' });
     }
 
     await Subject.findByIdAndDelete(req.params.id);

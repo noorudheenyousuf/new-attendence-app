@@ -11,7 +11,13 @@ const User = require('../models/User');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const { createRateLimiter } = require('../middleware/rateLimit');
-const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
+
+async function canModifyPublicStudent(user) {
+  if (user && user.role === 'admin') return true;
+  const settings = await AppSettings.findOne().lean();
+  return Boolean(settings && settings.allowNonAdminEditDelete);
+}
 
 const publicSubmitRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -314,7 +320,7 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
       roll: autoRoll,
       ...(cleanStream ? { stream: cleanStream } : {}),
       ...(cleanYear ? { year: cleanYear } : {}),
-      photoUrl: photoUrl || '',
+      photoUrl: sanitizeImageUrl(photoUrl),
       personalDetails: {
         dob: personalDetails?.dob ? String(personalDetails.dob).trim() : '',
         gender: personalDetails?.gender ? String(personalDetails.gender).trim() : '',
@@ -384,18 +390,21 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
 });
 
 // @route   GET /api/students/public-submit-status/:id
-// @desc    Public status check for a submitted student registration
-router.get('/public-submit-status/:id', async (req, res) => {
+// @desc    Public status check for a submitted student registration (rate-limited & restricted to non-private records)
+router.get('/public-submit-status/:id', publicSubmitRateLimit, async (req, res) => {
   try {
-    const id = req.params.id;
+    const id = String(req.params.id || '').trim();
     if (!/^[0-9a-fA-F]{24}$/.test(id)) {
       return res.status(404).json({ success: false, message: 'Submission not found' });
     }
-    const student = await Student.findById(id, 'name class roll studentId registrationStatus createdAt').lean();
+    const student = await Student.findOne(
+      { _id: id, isPrivate: { $ne: true } },
+      'name class roll registrationStatus createdAt'
+    ).lean();
     if (!student) {
       return res.json({
         success: true,
-        data: { status: 'rejected', name: '', class: '', roll: null, studentId: null }
+        data: { status: 'rejected', name: '', class: '', roll: null }
       });
     }
     res.json({
@@ -405,8 +414,7 @@ router.get('/public-submit-status/:id', async (req, res) => {
         status: student.registrationStatus || 'pending',
         name: student.name,
         class: student.class,
-        roll: student.roll,
-        studentId: student.studentId
+        roll: student.roll
       }
     });
   } catch (error) {
@@ -423,9 +431,10 @@ router.get('/outcomers', authMiddleware, async (req, res) => {
   try {
     const { status } = req.query;
     const filter = { isPrivate: { $ne: true } };
-    if (status && status !== 'all') {
-      filter.registrationStatus = status;
-    } else if (!status) {
+    const cleanStatus = typeof status === 'string' ? status.trim() : '';
+    if (cleanStatus && cleanStatus !== 'all' && ['pending', 'approved', 'rejected'].includes(cleanStatus)) {
+      filter.registrationStatus = cleanStatus;
+    } else if (!cleanStatus) {
       filter.registrationStatus = 'pending';
     }
     const outcomers = await Student.find(filter).sort({ createdAt: -1 }).lean();
@@ -628,7 +637,13 @@ router.get('/:id/app-access', authMiddleware, async (req, res) => {
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
-
+    if (student.isPrivate) {
+      const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
+      const isAdmin = Boolean(req.user && req.user.role === 'admin');
+      if (!isAdmin && (student.ownerEmail || '').toLowerCase().trim() !== userEmail) {
+        return res.status(403).json({ success: false, message: 'Access denied to this private student record' });
+      }
+    }
     let linkedUser = null;
     if (student.userId) {
       const u = await User.findById(student.userId).select('name email username phone createdAt').lean();
@@ -995,7 +1010,7 @@ router.post('/', authMiddleware, async (req, res) => {
       roll: finalRoll,
       ...(cleanStream ? { stream: cleanStream } : {}),
       ...(cleanYear ? { year: cleanYear } : {}),
-      photoUrl: photoUrl || '',
+      photoUrl: sanitizeImageUrl(photoUrl),
       personalDetails: whitelistedPersonal,
       address: whitelistedAddress,
       familyDetails: whitelistedFamily,
@@ -1042,6 +1057,9 @@ router.put('/:id', authMiddleware, async (req, res) => {
     const isAdmin = req.user && req.user.role === 'admin';
     if (oldStudent.isPrivate && !isAdmin && oldStudent.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private student' });
+    }
+    if (!oldStudent.isPrivate && !(await canModifyPublicStudent(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Editing enrolled students is restricted by Administrator settings' });
     }
 
     const {
@@ -1140,7 +1158,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       name: name ? String(name).trim() : oldStudent.name,
       class: nextClass,
       roll: finalEditRoll,
-      photoUrl: photoUrl || oldStudent.photoUrl,
+      photoUrl: photoUrl !== undefined ? (sanitizeImageUrl(photoUrl) || oldStudent.photoUrl) : oldStudent.photoUrl,
       personalDetails: mergedPersonal,
       address: mergedAddress,
       familyDetails: mergedFamily,
@@ -1242,6 +1260,9 @@ router.post('/:id/remarks', authMiddleware, async (req, res) => {
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
     const userName = (req.user && req.user.name) ? req.user.name.trim() : 'Teacher';
     const userRole = (req.user && req.user.role) ? req.user.role : 'teacher';
+    if (student.isPrivate && userRole !== 'admin' && (student.ownerEmail || '').toLowerCase().trim() !== userEmail) {
+      return res.status(403).json({ success: false, message: 'Access denied to this private student' });
+    }
 
     let resolvedSubject = subject && String(subject).trim() ? String(subject).trim() : '';
     if (!resolvedSubject) {
@@ -1439,6 +1460,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     const isAdmin = req.user && req.user.role === 'admin';
     if (student.isPrivate && !isAdmin && student.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private student' });
+    }
+    if (!student.isPrivate && !(await canModifyPublicStudent(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Deleting enrolled students is restricted by Administrator settings' });
     }
 
     await Student.findByIdAndDelete(req.params.id);

@@ -2,20 +2,59 @@ const express = require('express');
 const router = express.Router();
 const Attendance = require('../models/Attendance');
 const Class = require('../models/Class');
+const Subject = require('../models/Subject');
+const AppSettings = require('../models/AppSettings');
 const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const { caseInsensitiveRegex } = require('../utils/caseHelper');
 
+const DATE_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+
 router.use(authMiddleware, staffMiddleware);
+
+async function isTeacherAssignedToSession(user, classDoc, cleanClass, targetSubject) {
+  const normUser = (user.name || '').trim().toLowerCase();
+  const normEmail = (user.email || '').toLowerCase().trim();
+  const isClassTeacher = Boolean(
+    classDoc && (
+      ((classDoc.classTeacher || '').trim().toLowerCase() === normUser && normUser) ||
+      ((classDoc.classTeacherEmail || '').trim().toLowerCase() === normEmail && normEmail)
+    )
+  );
+  const userCTOf = ((user.classTeacherOf || '').trim().toLowerCase() === cleanClass.toLowerCase());
+
+  const subjectDoc = await Subject.findOne({
+    name: caseInsensitiveRegex(targetSubject),
+    isPrivate: { $ne: true },
+    $and: [
+      {
+        $or: [
+          { assignedClasses: caseInsensitiveRegex(cleanClass) },
+          { class: caseInsensitiveRegex(cleanClass) }
+        ]
+      },
+      {
+        $or: [
+          { teacher: caseInsensitiveRegex(user.name) },
+          ...(normEmail ? [{ teacherEmail: normEmail }, { ownerEmail: normEmail }] : [])
+        ]
+      }
+    ]
+  }).lean();
+
+  const hasAssignedClass = (user.assignedClasses || []).some(c => String(c).trim().toLowerCase() === cleanClass.toLowerCase());
+  return Boolean(isClassTeacher || userCTOf || subjectDoc || hasAssignedClass);
+}
 
 // @route   GET /api/attendance
 // @desc    Get attendance for date, class, and subject (or all records for date if class not specified)
 router.get('/', async (req, res) => {
   try {
     const { date, class: className, subject, scope } = req.query;
-    if (!date) {
-      return res.status(400).json({ success: false, message: 'Date is required' });
+    const cleanDate = typeof date === 'string' ? date.trim() : '';
+    if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate)) {
+      return res.status(400).json({ success: false, message: 'Valid YYYY-MM-DD date is required' });
     }
 
     const cleanClassName = (typeof className === 'string' && className !== 'undefined' && className !== 'null') ? className.trim() : '';
@@ -23,7 +62,7 @@ router.get('/', async (req, res) => {
 
     // If className is not provided, return all attendance records for date (used for Live Campus Overview)
     if (!cleanClassName) {
-      let query = { date };
+      let query = { date: cleanDate };
       if (scope === 'public') {
         query.isPrivate = { $ne: true };
       } else if (scope === 'private') {
@@ -46,7 +85,7 @@ router.get('/', async (req, res) => {
       return res.json({ success: true, data: records });
     }
 
-    const targetSubject = (subject && subject !== 'undefined' && subject !== 'null') ? subject.trim() : 'all';
+    const targetSubject = (typeof subject === 'string' && subject && subject !== 'undefined' && subject !== 'null') ? subject.trim() : 'all';
 
     // Check if this class is private
     const classDoc = await Class.findOne({
@@ -55,7 +94,7 @@ router.get('/', async (req, res) => {
     });
 
     let query = {
-      date,
+      date: cleanDate,
       class: caseInsensitiveRegex(cleanClassName),
       subject: caseInsensitiveRegex(targetSubject)
     };
@@ -63,6 +102,8 @@ router.get('/', async (req, res) => {
     if (classDoc && classDoc.isPrivate) {
       query.isPrivate = true;
       if (userEmail) query.ownerEmail = userEmail;
+    } else if (req.user?.role !== 'admin') {
+      query.isPrivate = { $ne: true };
     }
 
     const record = await Attendance.findOne(query);
@@ -77,12 +118,13 @@ router.get('/', async (req, res) => {
 router.post('/', authMiddleware, async (req, res) => {
   try {
     const { date, class: className, subject, records } = req.body;
-    if (!date || !className || !records || !Array.isArray(records)) {
+    const cleanDate = typeof date === 'string' ? date.trim() : '';
+    if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate) || typeof className !== 'string' || !className.trim() || !records || !Array.isArray(records)) {
       return res.status(400).json({ success: false, message: 'Invalid attendance submission payload' });
     }
 
     const cleanClass = className.trim();
-    const targetSubject = (subject || 'all').trim();
+    const targetSubject = (typeof subject === 'string' && subject.trim()) ? subject.trim() : 'all';
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
     const markedBy = req.user ? req.user.name : 'Teacher';
     const markedByEmail = userEmail;
@@ -96,26 +138,8 @@ router.post('/', authMiddleware, async (req, res) => {
 
     // Permission check: teachers can only mark attendance for their assigned classes/subjects
     if (req.user && req.user.role !== 'admin' && !isPrivate) {
-      const normUser = (req.user.name || '').trim().toLowerCase();
-      const normEmail = userEmail;
-      const isClassTeacher = classDoc && (classDoc.classTeacher || '').trim().toLowerCase() === normUser;
-      const userCTOf = ((req.user.classTeacherOf || '').trim().toLowerCase() === cleanClass.toLowerCase());
-
-      const subjectDoc = await Subject.findOne({
-        name: caseInsensitiveRegex(targetSubject),
-        $or: [
-          { assignedClasses: caseInsensitiveRegex(cleanClass) },
-          { class: caseInsensitiveRegex(cleanClass) }
-        ],
-        $or: [
-          { teacher: caseInsensitiveRegex(req.user.name) },
-          { teacherEmail: normEmail }
-        ]
-      });
-
-      const hasAssignedClass = (req.user.assignedClasses || []).some(c => c.trim().toLowerCase() === cleanClass.toLowerCase());
-
-      if (!isClassTeacher && !userCTOf && !subjectDoc && !hasAssignedClass) {
+      const assigned = await isTeacherAssignedToSession(req.user, classDoc, cleanClass, targetSubject);
+      if (!assigned) {
         return res.status(403).json({
           success: false,
           message: `Permission denied: You are not assigned to take attendance for Class "${cleanClass}" and Subject "${targetSubject}".`
@@ -133,7 +157,7 @@ router.post('/', authMiddleware, async (req, res) => {
     const summary = { total, present, absent, leave, late: leave, percentage };
 
     let findQuery = {
-      date,
+      date: cleanDate,
       class: caseInsensitiveRegex(cleanClass),
       subject: caseInsensitiveRegex(targetSubject)
     };
@@ -160,7 +184,7 @@ router.post('/', authMiddleware, async (req, res) => {
       updatedAttendance = await previousDoc.save();
     } else {
       updatedAttendance = await Attendance.create({
-        date,
+        date: cleanDate,
         class: cleanClass,
         subject: targetSubject,
         records,
@@ -174,7 +198,7 @@ router.post('/', authMiddleware, async (req, res) => {
 
     await ActivityLog.create({
       action: `${isPrivate ? 'Private Attendance Marked' : 'Attendance Marked'}: ${cleanClass}`,
-      details: `${present} Present, ${absent} Absent, ${leave} Leave (${percentage}%) • Date: ${date}`,
+      details: `${present} Present, ${absent} Absent, ${leave} Leave (${percentage}%) • Date: ${cleanDate}`,
       performedBy: markedBy,
       performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
       role: req.user ? req.user.role : 'teacher',
@@ -198,35 +222,56 @@ router.post('/', authMiddleware, async (req, res) => {
 router.delete('/', authMiddleware, async (req, res) => {
   try {
     const { date, class: className, subject } = req.query;
-    if (!date || !className) {
-      return res.status(400).json({ success: false, message: 'Date and Class are required' });
+    const cleanDate = typeof date === 'string' ? date.trim() : '';
+    const cleanClass = typeof className === 'string' ? className.trim() : '';
+    if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate) || !cleanClass) {
+      return res.status(400).json({ success: false, message: 'Valid Date and Class are required' });
     }
 
-    const targetSubject = subject || 'all';
+    const targetSubject = (typeof subject === 'string' && subject.trim()) ? subject.trim() : 'all';
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
 
     const classDoc = await Class.findOne({
-      name: caseInsensitiveRegex(className),
+      name: caseInsensitiveRegex(cleanClass),
       $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }]
     });
     const isPrivate = Boolean(classDoc && classDoc.isPrivate);
 
+    if (!isPrivate && req.user && req.user.role !== 'admin') {
+      const settings = await AppSettings.findOne().lean();
+      if (!settings || !settings.allowNonAdminEditDelete) {
+        return res.status(403).json({
+          success: false,
+          message: 'Permission denied: Deleting attendance sessions is restricted by Administrator settings.'
+        });
+      }
+      const assigned = await isTeacherAssignedToSession(req.user, classDoc, cleanClass, targetSubject);
+      if (!assigned) {
+        return res.status(403).json({
+          success: false,
+          message: `Permission denied: You are not assigned to Class "${cleanClass}" and Subject "${targetSubject}".`
+        });
+      }
+    }
+
     let query = {
-      date,
-      class: caseInsensitiveRegex(className),
+      date: cleanDate,
+      class: caseInsensitiveRegex(cleanClass),
       subject: caseInsensitiveRegex(targetSubject)
     };
     if (isPrivate) {
       query.isPrivate = true;
       query.ownerEmail = userEmail;
+    } else {
+      query.isPrivate = { $ne: true };
     }
 
     const deletedRecord = await Attendance.findOneAndDelete(query);
 
     if (deletedRecord) {
       await ActivityLog.create({
-        action: `${isPrivate ? 'Private Attendance Deleted' : 'Attendance Deleted'}: ${className}`,
-        details: `Deleted attendance record for ${className} • Subject: ${targetSubject} • Date: ${date}`,
+        action: `${isPrivate ? 'Private Attendance Deleted' : 'Attendance Deleted'}: ${cleanClass}`,
+        details: `Deleted attendance record for ${cleanClass} • Subject: ${targetSubject} • Date: ${cleanDate}`,
         performedBy: req.user ? req.user.name : 'Teacher',
         performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
         role: req.user ? req.user.role : 'teacher',

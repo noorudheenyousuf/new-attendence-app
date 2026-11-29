@@ -6,11 +6,18 @@ const Attendance = require('../models/Attendance');
 const Timetable = require('../models/Timetable');
 const Subject = require('../models/Subject');
 const User = require('../models/User');
+const AppSettings = require('../models/AppSettings');
 const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const optionalAuth = require('../middleware/optionalAuth');
 const { caseInsensitiveRegex, escapeRegex } = require('../utils/caseHelper');
+
+async function canModifyPublicResource(user) {
+  if (user && user.role === 'admin') return true;
+  const settings = await AppSettings.findOne().lean();
+  return Boolean(settings && settings.allowNonAdminEditDelete);
+}
 
 // @route   GET /api/classes
 // @desc    Get classes (supports ?scope=private, ?scope=public, or default all accessible)
@@ -47,18 +54,34 @@ router.get('/', optionalAuth, async (req, res) => {
 router.use(authMiddleware, staffMiddleware);
 
 // @route   PUT /api/classes/reorder
-// @desc    Update classes display order via drag-and-drop
+// @desc    Update classes display order via drag-and-drop (strictly isolated by private/public ownership)
 router.put('/reorder', authMiddleware, async (req, res) => {
   try {
     const { orderedIds } = req.body;
     if (!Array.isArray(orderedIds)) {
       return res.status(400).json({ success: false, message: 'orderedIds array required' });
     }
-    const updatePromises = orderedIds.map((id, index) =>
-      Class.findByIdAndUpdate(id, { order: index })
-    );
+    const isAdmin = Boolean(req.user && req.user.role === 'admin');
+    const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
+    const canModifyPublic = await canModifyPublicResource(req.user);
+
+    const allowedUpdateFilter = isAdmin
+      ? {}
+      : (canModifyPublic
+          ? (userEmail ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] } : { isPrivate: { $ne: true } })
+          : (userEmail ? { isPrivate: true, ownerEmail: userEmail } : { _id: null }));
+
+    const updatePromises = orderedIds
+      .filter(id => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id))
+      .map((id, index) => Class.findOneAndUpdate({ _id: id, ...allowedUpdateFilter }, { order: index }));
     await Promise.all(updatePromises);
-    const classes = await Class.find().sort({ order: 1, createdAt: 1 });
+
+    const visibilityQuery = isAdmin
+      ? {}
+      : (userEmail
+          ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
+          : { isPrivate: { $ne: true } });
+    const classes = await Class.find(visibilityQuery).sort({ order: 1, createdAt: 1 });
     res.json({ success: true, data: classes });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -198,6 +221,9 @@ router.put('/:id', authMiddleware, async (req, res) => {
     const isAdmin = req.user && req.user.role === 'admin';
     if (oldClass.isPrivate && !isAdmin && oldClass.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private class' });
+    }
+    if (!oldClass.isPrivate && !(await canModifyPublicResource(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Editing public classes is restricted by Administrator settings' });
     }
 
     const cleanName = name ? name.trim() : oldClass.name;
@@ -385,6 +411,9 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     const isAdmin = req.user && req.user.role === 'admin';
     if (cls.isPrivate && !isAdmin && cls.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private class' });
+    }
+    if (!cls.isPrivate && !(await canModifyPublicResource(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Deleting public classes is restricted by Administrator settings' });
     }
 
     await Class.findByIdAndDelete(req.params.id);

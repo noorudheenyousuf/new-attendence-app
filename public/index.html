@@ -55,12 +55,22 @@
     (function() {
       try {
         var cachedName = localStorage.getItem('registerly_app_name');
-        var cachedLogo = localStorage.getItem('registerly_app_logo') || '/icons/mamba-logo.png';
+        var rawLogo = localStorage.getItem('registerly_app_logo') || '/icons/mamba-logo.png';
+        var cachedLogo = (/^(\/(uploads|icons)\/[a-zA-Z0-9/_\-.]+|https:\/\/[^\s<>"'`\\]+)$/.test(rawLogo) && rawLogo.indexOf('..') === -1)
+          ? rawLogo
+          : '/icons/mamba-logo.png';
         var finalName = (cachedName && cachedName !== 'REGISTERLY') ? cachedName : 'MAMBA HAJAR APP';
         var elName = document.getElementById('splash-app-name');
         if (elName) elName.textContent = finalName;
         var elIcon = document.getElementById('splash-icon-letter');
-        if (elIcon) elIcon.innerHTML = '<img src="' + cachedLogo.replace(/"/g, '&quot;') + '" class="w-full h-full object-contain rounded-2xl p-1" alt="Logo">';
+        if (elIcon) {
+          elIcon.textContent = '';
+          var splashImg = document.createElement('img');
+          splashImg.src = cachedLogo;
+          splashImg.className = 'w-full h-full object-contain rounded-2xl p-1';
+          splashImg.alt = 'Logo';
+          elIcon.appendChild(splashImg);
+        }
         var fav = document.getElementById('dynamic-favicon');
         var apple = document.getElementById('dynamic-apple-icon');
         if (fav) fav.href = cachedLogo;

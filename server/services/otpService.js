@@ -1,4 +1,6 @@
 const crypto = require('crypto');
+const bcrypt = require('bcryptjs');
+const { getJwtSecret } = require('../config/jwt');
 
 /**
  * Generates a cryptographically secure 6-digit numeric OTP.
@@ -9,12 +11,51 @@ function generateOtp() {
 }
 
 /**
+ * Keyed HMAC-SHA256 hash for OTP storage (resists offline brute-force of 6-digit codes).
+ */
+function hashOtp(otp) {
+  return crypto
+    .createHmac('sha256', getJwtSecret())
+    .update(`otp:${String(otp).trim()}`)
+    .digest('hex');
+}
+
+async function verifyOtpHash(otp, storedHash) {
+  if (!otp || !storedHash) return false;
+  if (storedHash.startsWith('$2')) {
+    return bcrypt.compare(String(otp).trim(), storedHash);
+  }
+  const computed = hashOtp(otp);
+  const a = Buffer.from(computed, 'utf8');
+  const b = Buffer.from(String(storedHash), 'utf8');
+  if (a.length !== b.length) return false;
+  return crypto.timingSafeEqual(a, b);
+}
+
+/**
  * Masks a 10-digit phone number for safe display (e.g. ******3210).
  */
 function maskPhone(phone) {
   const digits = String(phone || '').replace(/\D/g, '');
   if (digits.length < 4) return '******';
   return `${'*'.repeat(Math.max(0, digits.length - 4))}${digits.slice(-4)}`;
+}
+
+/**
+ * Masks an account email/username hint to prevent account enumeration.
+ */
+function maskAccountHint(identifier) {
+  const clean = String(identifier || '').trim();
+  if (!clean) return '';
+  if (clean.includes('@')) {
+    const [local, domain] = clean.split('@');
+    const safeLocal = local.length <= 2
+      ? `${local[0] || '*'}***`
+      : `${local.slice(0, 2)}***`;
+    return `${safeLocal}@${domain}`;
+  }
+  if (clean.length <= 2) return `${clean[0] || '*'}***`;
+  return `${clean.slice(0, 2)}***${clean.slice(-1)}`;
 }
 
 /**
@@ -90,26 +131,28 @@ async function sendOtpSms(phoneNumber, otp, purpose = 'Password Reset') {
     }
   }
 
-  // 3. Development / Unconfigured SMS Gateway Fallback
-  if (process.env.NODE_ENV === 'production') {
-    console.warn(`[OTP FALLBACK] SMS provider not configured in production for ${maskPhone(digits)}.`);
+  // 3. Development / Unconfigured SMS Gateway Fallback (NEVER expose OTP in HTTP responses)
+  if (process.env.NODE_ENV === 'development') {
+    console.log(`[OTP LOCAL DEV CONSOLE ONLY] Phone: ${maskPhone(digits)} | Purpose: ${purpose} | OTP: ${otp}`);
     return {
       delivered: false,
-      provider: 'unconfigured',
+      provider: 'console-dev',
       maskedPhone: maskPhone(digits)
     };
   }
-  console.log(`[OTP FALLBACK DEV] Phone: ${maskPhone(digits)} | Purpose: ${purpose} | OTP: ${otp}`);
+  console.warn(`[OTP FALLBACK] SMS provider not configured for ${maskPhone(digits)}.`);
   return {
     delivered: false,
-    provider: 'fallback',
-    maskedPhone: maskPhone(digits),
-    devOtp: otp
+    provider: 'unconfigured',
+    maskedPhone: maskPhone(digits)
   };
 }
 
 module.exports = {
   generateOtp,
+  hashOtp,
+  verifyOtpHash,
   maskPhone,
+  maskAccountHint,
   sendOtpSms
 };

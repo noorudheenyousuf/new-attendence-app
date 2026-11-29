@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const User = require('../models/User');
 const AppSettings = require('../models/AppSettings');
@@ -48,8 +49,12 @@ const seedInitialData = async () => {
     // 2. Default First User (Admin)
     const userCount = await User.countDocuments();
     if (userCount === 0) {
+      const configuredSeedPass = (process.env.ADMIN_SEED_PASSWORD || '').trim();
+      const initialAdminPass = configuredSeedPass.length >= 8
+        ? configuredSeedPass
+        : crypto.randomBytes(12).toString('base64url');
       const salt = await bcrypt.genSalt(10);
-      const hashedPassword = await bcrypt.hash('password123', salt);
+      const hashedPassword = await bcrypt.hash(initialAdminPass, salt);
 
       await User.create({
         name: 'Admin',
@@ -59,7 +64,11 @@ const seedInitialData = async () => {
         isFirstAccount: true,
         avatarUrl: ''
       });
-      console.log('[Seed] First user created as Admin (admin@school.internal / password123)');
+      if (configuredSeedPass.length >= 8) {
+        console.log('[Seed] First user created as Admin (admin@school.internal using ADMIN_SEED_PASSWORD)');
+      } else {
+        console.log(`[Seed] First user created as Admin (admin@school.internal | One-time generated password: ${initialAdminPass})`);
+      }
     }
 
     // 3. Classes

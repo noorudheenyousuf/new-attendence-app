@@ -11,7 +11,7 @@ const Subject = require('../models/Subject');
 const Class = require('../models/Class');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
-const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
 
 router.use(authMiddleware, staffMiddleware);
 
@@ -35,7 +35,9 @@ function getGravatarUrl(email) {
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const { year, class: classFilter } = req.query;
-    const teachers = await User.find().select('-password').sort({ order: 1, createdAt: -1 }).lean();
+    const isAdminViewer = Boolean(req.user && req.user.role === 'admin');
+    const viewerEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
+    const teachers = await User.find({ role: { $in: ['admin', 'teacher'] } }).select('-password').sort({ order: 1, createdAt: -1 }).lean();
 
     // Fetch distinct dates to extract all available academic years in attendance
     const allDates = await Attendance.distinct('date');
@@ -93,17 +95,27 @@ router.get('/', authMiddleware, async (req, res) => {
         let totalAllTimeSessions = 0;
 
         if (orConditions.length > 0) {
-          totalAllTimeSessions = await Attendance.countDocuments({ $or: orConditions });
+          const visibilityFilter = isAdminViewer
+            ? {}
+            : (viewerEmail
+                ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: viewerEmail }] }
+                : { isPrivate: { $ne: true } });
 
-          // Specific filtered count
-          const query = { $or: orConditions };
-          if (year && year !== 'all') {
-            query.date = { $regex: `^${year}` };
+          const allTimeQuery = Object.keys(visibilityFilter).length > 0
+            ? { $and: [{ $or: orConditions }, visibilityFilter] }
+            : { $or: orConditions };
+          totalAllTimeSessions = await Attendance.countDocuments(allTimeQuery);
+
+          // Specific filtered count (strictly validate year to 4 digits to prevent ReDoS)
+          const andParts = [{ $or: orConditions }];
+          if (Object.keys(visibilityFilter).length > 0) andParts.push(visibilityFilter);
+          if (year && year !== 'all' && /^\d{4}$/.test(String(year))) {
+            andParts.push({ date: { $regex: `^${String(year)}` } });
           }
-          if (classFilter && classFilter !== 'all') {
-            query.class = caseInsensitiveRegex(classFilter);
+          if (classFilter && typeof classFilter === 'string' && classFilter !== 'all') {
+            andParts.push({ class: caseInsensitiveRegex(classFilter) });
           }
-          sessionCount = await Attendance.countDocuments(query);
+          sessionCount = await Attendance.countDocuments({ $and: andParts });
         }
 
         return {
@@ -197,7 +209,17 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
 
     let allSessions = [];
     if (orConditions.length > 0) {
-      allSessions = await Attendance.find({ $or: orConditions }).sort({ date: -1, createdAt: -1 }).lean();
+      const isAdminViewer = Boolean(req.user && req.user.role === 'admin');
+      const viewerEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
+      const visibilityFilter = isAdminViewer
+        ? {}
+        : (viewerEmail
+            ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: viewerEmail }] }
+            : { isPrivate: { $ne: true } });
+      const logQuery = Object.keys(visibilityFilter).length > 0
+        ? { $and: [{ $or: orConditions }, visibilityFilter] }
+        : { $or: orConditions };
+      allSessions = await Attendance.find(logQuery).sort({ date: -1, createdAt: -1 }).lean();
     }
 
     // Extract available years for this teacher's sessions
@@ -327,11 +349,17 @@ router.post('/', authMiddleware, async (req, res) => {
       }
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password || 'teacher123', salt);
+    let hashedPassword = '';
+    if (password && typeof password === 'string' && password.trim()) {
+      if (password.length < 6) {
+        return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
+      }
+      const salt = await bcrypt.genSalt(10);
+      hashedPassword = await bcrypt.hash(password, salt);
+    }
 
-    // Fallback avatar: provided custom photoUrl, or empty (defaults to clean initials avatar)
-    const finalAvatar = avatarUrl && avatarUrl.trim() ? avatarUrl.trim() : '';
+    // Fallback avatar: validated custom photoUrl, or empty (defaults to clean initials avatar)
+    const finalAvatar = sanitizeImageUrl(avatarUrl);
 
     const classesArray = Array.isArray(assignedClasses)
       ? assignedClasses.map(c => String(c).trim()).filter(Boolean)
@@ -414,8 +442,10 @@ router.put('/reorder', authMiddleware, async (req, res) => {
 // @desc    USER DIRECTIVE: Edit teacher details (photo, name, email, classes, subjects)
 router.put('/:id', authMiddleware, async (req, res) => {
   try {
-    const isSelf = req.user && req.user._id && req.user._id.toString() === req.params.id;
-    const allowed = isSelf || (await canUserManage(req.user));
+    const isAdminActor = Boolean(req.user && req.user.role === 'admin');
+    const isSelf = Boolean(req.user && req.user._id && req.user._id.toString() === req.params.id);
+    const canManage = await canUserManage(req.user);
+    const allowed = isSelf || canManage;
     if (!allowed) {
       return res.status(403).json({ success: false, message: 'Permission denied: Cannot edit other teacher profiles' });
     }
@@ -426,42 +456,75 @@ router.put('/:id', authMiddleware, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Teacher not found' });
     }
 
+    // Non-admins can NEVER modify an Administrator account (blocks Admin account takeover via email/phone overwrite)
+    if (teacher.role === 'admin' && !isAdminActor) {
+      return res.status(403).json({
+        success: false,
+        message: 'Permission denied: Only an Administrator can edit an Admin account'
+      });
+    }
+
     const oldName = teacher.name;
-    const nameChanged = Boolean(name && name.trim() && name.trim() !== oldName);
-    if (name && name.trim()) teacher.name = name.trim();
+    if (name && typeof name === 'string' && name.trim()) {
+      const cleanName = name.trim();
+      if (cleanName.toLowerCase() !== (oldName || '').trim().toLowerCase()) {
+        const collision = await User.findOne({
+          _id: { $ne: teacher._id },
+          role: { $in: ['admin', 'teacher'] },
+          name: caseInsensitiveRegex(cleanName)
+        }).select('_id').lean();
+        if (collision) {
+          return res.status(400).json({
+            success: false,
+            message: `Display name "${cleanName}" is already used by another staff member.`
+          });
+        }
+      }
+      teacher.name = cleanName;
+    }
+    const nameChanged = Boolean(teacher.name && teacher.name !== oldName);
 
     const oldEmail = (teacher.email || '').toLowerCase().trim();
     let emailChanged = false;
 
     if (email !== undefined) {
       const trimmedEmail = (email || '').toLowerCase().trim();
-      if (trimmedEmail) {
-        if (trimmedEmail !== oldEmail) {
+      if (trimmedEmail !== oldEmail) {
+        if (!isAdminActor) {
+          return res.status(403).json({
+            success: false,
+            message: 'Only administrators can change account email addresses'
+          });
+        }
+        if (trimmedEmail) {
           const conflict = await User.findOne({ email: trimmedEmail, _id: { $ne: teacher._id } });
           if (conflict) {
             return res.status(400).json({ success: false, message: `Email "${trimmedEmail}" is already in use by another account.` });
           }
           teacher.email = trimmedEmail;
           emailChanged = true;
+        } else {
+          teacher.email = undefined;
+          teacher.googleId = null;
+          if (oldEmail) emailChanged = true;
         }
-      } else {
-        teacher.email = undefined;
-        teacher.googleId = null;
-        if (oldEmail) emailChanged = true;
       }
     }
 
-    if (avatarUrl && avatarUrl.trim()) {
-      teacher.avatarUrl = avatarUrl.trim();
+    if (avatarUrl !== undefined) {
+      const safeAv = sanitizeImageUrl(avatarUrl);
+      if (safeAv || avatarUrl === '') {
+        teacher.avatarUrl = safeAv;
+      }
     }
 
-    if (assignedClasses !== undefined) {
+    if (assignedClasses !== undefined && canManage) {
       teacher.assignedClasses = Array.isArray(assignedClasses)
         ? assignedClasses.map(c => String(c).trim()).filter(Boolean)
         : (typeof assignedClasses === 'string' && assignedClasses.trim() ? assignedClasses.split(',').map(c => c.trim()).filter(Boolean) : []);
     }
 
-    if (assignedSubjects !== undefined) {
+    if (assignedSubjects !== undefined && canManage) {
       teacher.assignedSubjects = Array.isArray(assignedSubjects)
         ? assignedSubjects.map(s => String(s).trim()).filter(Boolean)
         : (typeof assignedSubjects === 'string' && assignedSubjects.trim() ? assignedSubjects.split(',').map(s => s.trim()).filter(Boolean) : []);
@@ -474,25 +537,40 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (classTeacherOf !== undefined) {
       const newCT = String(classTeacherOf).trim();
       const oldCT = (teacher.classTeacherOf || '').trim();
-      teacher.classTeacherOf = newCT;
-      try {
-        if (newCT) {
-          await User.updateMany({ _id: { $ne: teacher._id }, classTeacherOf: caseInsensitiveRegex(newCT) }, { $set: { classTeacherOf: '' } });
-          if (oldCT && oldCT.toLowerCase() !== newCT.toLowerCase()) {
-            await Class.updateMany({ name: caseInsensitiveRegex(oldCT), classTeacher: teacher.name }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
-          }
-          await Class.updateMany({ name: caseInsensitiveRegex(newCT) }, { $set: { classTeacher: teacher.name, classTeacherEmail: (teacher.email || '').toLowerCase().trim() } });
-        } else if (oldCT) {
-          await Class.updateMany({ name: caseInsensitiveRegex(oldCT), classTeacher: teacher.name }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
+      if (newCT.toLowerCase() !== oldCT.toLowerCase()) {
+        if (!canManage) {
+          return res.status(403).json({ success: false, message: 'Only administrators can change Class Teacher assignments' });
         }
-      } catch (ctErr) {
-        console.error('[Teacher ClassTeacher Sync]', ctErr);
+        if (newCT && !isAdminActor) {
+          const targetCls = await Class.findOne({ name: caseInsensitiveRegex(newCT), isPrivate: { $ne: true } }).lean();
+          const currentHolder = (targetCls && targetCls.classTeacher) ? targetCls.classTeacher.trim() : '';
+          if (currentHolder && currentHolder !== 'Not Assigned' && currentHolder.toLowerCase() !== oldName.toLowerCase()) {
+            return res.status(403).json({
+              success: false,
+              message: `Class "${newCT}" is already assigned to ${currentHolder}. Only an Admin can reassign it.`
+            });
+          }
+        }
+        teacher.classTeacherOf = newCT;
+        try {
+          if (newCT) {
+            await User.updateMany({ _id: { $ne: teacher._id }, classTeacherOf: caseInsensitiveRegex(newCT) }, { $set: { classTeacherOf: '' } });
+            if (oldCT && oldCT.toLowerCase() !== newCT.toLowerCase()) {
+              await Class.updateMany({ name: caseInsensitiveRegex(oldCT), classTeacher: oldName, isPrivate: { $ne: true } }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
+            }
+            await Class.updateMany({ name: caseInsensitiveRegex(newCT), isPrivate: { $ne: true } }, { $set: { classTeacher: teacher.name, classTeacherEmail: (teacher.email || '').toLowerCase().trim() } });
+          } else if (oldCT) {
+            await Class.updateMany({ name: caseInsensitiveRegex(oldCT), classTeacher: oldName, isPrivate: { $ne: true } }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
+          }
+        } catch (ctErr) {
+          console.error('[Teacher ClassTeacher Sync]', ctErr);
+        }
       }
     }
 
     // Role changes are strictly Admin only
     if (role && (role === 'admin' || role === 'teacher')) {
-      if (req.user && req.user.role === 'admin') {
+      if (isAdminActor) {
         teacher.role = role;
       }
     }
@@ -500,10 +578,16 @@ router.put('/:id', authMiddleware, async (req, res) => {
     await teacher.save();
 
     if (nameChanged) {
-      await Attendance.updateMany({ markedBy: oldName }, { markedBy: teacher.name });
-      await Subject.updateMany({ teacher: oldName }, { teacher: teacher.name });
-      await Class.updateMany({ classTeacher: oldName }, { classTeacher: teacher.name });
-      await Timetable.updateMany({ teacher: oldName }, { teacher: teacher.name });
+      const targetEmailLower = (teacher.email || oldEmail || '').toLowerCase().trim();
+      const attFilter = targetEmailLower ? { markedBy: oldName, markedByEmail: { $in: ['', targetEmailLower] } } : { markedBy: oldName };
+      const subFilter = targetEmailLower ? { teacher: oldName, teacherEmail: { $in: ['', targetEmailLower] } } : { teacher: oldName };
+      const clsFilter = targetEmailLower ? { classTeacher: oldName, classTeacherEmail: { $in: ['', targetEmailLower] } } : { classTeacher: oldName };
+      await Attendance.updateMany(attFilter, { markedBy: teacher.name });
+      await Subject.updateMany(subFilter, { teacher: teacher.name });
+      await Class.updateMany(clsFilter, { classTeacher: teacher.name });
+      if (targetEmailLower) {
+        await Timetable.updateMany({ teacherEmail: targetEmailLower }, { teacher: teacher.name });
+      }
     }
 
     if (emailChanged && oldEmail && teacher.email) {
@@ -553,8 +637,14 @@ router.delete('/:id', authMiddleware, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Teacher account not found' });
     }
 
-    // Safety: prevent deleting the last admin
+    // Safety: non-admins cannot delete Admin accounts; Admins cannot delete the last remaining Admin
     if (teacher.role === 'admin') {
+      if (!req.user || req.user.role !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Permission denied: Only an Administrator can remove an Admin account'
+        });
+      }
       const adminCount = await User.countDocuments({ role: 'admin' });
       if (adminCount <= 1) {
         return res.status(400).json({

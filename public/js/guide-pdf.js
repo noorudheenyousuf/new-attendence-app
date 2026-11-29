@@ -6,8 +6,8 @@
 (function () {
   let _isGeneratingGuidePdf = false;
 
-  // ---------- 1. Dynamic CDN Loader (Lazy-loaded on first click) ----------
-  function loadScriptOnce(urls, checkFn) {
+  // ---------- 1. Dynamic CDN Loader (Lazy-loaded on first click with SHA-384 SRI) ----------
+  function loadScriptOnce(urls, checkFn, integrity) {
     return new Promise((resolve, reject) => {
       if (checkFn()) return resolve();
       let idx = 0;
@@ -20,6 +20,9 @@
         s.src = src;
         s.async = true;
         s.crossOrigin = 'anonymous';
+        if (integrity) {
+          s.integrity = integrity;
+        }
         s.onload = () => (checkFn() ? resolve() : tryNext());
         s.onerror = () => tryNext();
         document.head.appendChild(s);
@@ -35,14 +38,16 @@
           'https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js',
           'https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js'
         ],
-        () => typeof window.html2canvas === 'function'
+        () => typeof window.html2canvas === 'function',
+        'sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H'
       ),
       loadScriptOnce(
         [
           'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js',
           'https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'
         ],
-        () => !!(window.jspdf && window.jspdf.jsPDF)
+        () => !!(window.jspdf && window.jspdf.jsPDF),
+        'sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk'
       )
     ]);
   }

@@ -1,19 +1,93 @@
-const FALLBACK_DEV_SECRET = 'registerly_super_secure_jwt_secret_key_2026';
+const crypto = require('crypto');
+
+const EPHEMERAL_DEV_SECRET = crypto.randomBytes(48).toString('hex');
+const AUTH_COOKIE_NAME = 'registerly_sid';
+const JWT_MAX_AGE_SEC = 7 * 24 * 60 * 60; // 7 days
 
 let warnedMissingSecret = false;
 
 function getJwtSecret() {
   const secret = (process.env.JWT_SECRET || '').trim();
+  if (process.env.NODE_ENV === 'production') {
+    if (!secret || secret.length < 32 || secret === 'your_super_secret_jwt_key_here') {
+      throw new Error(
+        '[SECURITY FATAL] JWT_SECRET must be set to a strong secret (>= 32 chars) in production.'
+      );
+    }
+    return secret;
+  }
+
   if (secret) return secret;
 
   if (!warnedMissingSecret) {
     warnedMissingSecret = true;
     console.warn(
       '[SECURITY WARNING] JWT_SECRET is not set in environment variables. ' +
-      'Using development fallback secret. Set a strong random JWT_SECRET in .env before deploying to production!'
+      'Using an ephemeral per-boot random secret for local development. Set JWT_SECRET in .env before deploying!'
     );
   }
-  return FALLBACK_DEV_SECRET;
+  return EPHEMERAL_DEV_SECRET;
 }
 
-module.exports = { getJwtSecret };
+function parseCookies(cookieHeader) {
+  const out = Object.create(null);
+  if (!cookieHeader || typeof cookieHeader !== 'string') return out;
+  const pairs = cookieHeader.split(';');
+  for (const pair of pairs) {
+    const idx = pair.indexOf('=');
+    if (idx <= 0) continue;
+    const key = pair.slice(0, idx).trim();
+    const rawVal = pair.slice(idx + 1).trim();
+    if (!key) continue;
+    try {
+      out[key] = decodeURIComponent(rawVal);
+    } catch (_) {
+      out[key] = rawVal;
+    }
+  }
+  return out;
+}
+
+function isSecureRequest(req) {
+  if (process.env.NODE_ENV === 'production') return true;
+  if (req && req.secure) return true;
+  const proto = req && req.headers && req.headers['x-forwarded-proto'];
+  return typeof proto === 'string' && proto.split(',')[0].trim().toLowerCase() === 'https';
+}
+
+function setAuthCookie(res, req, token) {
+  const parts = [
+    `${AUTH_COOKIE_NAME}=${encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    `Max-Age=${JWT_MAX_AGE_SEC}`
+  ];
+  if (isSecureRequest(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+function clearAuthCookie(res, req) {
+  const parts = [
+    `${AUTH_COOKIE_NAME}=`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=0'
+  ];
+  if (isSecureRequest(req)) {
+    parts.push('Secure');
+  }
+  res.setHeader('Set-Cookie', parts.join('; '));
+}
+
+module.exports = {
+  getJwtSecret,
+  AUTH_COOKIE_NAME,
+  JWT_MAX_AGE_SEC,
+  parseCookies,
+  setAuthCookie,
+  clearAuthCookie
+};

@@ -58,6 +58,20 @@
       .replace(/'/g, '&#39;');
   }
 
+  // Safe escaper for single-quoted JavaScript string arguments inside HTML inline event attributes
+  function escJs(str) {
+    if (str === null || str === undefined) return '';
+    return String(str)
+      .replace(/\\/g, '\\\\')
+      .replace(/'/g, "\\'")
+      .replace(/\r/g, '\\r')
+      .replace(/\n/g, '\\n')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function isAdminUser() {
     return typeof currentUser !== 'undefined' && currentUser && currentUser.role === 'admin';
   }
@@ -166,7 +180,7 @@
                   ${b.summary ? `${b.summary.promoted || 0} Promoted · ${b.summary.retained || 0} Retained · ${b.summary.graduated || 0} Alumni · ${b.summary.tc || 0} TC` : ''}
                 </div>
               </div>
-              <button type="button" onclick="undoPromotionBatch('${esc(b._id)}')" class="touch-btn flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-[11px] transition">
+              <button type="button" onclick="undoPromotionBatch('${escJs(b._id)}')" class="touch-btn flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-[11px] transition">
                 ↩ Undo
               </button>
             </div>
@@ -430,21 +444,21 @@
 
               <!-- Row 3: 3-Button Segmented Pill -->
               <div class="promo-seg-pill grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)]">
-                <button type="button" onclick="setStudentPromotionAction('${esc(sid)}', '${primaryAction}')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === primaryAction ? 'bg-[#245b70] text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
+                <button type="button" onclick="setStudentPromotionAction('${escJs(sid)}', '${primaryAction}')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === primaryAction ? 'bg-[#245b70] text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
                   ${primaryLabel}
                 </button>
-                <button type="button" onclick="setStudentPromotionAction('${esc(sid)}', 'retain')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === 'retain' ? 'bg-amber-500 text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
+                <button type="button" onclick="setStudentPromotionAction('${escJs(sid)}', 'retain')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === 'retain' ? 'bg-amber-500 text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
                   Retain
                 </button>
-                <button type="button" onclick="setStudentPromotionAction('${esc(sid)}', 'tc')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === 'tc' ? 'bg-rose-600 text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
+                <button type="button" onclick="setStudentPromotionAction('${escJs(sid)}', 'tc')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === 'tc' ? 'bg-rose-600 text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
                   TC
                 </button>
               </div>
 
               ${act === 'tc' ? `
                 <div class="grid grid-cols-2 gap-2 pt-1">
-                  <input type="text" placeholder="TC Number (optional)" value="${esc(ovEntry.tcNumber || '')}" oninput="setStudentTcField('${esc(sid)}', 'tcNumber', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-[11px] text-[var(--text-main)]">
-                  <input type="text" placeholder="Reason (optional)" value="${esc(ovEntry.reason || '')}" oninput="setStudentTcField('${esc(sid)}', 'reason', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-[11px] text-[var(--text-main)]">
+                  <input type="text" placeholder="TC Number (optional)" value="${esc(ovEntry.tcNumber || '')}" oninput="setStudentTcField('${escJs(sid)}', 'tcNumber', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-[11px] text-[var(--text-main)]">
+                  <input type="text" placeholder="Reason (optional)" value="${esc(ovEntry.reason || '')}" oninput="setStudentTcField('${escJs(sid)}', 'reason', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-[11px] text-[var(--text-main)]">
                 </div>
               ` : ''}
             </div>
@@ -464,7 +478,7 @@
                   <div class="text-xs font-extrabold text-[var(--text-main)] truncate">${esc(c.name)}</div>
                   <div class="text-[10px] text-[var(--text-sub)]">${c.studentCount} students · ${c.rankedCount} ranked</div>
                 </div>
-                <select onchange="setWholeSchoolMapping('${esc(c.name)}', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text-main)] max-w-[52%]">
+                <select onchange="setWholeSchoolMapping('${escJs(c.name)}', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text-main)] max-w-[52%]">
                   ${targetOptionsFor(mapped)}
                 </select>
               </div>
@@ -512,7 +526,7 @@
             </div>
             <div>
               <label class="block text-[10px] font-bold text-[var(--text-sub)] mb-1">Promote To</label>
-              <select onchange="setWholeSchoolMapping('${esc(PromoState.selectedClass)}', this.value)" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--text-main)]">
+              <select onchange="setWholeSchoolMapping('${escJs(PromoState.selectedClass)}', this.value)" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--text-main)]">
                 ${targetOptionsFor(destTarget)}
               </select>
             </div>
@@ -842,7 +856,7 @@
                 ${ICON.print}<span>Print Profile</span>
               </button>
               ${admin ? `
-                <button type="button" onclick="handleReadmitStudent('${esc(s._id)}', '${esc(s.name)}', '${esc(ex.lastClass || s.class)}')" class="touch-btn flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
+                <button type="button" onclick="handleReadmitStudent('${escJs(s._id)}', '${escJs(s.name)}', '${escJs(ex.lastClass || s.class)}')" class="touch-btn flex-1 py-1.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition">
                   ↩ Re-admit
                 </button>
               ` : ''}
@@ -879,6 +893,7 @@
     try {
       const token = API.getToken();
       const res = await fetch(`/api${endpoint}`, {
+        credentials: 'same-origin',
         headers: token ? { Authorization: `Bearer ${token}` } : {}
       });
       if (!res.ok) {

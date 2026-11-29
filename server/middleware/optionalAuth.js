@@ -1,22 +1,30 @@
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { getJwtSecret } = require('../config/jwt');
+const { getJwtSecret, AUTH_COOKIE_NAME, parseCookies } = require('../config/jwt');
 
 const optionalAuth = async (req, res, next) => {
   try {
-    let token = null;
-    const authHeader = req.headers.authorization;
-    if (authHeader && authHeader.startsWith('Bearer ')) {
-      token = authHeader.split(' ')[1];
-    } else if (req.query && req.query.token) {
-      token = req.query.token;
+    const cookies = parseCookies(req.headers && req.headers.cookie);
+    let token = cookies[AUTH_COOKIE_NAME] || null;
+    const authHeader = req.headers && req.headers.authorization;
+    if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
+      const candidate = authHeader.slice(7).trim();
+      if (candidate && candidate !== 'null' && candidate !== 'undefined') {
+        token = candidate;
+      }
     }
 
     if (token) {
-      const decoded = jwt.verify(token, getJwtSecret());
-      const user = await User.findById(decoded.id).select('-password');
+      const decoded = jwt.verify(token, getJwtSecret(), { algorithms: ['HS256'] });
+      const user = await User.findById(decoded.id).select('+passwordChangedAt');
       if (user) {
-        req.user = user;
+        const changedAtSec = user.passwordChangedAt
+          ? Math.floor(new Date(user.passwordChangedAt).getTime() / 1000)
+          : 0;
+        if (!changedAtSec || !decoded.iat || decoded.iat >= changedAtSec - 1) {
+          user.passwordChangedAt = undefined;
+          req.user = user;
+        }
       }
     }
   } catch (_) {

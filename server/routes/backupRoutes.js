@@ -16,7 +16,11 @@ const adminMiddleware = require('../middleware/admin');
 
 function csvEscape(val) {
   if (val === null || val === undefined) return '';
-  const str = String(val);
+  let str = String(val);
+  // Neutralize CSV / Spreadsheet Formula Injection (=, +, -, @, tab, CR) except pure numbers
+  if (/^[=+\-@\t\r]/.test(str) && !/^-?\d+(\.\d+)?%?$/.test(str)) {
+    str = `'${str}`;
+  }
   if (/[",\r\n]/.test(str)) {
     return `"${str.replace(/"/g, '""')}"`;
   }
@@ -153,12 +157,24 @@ router.post('/import', async (req, res) => {
       }
     }
 
-    // 4. Restore teachers
+    // 4. Restore teachers (strip sensitive auth hashes so backup JSON cannot overwrite passwords or OTP states)
     if (Array.isArray(teachers) && teachers.length > 0) {
       for (const t of teachers) {
-        if (!t.name) continue;
-        const { _id, __v, ...tData } = t;
-        const filter = (t.email && t.email.trim())
+        if (!t || !t.name) continue;
+        const {
+          _id,
+          __v,
+          password,
+          passwordChangedAt,
+          resetOtpHash,
+          resetOtpExpires,
+          resetOtpAttempts,
+          ...tData
+        } = t;
+        if (tData.role && !['admin', 'teacher', 'student'].includes(tData.role)) {
+          tData.role = 'teacher';
+        }
+        const filter = (t.email && typeof t.email === 'string' && t.email.trim())
           ? { email: t.email.toLowerCase().trim() }
           : (_id ? { _id } : { name: t.name });
         await User.findOneAndUpdate(

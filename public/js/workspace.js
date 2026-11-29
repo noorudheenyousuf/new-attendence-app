@@ -414,7 +414,7 @@ function renderPWSubjectsView() {
                 ${lockSVG()}
                 <div class="min-w-0">
                   <div class="text-sm font-black text-pink-800 dark:text-pink-200 truncate">${escapeHtml(sub.name)}</div>
-                  <div class="text-[10px] text-pink-500">Code: ${escapeHtml(sub.subjectCode || '-')} • Classes: ${(sub.assignedClasses||[]).join(', ') || 'None'}</div>
+                  <div class="text-[10px] text-pink-500">Code: ${escapeHtml(sub.subjectCode || '-')} • Classes: ${(sub.assignedClasses || []).map(c => escapeHtml(c)).join(', ') || 'None'}</div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -512,7 +512,7 @@ function renderPWStudentsView(filterClass = 'all', searchText = '') {
                   <span class="text-sm font-black text-pink-800 dark:text-pink-200 truncate">${escapeHtml(st.name)}</span>
                   <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-pink-100 dark:bg-pink-900/50 text-pink-600 dark:text-pink-300 font-bold flex-shrink-0">${lockSVG('10')}${escapeHtml(String(st.studentId))}</span>
                 </div>
-                <div class="text-[11px] text-pink-500 mt-0.5">${escapeHtml(st.class)} • Roll #${st.roll}</div>
+                <div class="text-[11px] text-pink-500 mt-0.5">${escapeHtml(st.class)} • Roll #${escapeHtml(String(st.roll ?? ''))}</div>
               </div>
               <div class="flex items-center gap-1 flex-shrink-0">
                 <button onclick="pwEditStudent('${st._id}')" class="w-8 h-8 rounded-xl bg-pink-100 dark:bg-pink-900/40 text-pink-600 dark:text-pink-300 flex items-center justify-center hover:bg-pink-200 active:scale-95 transition">
@@ -937,8 +937,10 @@ async function loadDashboardStatsPublicOnly() {
       const now = new Date();
       const todayStr = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(now.getDate()).padStart(2,'0')}`;
       try {
+        const wsToken = API.getToken();
         const attRes = await fetch(`/api/attendance?date=${todayStr}&scope=public`, {
-          headers: { 'Authorization': `Bearer ${API.getToken()}` }
+          credentials: 'same-origin',
+          headers: wsToken ? { 'Authorization': `Bearer ${wsToken}` } : {}
         });
         const attData = await attRes.json();
         const records = Array.isArray(attData.data) ? attData.data : [];

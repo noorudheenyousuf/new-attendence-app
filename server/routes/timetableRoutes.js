@@ -20,14 +20,15 @@ router.get('/', async (req, res) => {
       andConditions.push({ class: caseInsensitiveRegex(className) });
     }
 
-    if (day && day !== 'all') {
-      const escapedDay = String(day).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (day && typeof day === 'string' && day !== 'all') {
+      const cleanDay = day.trim();
+      const escapedDay = cleanDay.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       andConditions.push({
         $or: [
-          { day: day },
+          { day: cleanDay },
           { day: 'All Days' },
           { day: { $regex: new RegExp('\\b' + escapedDay + '\\b', 'i') } },
-          { days: day },
+          { days: cleanDay },
           { days: 'All Days' }
         ]
       });
@@ -129,13 +130,19 @@ router.put('/reorder', authMiddleware, async (req, res) => {
   try {
     const { orderedIds } = req.body;
     if (Array.isArray(orderedIds) && orderedIds.length > 0) {
-      const ops = orderedIds.map((id, index) => ({
-        updateOne: {
-          filter: { _id: id },
-          update: { $set: { order: index } }
-        }
-      }));
-      await Timetable.bulkWrite(ops);
+      const isAdmin = Boolean(req.user && req.user.role === 'admin');
+      const myEmail = (req.user && req.user.email) ? req.user.email.trim().toLowerCase() : '';
+      const ops = orderedIds
+        .filter(id => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id))
+        .map((id, index) => ({
+          updateOne: {
+            filter: isAdmin ? { _id: id } : { _id: id, teacherEmail: myEmail },
+            update: { $set: { order: index } }
+          }
+        }));
+      if (ops.length > 0) {
+        await Timetable.bulkWrite(ops);
+      }
     }
     res.json({ success: true, message: 'Timetable order updated' });
   } catch (error) {

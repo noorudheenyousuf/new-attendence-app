@@ -27,7 +27,13 @@ const userSchema = new mongoose.Schema({
   password: {
     type: String,
     required: false,
-    default: ''
+    default: '',
+    select: false
+  },
+  passwordChangedAt: {
+    type: Date,
+    default: null,
+    select: false
   },
   role: {
     type: String,
@@ -70,15 +76,18 @@ const userSchema = new mongoose.Schema({
   },
   resetOtpHash: {
     type: String,
-    default: ''
+    default: '',
+    select: false
   },
   resetOtpExpires: {
     type: Date,
-    default: null
+    default: null,
+    select: false
   },
   resetOtpAttempts: {
     type: Number,
-    default: 0
+    default: 0,
+    select: false
   },
   order: {
     type: Number,

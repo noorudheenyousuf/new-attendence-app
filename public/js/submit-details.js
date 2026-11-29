@@ -6,9 +6,18 @@
   let nextRollByClass = {};
   let uploadedPhotoUrl = '';
 
+  function escHtml(val) {
+    return String(val == null ? '' : val)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
   function getFirstLetterAvatar(name = '') {
     const clean = String(name || '').trim();
-    const letter = clean ? clean[0].toUpperCase() : 'S';
+    const letter = escHtml(clean ? clean[0].toUpperCase() : 'S');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#245b70"/><text x="50" y="54" font-family="system-ui, -apple-system, sans-serif" font-size="48" font-weight="800" fill="#ffffff" text-anchor="middle" dominant-baseline="middle">${letter}</text></svg>`;
     return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
   }
@@ -375,14 +384,14 @@
         if (logoEl && d.appLogo) logoEl.src = d.appLogo;
         if (schEl && d.schoolName) schEl.textContent = d.schoolName;
         if (yrEl && d.currentAcademicYear) {
-          yrEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span><span>${d.currentAcademicYear}</span>`;
+          yrEl.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span><span>${escHtml(d.currentAcademicYear)}</span>`;
         }
 
         nextRollByClass = d.nextRollByClass || {};
         const select = document.getElementById('pub-class');
         if (select) {
           select.innerHTML = '<option value="">Select Class</option>' +
-            (d.classes || []).map(c => `<option value="${c.replace(/"/g, '&quot;')}">${c}</option>`).join('');
+            (d.classes || []).map(c => `<option value="${escHtml(c)}">${escHtml(c)}</option>`).join('');
         }
       }
     } catch (err) {

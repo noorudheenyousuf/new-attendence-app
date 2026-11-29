@@ -12,6 +12,7 @@ const Timetable = require('../models/Timetable');
 const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const adminMiddleware = require('../middleware/admin');
+const { sanitizeImageUrl, isTrustedRemoteImageUrl } = require('../utils/caseHelper');
 
 // @route   GET /api/admin/settings
 // @desc    Get App Name, School Name, and Edit/Delete permissions (Accessible to all authenticated users)
@@ -48,7 +49,12 @@ router.put('/settings', async (req, res) => {
     if (appName !== undefined) settings.appName = String(appName).trim() || 'MAMBA HAJAR APP';
     if (schoolName !== undefined) settings.schoolName = (schoolName || '').trim();
     if (headerActionButton !== undefined) settings.headerActionButton = ['theme', 'language', 'guide'].includes(headerActionButton) ? headerActionButton : 'guide';
-    if (appLogo !== undefined) settings.appLogo = String(appLogo || '').trim() || '/icons/mamba-logo.png';
+    if (appLogo !== undefined) {
+      const cleanLogo = sanitizeImageUrl(appLogo, '/icons/mamba-logo.png');
+      settings.appLogo = (cleanLogo.startsWith('https://') && !isTrustedRemoteImageUrl(cleanLogo))
+        ? '/icons/mamba-logo.png'
+        : (cleanLogo || '/icons/mamba-logo.png');
+    }
     if (allowNonAdminEditDelete !== undefined) settings.allowNonAdminEditDelete = Boolean(allowNonAdminEditDelete);
     if (showTeachersTabToAll !== undefined) settings.showTeachersTabToAll = Boolean(showTeachersTabToAll);
     if (allowStudentDetailsPrint !== undefined) settings.allowStudentDetailsPrint = Boolean(allowStudentDetailsPrint);
@@ -157,28 +163,36 @@ router.get('/teachers', async (req, res) => {
 router.post('/teachers', async (req, res) => {
   try {
     const { name, email, password } = req.body;
-    if (!name || !email) {
+    if (!name || typeof name !== 'string' || !email || typeof email !== 'string') {
       return res.status(400).json({ success: false, message: 'Name and email are required' });
     }
 
-    const existing = await User.findOne({ email });
+    const cleanName = name.trim();
+    const cleanEmail = email.toLowerCase().trim();
+    const existing = await User.findOne({ email: cleanEmail });
     if (existing) {
       return res.status(400).json({ success: false, message: 'Email already exists' });
     }
 
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash(password || 'teacher123', salt);
+    let hashedPassword = '';
+    if (password && typeof password === 'string' && password.trim()) {
+      if (password.length < 6) {
+        return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
+      }
+      const salt = await bcrypt.genSalt(10);
+      hashedPassword = await bcrypt.hash(password, salt);
+    }
 
     const newTeacher = await User.create({
-      name,
-      email,
+      name: cleanName,
+      email: cleanEmail,
       password: hashedPassword,
       role: 'teacher'
     });
 
     await ActivityLog.create({
-      action: `Teacher Added: ${name}`,
-      details: `Email: ${email}`,
+      action: `Teacher Added: ${cleanName}`,
+      details: `Email: ${cleanEmail}`,
       performedBy: req.user.name,
       performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
       role: 'admin',

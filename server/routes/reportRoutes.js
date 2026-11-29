@@ -10,21 +10,48 @@ const { caseInsensitiveRegex } = require('../utils/caseHelper');
 router.use(authMiddleware, staffMiddleware);
 
 // @route   GET /api/reports/class
-// @desc    Whole class students report with roll, sessions, present, absent, late, percent (case-insensitive)
+// @desc    Whole class students report with roll, sessions, present, absent, late, percent (case-insensitive & private-workspace isolated)
 router.get('/class', authMiddleware, async (req, res) => {
   try {
-    const { class: className, year, period, subject } = req.query;
+    const { class: className, year, period, subject, scope } = req.query;
     const isAllClasses = !className || className === 'all';
+    const isAdmin = Boolean(req.user && req.user.role === 'admin');
+    const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
 
-    // 1. Fetch students (all classes or specific class)
-    const studentFilter = isAllClasses ? {} : { class: caseInsensitiveRegex(className) };
+    // Enforce strict private workspace isolation across students & attendance
+    let scopeFilter;
+    if (scope === 'private') {
+      if (!userEmail && !isAdmin) {
+        return res.json({ success: true, data: [], summary: { totalStudents: 0, totalSessions: 0, classAverage: 100.0 } });
+      }
+      scopeFilter = isAdmin && !userEmail ? { isPrivate: true } : { isPrivate: true, ownerEmail: userEmail };
+    } else if (scope === 'public') {
+      scopeFilter = { isPrivate: { $ne: true } };
+    } else {
+      scopeFilter = isAdmin
+        ? {}
+        : (userEmail
+            ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
+            : { isPrivate: { $ne: true } });
+    }
+
+    // 1. Fetch students (all classes or specific class, excluding pending/rejected/exited)
+    const studentFilter = {
+      ...scopeFilter,
+      registrationStatus: { $nin: ['pending', 'rejected'] },
+      lifecycleStatus: { $nin: ['alumni', 'tc'] },
+      ...(isAllClasses ? {} : { class: caseInsensitiveRegex(className) })
+    };
     const students = await Student.find(studentFilter).sort({ class: 1, roll: 1 });
 
     // 2. Build attendance match filter
-    let attendanceFilter = isAllClasses ? {} : { class: caseInsensitiveRegex(className) };
+    let attendanceFilter = {
+      ...scopeFilter,
+      ...(isAllClasses ? {} : { class: caseInsensitiveRegex(className) })
+    };
 
     // Subject filter ('whole' means all subjects combined)
-    if (subject && subject !== 'whole' && subject !== 'all') {
+    if (subject && typeof subject === 'string' && subject !== 'whole' && subject !== 'all') {
       attendanceFilter.subject = caseInsensitiveRegex(subject);
     }
 
@@ -41,15 +68,18 @@ router.get('/class', authMiddleware, async (req, res) => {
 
     const attendanceDocs = await Attendance.find(attendanceFilter);
 
-    // 3. Compute student statistics
+    // 3. Compute student statistics (never cross-contaminate private vs public studentId)
     const reportData = students.map(st => {
       let sessions = 0;
       let present = 0;
       let absent = 0;
       let leave = 0;
+      const stIdStr = String(st.studentId);
 
       attendanceDocs.forEach(att => {
-        const studentRec = att.records.find(r => r.studentId === st.studentId);
+        if (Boolean(att.isPrivate) !== Boolean(st.isPrivate)) return;
+        if (st.isPrivate && (att.ownerEmail || '').toLowerCase() !== (st.ownerEmail || '').toLowerCase()) return;
+        const studentRec = att.records.find(r => String(r.studentId) === stIdStr);
         if (studentRec) {
           sessions++;
           if (studentRec.status === 'P') present++;
@@ -110,19 +140,39 @@ router.get('/class', authMiddleware, async (req, res) => {
 // @desc    Detailed log history for a specific student (date, period/subject, status, note)
 router.get('/student-logs/:studentId', authMiddleware, async (req, res) => {
   try {
-    const studentId = Number(req.params.studentId);
-    const student = await Student.findOne({ studentId });
+    const rawParam = String(req.params.studentId || '').trim();
+    const numId = Number(rawParam);
+    const idCandidates = !isNaN(numId) ? [rawParam, numId] : [rawParam];
+    const isAdmin = Boolean(req.user && req.user.role === 'admin');
+    const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
+
+    const visibilityFilter = isAdmin
+      ? {}
+      : (userEmail
+          ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
+          : { isPrivate: { $ne: true } });
+
+    const student = await Student.findOne({
+      studentId: { $in: idCandidates },
+      ...visibilityFilter
+    });
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
+    const stIdStr = String(student.studentId);
+    const attScope = student.isPrivate
+      ? { isPrivate: true, ownerEmail: (student.ownerEmail || '').toLowerCase().trim() }
+      : { isPrivate: { $ne: true } };
+
     const attendanceDocs = await Attendance.find({
-      'records.studentId': studentId
+      ...attScope,
+      'records.studentId': { $in: [student.studentId, stIdStr, ...(!isNaN(Number(stIdStr)) ? [Number(stIdStr)] : [])] }
     }).sort({ date: -1 });
 
     const logs = [];
     attendanceDocs.forEach(doc => {
-      const rec = doc.records.find(r => r.studentId === studentId);
+      const rec = doc.records.find(r => String(r.studentId) === stIdStr);
       if (rec) {
         const subDisplay = (!doc.subject || doc.subject === 'whole' || doc.subject === 'all')
           ? 'General Attendance'

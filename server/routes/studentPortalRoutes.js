@@ -12,15 +12,31 @@ const Subject = require('../models/Subject');
 const LeaveRequest = require('../models/LeaveRequest');
 const AppSettings = require('../models/AppSettings');
 const bcrypt = require('bcryptjs');
+const jwt = require('jsonwebtoken');
 const authMiddleware = require('../middleware/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
-const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { getJwtSecret, setAuthCookie } = require('../config/jwt');
+const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
 
 const linkExistingRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: 'Too many verification attempts. Please wait 15 minutes and try again.'
 });
+const studentPasswordRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many password change attempts. Please wait 15 minutes and try again.'
+});
+
+function sanitizeStudentForPortal(studentDoc) {
+  if (!studentDoc) return null;
+  const obj = studentDoc.toObject ? studentDoc.toObject() : { ...studentDoc };
+  delete obj.remarks;
+  delete obj.connectCode;
+  delete obj.connectCodeExpires;
+  return obj;
+}
 
 // Higher / college classes (BS1-BS5, Degree, PG) verify via Phone Number;
 // School classes (1 to Plus Two / +2) verify via Date of Birth.
@@ -314,7 +330,7 @@ router.post('/link-existing', authMiddleware, linkExistingRateLimit, async (req,
 
     res.json({
       success: true,
-      data: targetStudent,
+      data: sanitizeStudentForPortal(targetStudent),
       message: `Connected to ${targetStudent.name} (${targetStudent.class})!`
     });
   } catch (error) {
@@ -343,7 +359,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     }
 
     const { stats, sessions } = await getStudentAttendanceData(student);
-    const studentObj = student.toObject();
+    const studentObj = sanitizeStudentForPortal(student);
     studentObj.attendanceStats = stats;
 
     res.json({
@@ -476,7 +492,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       admissionNo: academicStatus?.admissionNo ? String(academicStatus.admissionNo).trim() : '',
       admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : new Date().toISOString().split('T')[0],
       yearJoined: academicStatus?.yearJoined ? String(academicStatus.yearJoined).trim() : String(new Date().getFullYear()),
-      admissionStatus: academicStatus?.admissionStatus || 'Confirmed',
+      admissionStatus: 'Pending Verification',
       rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
       previousCollege: academicStatus?.previousCollege ? String(academicStatus.previousCollege).trim() : '',
       stream: cleanStream,
@@ -490,6 +506,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
 
     // Assign auto studentId
     const studentId = await Student.getNextStudentId();
+    const safeStudentPhoto = sanitizeImageUrl(photoUrl, 'default_avatar.jpg') || 'default_avatar.jpg';
     student = await Student.create({
       studentId,
       name: String(name).trim(),
@@ -497,7 +514,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       roll: rollNum,
       ...(cleanStream ? { stream: cleanStream } : {}),
       ...(cleanYear ? { year: cleanYear } : {}),
-      photoUrl: (photoUrl && String(photoUrl).trim()) ? String(photoUrl).trim() : 'default_avatar.jpg',
+      photoUrl: safeStudentPhoto,
       personalDetails: mergedPersonal,
       address: mergedAddress,
       familyDetails: mergedFamily,
@@ -510,7 +527,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
     // Link User to student & sync primary phone for OTP password recovery
     req.user.studentRef = student._id;
     if (name) req.user.name = String(name).trim();
-    if (photoUrl && String(photoUrl).trim()) req.user.avatarUrl = String(photoUrl).trim();
+    if (photoUrl && safeStudentPhoto !== 'default_avatar.jpg') req.user.avatarUrl = safeStudentPhoto;
     const primaryPhone = mergedFamily.fatherMobile || mergedPersonal.studentPhone || mergedFamily.motherNumber || mergedFamily.guardianNumber;
     if (primaryPhone && !req.user.phone) {
       req.user.phone = primaryPhone;
@@ -529,7 +546,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
     });
 
     const { stats } = await getStudentAttendanceData(student);
-    const resultObj = student.toObject();
+    const resultObj = sanitizeStudentForPortal(student);
     resultObj.attendanceStats = stats;
 
     res.status(201).json({
@@ -570,14 +587,15 @@ router.get('/timetable', authMiddleware, async (req, res) => {
     const { day } = req.query;
     const andConditions = [{ class: caseInsensitiveRegex(student.class) }];
 
-    if (day && day !== 'all') {
-      const escapedDay = String(day).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    if (day && typeof day === 'string' && day !== 'all') {
+      const cleanDay = String(day).trim();
+      const escapedDay = cleanDay.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
       andConditions.push({
         $or: [
-          { day: day },
+          { day: cleanDay },
           { day: 'All Days' },
           { day: { $regex: new RegExp('\\b' + escapedDay + '\\b', 'i') } },
-          { days: day },
+          { days: cleanDay },
           { days: 'All Days' }
         ]
       });
@@ -688,7 +706,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
     }
 
     const { stats } = await getStudentAttendanceData(student);
-    const studentObj = student.toObject();
+    const studentObj = sanitizeStudentForPortal(student);
     studentObj.attendanceStats = stats;
 
     // Subjects count
@@ -1008,19 +1026,22 @@ router.get('/exam-results', authMiddleware, async (req, res) => {
 
 // @route   PUT /api/student-portal/change-password
 // @desc    Change password for student user account
-router.put('/change-password', authMiddleware, async (req, res) => {
+router.put('/change-password', authMiddleware, studentPasswordRateLimit, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
-    if (!newPassword || newPassword.length < 6) {
+    if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
       return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long' });
     }
 
-    const user = await User.findById(req.user._id);
+    const user = await User.findById(req.user._id).select('+password +passwordChangedAt');
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
 
-    if (user.password && currentPassword) {
+    if (user.password) {
+      if (!currentPassword || typeof currentPassword !== 'string') {
+        return res.status(400).json({ success: false, message: 'Current password is required' });
+      }
       const isMatch = await bcrypt.compare(currentPassword, user.password);
       if (!isMatch) {
         return res.status(400).json({ success: false, message: 'Current password is incorrect' });
@@ -1029,9 +1050,17 @@ router.put('/change-password', authMiddleware, async (req, res) => {
 
     const salt = await bcrypt.genSalt(10);
     user.password = await bcrypt.hash(newPassword, salt);
+    user.passwordChangedAt = new Date();
     await user.save();
 
-    res.json({ success: true, message: 'Password updated successfully' });
+    const freshToken = jwt.sign(
+      { id: user._id, role: user.role, email: user.email },
+      getJwtSecret(),
+      { algorithm: 'HS256', expiresIn: '7d' }
+    );
+    setAuthCookie(res, req, freshToken);
+
+    res.json({ success: true, message: 'Password updated successfully', token: freshToken });
   } catch (error) {
     console.error('[StudentPortal Change Password Error]', error);
     res.status(500).json({ success: false, message: error.message });

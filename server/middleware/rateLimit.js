@@ -14,8 +14,8 @@ function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too
   if (cleanupTimer.unref) cleanupTimer.unref();
 
   return (req, res, next) => {
-    const forwarded = req.headers['x-forwarded-for'];
-    const ip = (typeof forwarded === 'string' && forwarded.split(',')[0].trim()) || req.ip || req.socket?.remoteAddress || 'unknown';
+    // Rely solely on Express's trust-proxy-resolved req.ip / socket address (never raw spoofable X-Forwarded-For)
+    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
     let entry = hits.get(ip);
 

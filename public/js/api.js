@@ -6,9 +6,20 @@ const API = {
     return localStorage.getItem('registerly_token');
   },
 
+  hasSession() {
+    return Boolean(localStorage.getItem('registerly_auth_active') === '1' || localStorage.getItem('registerly_token'));
+  },
+
   setToken(token) {
-    if (token) localStorage.setItem('registerly_token', token);
-    else localStorage.removeItem('registerly_token');
+    if (token) {
+      // Auth is backed by an HttpOnly SameSite=Lax cookie set by the server; avoid persisting raw JWTs in localStorage
+      localStorage.removeItem('registerly_token');
+      localStorage.setItem('registerly_auth_active', '1');
+    } else {
+      localStorage.removeItem('registerly_token');
+      localStorage.removeItem('registerly_auth_active');
+      fetch(`${this.baseUrl}/auth/logout`, { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    }
   },
 
   async request(endpoint, options = {}) {
@@ -24,6 +35,7 @@ const API = {
 
     try {
       const response = await fetch(`${this.baseUrl}${endpoint}`, {
+        credentials: 'same-origin',
         ...options,
         headers
       });
@@ -117,6 +129,7 @@ const API = {
 
     const res = await fetch(`${this.baseUrl}/upload/photo`, {
       method: 'POST',
+      credentials: 'same-origin',
       headers,
       body: formData
     });

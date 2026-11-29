@@ -20,6 +20,12 @@ const publicPhotoRateLimit = createRateLimiter({
   max: 20,
   message: 'Too many photo uploads from this device. Please wait a few minutes and try again.'
 });
+const authPhotoRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 60,
+  message: 'Too many upload requests. Please wait a few minutes and try again.'
+});
+const MAX_PROXY_BYTES = 15 * 1024 * 1024; // 15MB hard cap for download-proxy
 
 // In-memory Multer storage for streaming to Cloudinary or writing to local disk
 const storage = multer.memoryStorage();
@@ -58,25 +64,49 @@ router.get('/status', (req, res) => {
  * POST /api/upload/photo
  * Upload a photo file (multipart/form-data) OR base64 data string (Authenticated users only)
  */
-router.post('/photo', authMiddleware, upload.single('photo'), async (req, res) => {
+router.post('/photo', authMiddleware, authPhotoRateLimit, upload.single('photo'), async (req, res) => {
   try {
     const rawFolder = String(req.body.folder || 'students').trim().toLowerCase();
-    const folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'students';
-    let fileSource = null;
+    let folder = ALLOWED_FOLDERS.has(rawFolder) ? rawFolder : 'students';
+    // Restrict branding/logos folders strictly to Administrators
+    if ((folder === 'logos' || folder === 'branding') && (!req.user || req.user.role !== 'admin')) {
+      return res.status(403).json({
+        success: false,
+        message: 'Only administrators can upload branding or logo assets.'
+      });
+    }
+    // Restrict students from uploading into institutional staff folders other than avatars/students
+    if (req.user && req.user.role === 'student' && folder !== 'students' && folder !== 'avatars') {
+      folder = 'students';
+    }
+
+    let fileBuffer = null;
     let ext = '.jpg';
 
     // 1. Multipart form upload via Multer
     if (req.file) {
-      fileSource = req.file.buffer;
+      fileBuffer = req.file.buffer;
       const rawExt = (path.extname(req.file.originalname) || '').toLowerCase();
       ext = ALLOWED_EXTENSIONS.has(rawExt) ? rawExt : '.jpg';
-    } 
-    // 2. Base64 payload in JSON body
+    }
+    // 2. Base64 data-URI payload in JSON body (strictly decoded & size-checked before passing to service)
     else if (req.body.data && typeof req.body.data === 'string') {
-      fileSource = req.body.data;
-      if (req.body.data.startsWith('data:image/png')) ext = '.png';
-      else if (req.body.data.startsWith('data:image/webp')) ext = '.webp';
-      else ext = '.jpg';
+      const matches = req.body.data.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/i);
+      if (!matches || !matches[2]) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid image data format. Send a valid base64 JPEG, PNG, or WEBP data URI.'
+        });
+      }
+      fileBuffer = Buffer.from(matches[2], 'base64');
+      if (fileBuffer.length > 15 * 1024 * 1024) {
+        return res.status(413).json({
+          success: false,
+          message: 'Uploaded image exceeds 15MB maximum limit.'
+        });
+      }
+      const fmt = matches[1].toLowerCase();
+      ext = fmt === 'png' ? '.png' : (fmt === 'webp' ? '.webp' : '.jpg');
     } else {
       return res.status(400).json({
         success: false,
@@ -84,7 +114,15 @@ router.post('/photo', authMiddleware, upload.single('photo'), async (req, res) =
       });
     }
 
-    const url = await uploadService.uploadImage(fileSource, folder, ext);
+    const verifiedExt = uploadService.detectVerifiedImageExt(fileBuffer);
+    if (!verifiedExt) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid image file signature. Only genuine JPEG, PNG, and WEBP images are allowed.'
+      });
+    }
+
+    const url = await uploadService.uploadImage(fileBuffer, folder, verifiedExt || ext);
     const isCloud = uploadService.isCloudinaryConfigured();
 
     res.json({
@@ -95,7 +133,7 @@ router.post('/photo', authMiddleware, upload.single('photo'), async (req, res) =
     });
   } catch (error) {
     console.error('[Upload Route Error]', error);
-    res.status(500).json({
+    res.status(400).json({
       success: false,
       message: error.message || 'Failed to upload photo'
     });
@@ -147,14 +185,18 @@ router.get('/download-proxy', authMiddleware, async (req, res) => {
       }
 
       const host = parsedUrl.hostname.toLowerCase();
-      const isAllowedHost = ALLOWED_REMOTE_IMAGE_HOSTS.has(host) || host.endsWith('.cloudinary.com');
+      const configuredCloud = (process.env.CLOUDINARY_CLOUD_NAME || '').trim().toLowerCase();
+      const isAllowedCloudinary = host === 'res.cloudinary.com' && (
+        !configuredCloud || parsedUrl.pathname.toLowerCase().startsWith(`/${configuredCloud}/`)
+      );
+      const isAllowedHost = isAllowedCloudinary || host === 'images.unsplash.com' || host === 'lh3.googleusercontent.com';
       if (!isAllowedHost || parsedUrl.protocol !== 'https:') {
         return res.status(403).send('Remote image host is not permitted');
       }
 
       let fetchUrl = parsedUrl.toString();
       // Strip Cloudinary transformations to get original camera-quality master image
-      if (host.endsWith('cloudinary.com') && fetchUrl.includes('/image/upload/')) {
+      if (host === 'res.cloudinary.com' && fetchUrl.includes('/image/upload/')) {
         fetchUrl = fetchUrl.replace(/\/image\/upload\/(?:c_[^/]+,)*w_\d+[^/]*\//i, '/image/upload/');
       } else if (host === 'images.unsplash.com') {
         parsedUrl.searchParams.set('w', '1600');
@@ -162,20 +204,51 @@ router.get('/download-proxy', authMiddleware, async (req, res) => {
         fetchUrl = parsedUrl.toString();
       }
 
-      const remoteRes = await fetch(fetchUrl);
+      const remoteRes = await fetch(fetchUrl, { signal: AbortSignal.timeout(10000) });
       if (!remoteRes.ok) {
         return res.status(remoteRes.status).send('Failed to fetch remote image');
       }
 
-      const contentType = (remoteRes.headers.get('content-type') || '').toLowerCase();
-      if (!contentType.startsWith('image/')) {
-        return res.status(400).send('Remote resource is not a valid image');
+      const contentType = (remoteRes.headers.get('content-type') || '').toLowerCase().split(';')[0].trim();
+      const allowedProxyMimes = new Set(['image/jpeg', 'image/png', 'image/webp']);
+      if (!allowedProxyMimes.has(contentType)) {
+        return res.status(400).send('Remote resource is not a permitted raster image');
       }
+
+      const declaredLen = Number(remoteRes.headers.get('content-length') || 0);
+      if (declaredLen > MAX_PROXY_BYTES) {
+        return res.status(413).send('Remote image exceeds maximum allowed size');
+      }
+
+      const reader = remoteRes.body && typeof remoteRes.body.getReader === 'function'
+        ? remoteRes.body.getReader()
+        : null;
+      let buffer;
+      if (reader) {
+        const chunks = [];
+        let totalBytes = 0;
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          totalBytes += value.byteLength;
+          if (totalBytes > MAX_PROXY_BYTES) {
+            await reader.cancel().catch(() => {});
+            return res.status(413).send('Remote image exceeds maximum allowed size');
+          }
+          chunks.push(Buffer.from(value));
+        }
+        buffer = Buffer.concat(chunks);
+      } else {
+        const arrayBuffer = await remoteRes.arrayBuffer();
+        if (arrayBuffer.byteLength > MAX_PROXY_BYTES) {
+          return res.status(413).send('Remote image exceeds maximum allowed size');
+        }
+        buffer = Buffer.from(arrayBuffer);
+      }
+
+      res.setHeader('X-Content-Type-Options', 'nosniff');
       res.setHeader('Content-Type', contentType);
       res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
-
-      const arrayBuffer = await remoteRes.arrayBuffer();
-      const buffer = Buffer.from(arrayBuffer);
       return res.send(buffer);
     }
 
@@ -205,9 +278,11 @@ router.post('/public-student-photo', publicPhotoRateLimit, publicPhotoUpload.sin
     if (!req.file) {
       return res.status(400).json({ success: false, message: 'No photo file provided.' });
     }
-    const rawExt = (path.extname(req.file.originalname) || '').toLowerCase();
-    const ext = ALLOWED_EXTENSIONS.has(rawExt) ? rawExt : '.jpg';
-    const url = await uploadService.uploadImage(req.file.buffer, 'students', ext);
+    const verifiedExt = uploadService.detectVerifiedImageExt(req.file.buffer);
+    if (!verifiedExt) {
+      return res.status(400).json({ success: false, message: 'Invalid image file signature. Only JPEG, PNG, and WEBP images are allowed.' });
+    }
+    const url = await uploadService.uploadImage(req.file.buffer, 'students', verifiedExt);
     const provider = uploadService.isCloudinaryConfigured() ? 'cloudinary' : 'local';
     res.json({
       success: true,
@@ -216,7 +291,7 @@ router.post('/public-student-photo', publicPhotoRateLimit, publicPhotoUpload.sin
     });
   } catch (error) {
     console.error('[Public Photo Upload Error]', error);
-    res.status(500).json({ success: false, message: error.message || 'Photo upload failed' });
+    res.status(400).json({ success: false, message: error.message || 'Photo upload failed' });
   }
 });
 
