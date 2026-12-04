@@ -622,8 +622,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     hideSplashLoader();
   } finally {
     applyHeaderButtonPreference();
-    // Poll for new messages every 60 seconds
-    setInterval(checkUnreadMessages, 60000);
+    // Poll for new messages & announcements every 30 seconds
+    setInterval(checkUnreadMessages, 30000);
   }
 });
 
@@ -1258,7 +1258,16 @@ function updateUserUI() {
   }
 }
 
-// Dark Mode Toggle with Sun SVG & persistent storage
+// Dark Mode Toggle with Sun/Moon SVG & persistent storage
+function syncThemeToggleIcon() {
+  const sunIcon = document.getElementById('sun-icon');
+  const moonIcon = document.getElementById('moon-icon');
+  if (sunIcon && moonIcon) {
+    sunIcon.classList.toggle('hidden', !isDarkMode);
+    moonIcon.classList.toggle('hidden', Boolean(isDarkMode));
+  }
+}
+
 function initTheme() {
   try {
     const savedTheme = localStorage.getItem('app_theme');
@@ -1272,6 +1281,7 @@ function initTheme() {
       body?.classList.remove('dark-mode');
       document.documentElement.classList.remove('dark');
     }
+    syncThemeToggleIcon();
   } catch (_) {}
 }
 
@@ -1289,6 +1299,7 @@ function toggleDarkMode() {
     try { localStorage.setItem('app_theme', 'light'); } catch(_) {}
     showToast('Light Mode Activated');
   }
+  syncThemeToggleIcon();
   renderGoogleButton();
 }
 
@@ -1567,52 +1578,21 @@ async function loadAppSettings() {
 
 function applyHeaderButtonPreference() {
   const isStudent = (typeof isStudentPortalActive === 'function' && isStudentPortalActive()) || (currentUser && currentUser.role === 'student') || currentActiveTab === 'student-portal';
-  const btnGuide = document.getElementById('header-guide-btn');
   const btnTheme = document.getElementById('dark-mode-btn');
-  const btnLang = document.getElementById('header-language-btn');
   const btnNotif = document.getElementById('header-notif-btn');
 
-  if (isStudent) {
-    if (btnGuide) btnGuide.classList.add('hidden');
-    if (btnNotif) btnNotif.classList.add('hidden');
-    if (btnLang) btnLang.classList.add('hidden');
-    return;
+  if (btnTheme) {
+    btnTheme.classList.remove('hidden');
   }
-  const pref = (appSettings && appSettings.headerActionButton) ? appSettings.headerActionButton : 'guide';
+  syncThemeToggleIcon();
 
-  if (btnGuide) btnGuide.classList.add('hidden');
-  if (btnTheme) btnTheme.classList.add('hidden');
-  if (btnLang) btnLang.classList.add('hidden');
-
-  if (pref === 'theme') {
-    if (btnTheme) btnTheme.classList.remove('hidden');
-  } else if (pref === 'language') {
-    if (btnLang) {
-      btnLang.classList.remove('hidden');
-      const headerLangText = document.getElementById('header-language-text');
-      if (headerLangText) {
-        const curLang = localStorage.getItem('app_language') || 'en';
-        headerLangText.textContent = curLang === 'ml' ? 'മല' : 'EN';
-      }
-    }
-  } else {
-    if (btnGuide) btnGuide.classList.remove('hidden');
+  if (btnNotif) {
+    btnNotif.classList.toggle('hidden', Boolean(isStudent));
   }
-
-  const selectEl = document.getElementById('admin-select-header-button');
-  if (selectEl) selectEl.value = pref;
 }
 
-async function handleAdminHeaderButtonChange(val) {
-  if (!appSettings) appSettings = {};
-  appSettings.headerActionButton = val;
+async function handleAdminHeaderButtonChange() {
   applyHeaderButtonPreference();
-  try {
-    await API.updateAdminSettings({ headerActionButton: val });
-    showToast('Header button preference updated!');
-  } catch (e) {
-    showToast(e.message || 'Error updating setting', true);
-  }
 }
 
 function _applyTeachersTabVisibility() {
@@ -8083,6 +8063,7 @@ async function handleGoogleTokenResponse(tokenResponse) {
         await loadAttendanceRoster();
         await loadReport();
         await loadActivityLogs();
+        await checkUnreadMessages();
         _applyTeachersTabVisibility();
         await loadHomeDashboard();
         proceedAppWorkflowSequence();
@@ -8138,6 +8119,7 @@ async function handleGoogleCredentialResponse(response) {
         await loadAttendanceRoster();
         await loadReport();
         await loadActivityLogs();
+        await checkUnreadMessages();
         _applyTeachersTabVisibility();
         await loadHomeDashboard();
         proceedAppWorkflowSequence();
@@ -8205,6 +8187,7 @@ async function handleEmailLogin(e) {
         await loadAttendanceRoster();
         await loadReport();
         await loadActivityLogs();
+        await checkUnreadMessages();
         _applyTeachersTabVisibility();
         await loadHomeDashboard();
         proceedAppWorkflowSequence();
@@ -8294,6 +8277,7 @@ async function handleEmailRegister(e) {
         await loadAttendanceRoster();
         await loadReport();
         await loadActivityLogs();
+        await checkUnreadMessages();
         _applyTeachersTabVisibility();
         await loadHomeDashboard();
         proceedAppWorkflowSequence();
@@ -8317,6 +8301,11 @@ function handleSignout() {
   API.setToken(null);
   currentUser = null;
   currentRole = null;
+  unreadMessagesCount = 0;
+  unreadAnnouncementsCount = 0;
+  latestUnreadMsgAt = 0;
+  latestUnreadAnnAt = 0;
+  refreshHubBadges();
   updateUserUI();
   selectTab('home');
   loadHomeDashboard();
@@ -9217,30 +9206,156 @@ function _timeAgo(dateStr) {
   return new Date(dateStr).toLocaleDateString();
 }
 
-async function checkUnreadMessages() {
+let unreadMessagesCount = 0;
+let unreadAnnouncementsCount = 0;
+let latestUnreadMsgAt = 0;
+let latestUnreadAnnAt = 0;
+let hubReturnTab = 'home';
+let lastActiveHubSection = 'announcements';
+
+function _getSeenBoardStorageKey() {
+  const uid = (currentUser && (currentUser._id || currentUser.id || currentUser.email))
+    ? String(currentUser._id || currentUser.id || currentUser.email).toLowerCase()
+    : 'staff';
+  return `registerly_seen_board_v1_${uid}`;
+}
+
+function _buildBoardItemEntries(anns, evts) {
+  const entries = [];
+  (Array.isArray(anns) ? anns : []).forEach(a => {
+    if (!a || a.isPublished === false) return;
+    const stamp = a.publishedAt || a.createdAt || '';
+    const ts = stamp ? new Date(stamp).getTime() : 0;
+    entries.push({ key: `ann:${a._id}:${stamp}`, ts: isNaN(ts) ? 0 : ts });
+  });
+  (Array.isArray(evts) ? evts : []).forEach(ev => {
+    if (!ev || ev.status === 'cancelled') return;
+    const stamp = ev.createdAt || ev.date || '';
+    const ts = stamp ? new Date(stamp).getTime() : 0;
+    entries.push({ key: `evt:${ev._id}:${stamp}`, ts: isNaN(ts) ? 0 : ts });
+  });
+  return entries;
+}
+
+function _getSeenBoardSet() {
   try {
-    const res = await API.getMessages();
-    // Backend returns { success, data: [...], unreadCount }
-    const messages = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
-    cachedMessages = messages;
-    const myId = currentUser && (currentUser._id || currentUser.id);
-    // Use backend's unreadCount if available, else compute locally
-    const unreadCount = (res && res.unreadCount !== undefined) ? res.unreadCount :
-      messages.filter(m => {
-        const readBy = (m.readBy || []).map(id => String(id));
-        return !readBy.includes(String(myId));
-      }).length;
-    // Update header notification bell badge (badge moved from messages card to header bell)
-    if (typeof updateNotifBadge === 'function') {
-      updateNotifBadge(unreadCount);
-    } else {
-      const badge = document.getElementById('header-unread-msg-badge');
-      if (badge) {
-        badge.textContent = unreadCount > 9 ? '9+' : String(unreadCount);
-        if (unreadCount > 0) { badge.classList.remove('hidden'); badge.style.display = 'flex'; }
-        else { badge.classList.add('hidden'); badge.style.display = ''; }
+    const raw = localStorage.getItem(_getSeenBoardStorageKey());
+    if (!raw) return new Set();
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? new Set(parsed) : new Set();
+  } catch (_) {
+    return new Set();
+  }
+}
+
+function _markBoardItemsSeen(anns, evts) {
+  try {
+    const seen = _getSeenBoardSet();
+    const entries = _buildBoardItemEntries(anns, evts);
+    entries.forEach(e => seen.add(e.key));
+    const arr = Array.from(seen).slice(-500);
+    localStorage.setItem(_getSeenBoardStorageKey(), JSON.stringify(arr));
+  } catch (_) {}
+  unreadAnnouncementsCount = 0;
+  latestUnreadAnnAt = 0;
+  refreshHubBadges();
+}
+
+function refreshHubBadges() {
+  const totalUnread = (unreadMessagesCount || 0) + (unreadAnnouncementsCount || 0);
+  if (typeof updateNotifBadge === 'function') {
+    updateNotifBadge(totalUnread);
+  } else {
+    const badge = document.getElementById('header-unread-msg-badge');
+    if (badge) {
+      if (totalUnread > 0) {
+        badge.textContent = totalUnread > 99 ? '99+' : String(totalUnread);
+        badge.classList.remove('hidden');
+        badge.classList.add('badge-glow-jump');
+        badge.style.display = 'flex';
+      } else {
+        badge.classList.add('hidden');
+        badge.style.display = '';
       }
     }
+  }
+
+  document.querySelectorAll('.hub-unread-ann-pill').forEach(el => {
+    if (unreadAnnouncementsCount > 0) {
+      el.textContent = unreadAnnouncementsCount > 99 ? '99+' : String(unreadAnnouncementsCount);
+      el.classList.remove('hidden');
+      el.style.display = 'inline-flex';
+    } else {
+      el.classList.add('hidden');
+      el.style.display = '';
+    }
+  });
+
+  document.querySelectorAll('.hub-unread-msg-pill').forEach(el => {
+    if (unreadMessagesCount > 0) {
+      el.textContent = unreadMessagesCount > 99 ? '99+' : String(unreadMessagesCount);
+      el.classList.remove('hidden');
+      el.style.display = 'inline-flex';
+    } else {
+      el.classList.add('hidden');
+      el.style.display = '';
+    }
+  });
+}
+
+async function checkUnreadMessages() {
+  if (!currentUser || currentUser.role === 'student') return;
+  try {
+    const [msgSettled, annSettled, evtSettled] = await Promise.allSettled([
+      API.getMessages(),
+      API.getAnnouncements(),
+      API.getEvents(false)
+    ]);
+
+    if (msgSettled.status === 'fulfilled' && msgSettled.value) {
+      const res = msgSettled.value;
+      const messages = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
+      cachedMessages = messages;
+      const myId = currentUser && (currentUser._id || currentUser.id);
+      const unreadList = messages.filter(m => {
+        const readBy = (m.readBy || []).map(id => String(id));
+        return !readBy.includes(String(myId));
+      });
+
+      if (currentActiveTab === 'messages') {
+        if (unreadList.length > 0) {
+          try { await API.markMessagesRead(); } catch (_) {}
+        }
+        unreadMessagesCount = 0;
+        latestUnreadMsgAt = 0;
+      } else {
+        unreadMessagesCount = (res && res.unreadCount !== undefined) ? res.unreadCount : unreadList.length;
+        latestUnreadMsgAt = unreadList.reduce((maxTs, m) => {
+          const ts = m && m.createdAt ? new Date(m.createdAt).getTime() : 0;
+          return (!isNaN(ts) && ts > maxTs) ? ts : maxTs;
+        }, 0);
+      }
+    }
+
+    if (annSettled.status === 'fulfilled' || evtSettled.status === 'fulfilled') {
+      const anns = (annSettled.status === 'fulfilled' && annSettled.value && Array.isArray(annSettled.value.data))
+        ? annSettled.value.data.filter(a => a.isPublished !== false)
+        : teacherBoardAnnouncements;
+      const evts = (evtSettled.status === 'fulfilled' && evtSettled.value && Array.isArray(evtSettled.value.data))
+        ? evtSettled.value.data
+        : teacherBoardEvents;
+
+      if (currentActiveTab === 'announcements-board') {
+        _markBoardItemsSeen(anns, evts);
+      } else {
+        const seen = _getSeenBoardSet();
+        const unseen = _buildBoardItemEntries(anns, evts).filter(e => !seen.has(e.key));
+        unreadAnnouncementsCount = unseen.length;
+        latestUnreadAnnAt = unseen.reduce((maxTs, e) => (e.ts > maxTs ? e.ts : maxTs), 0);
+      }
+    }
+
+    refreshHubBadges();
   } catch (err) {
     // silently fail - not critical
   }
@@ -9277,22 +9392,54 @@ function getMessageFontSizeClass(text) {
   }
 }
 
-async function openMessagesModal() {
-  selectTab('messages');
-  const mainViewport = document.querySelector('main');
-  if (mainViewport) mainViewport.scrollTop = 0;
-  await loadMessages();
-  try { await API.markMessagesRead(); } catch(_) {}
-  // Clear header notification bell badge on opening messages
-  if (typeof updateNotifBadge === 'function') { updateNotifBadge(0); }
-  else {
-    const badge = document.getElementById('header-unread-msg-badge');
-    if (badge) { badge.classList.add('hidden'); badge.style.display = ''; }
+async function switchHubSection(section) {
+  if (currentActiveTab && currentActiveTab !== 'announcements-board' && currentActiveTab !== 'messages') {
+    hubReturnTab = currentActiveTab;
+  }
+
+  if (section === 'messages') {
+    lastActiveHubSection = 'messages';
+    selectTab('messages');
+    const mainViewport = document.querySelector('main');
+    if (mainViewport) mainViewport.scrollTop = 0;
+    try { await API.markMessagesRead(); } catch (_) {}
+    unreadMessagesCount = 0;
+    latestUnreadMsgAt = 0;
+    refreshHubBadges();
+  } else {
+    lastActiveHubSection = 'announcements';
+    selectTab('announcements-board');
+    const mainViewport = document.querySelector('main');
+    if (mainViewport) mainViewport.scrollTop = 0;
   }
 }
 
+async function openHeaderNotificationsHub() {
+  // Refresh unread state quickly if neither has been checked yet
+  let targetSection = lastActiveHubSection || 'announcements';
+  if (unreadMessagesCount > 0 && unreadAnnouncementsCount === 0) {
+    targetSection = 'messages';
+  } else if (unreadAnnouncementsCount > 0 && unreadMessagesCount === 0) {
+    targetSection = 'announcements';
+  } else if (unreadMessagesCount > 0 && unreadAnnouncementsCount > 0) {
+    targetSection = (latestUnreadMsgAt >= latestUnreadAnnAt) ? 'messages' : 'announcements';
+  }
+  await switchHubSection(targetSection);
+}
+
+function closeCommunicationsHub() {
+  const target = (hubReturnTab && hubReturnTab !== 'announcements-board' && hubReturnTab !== 'messages')
+    ? hubReturnTab
+    : 'home';
+  selectTab(target);
+}
+
+async function openMessagesModal() {
+  await switchHubSection('messages');
+}
+
 function closeMessagesModal() {
-  goBackFromSubPage('home');
+  closeCommunicationsHub();
 }
 
 function insertMsgInputTag(tag) {
@@ -15769,6 +15916,7 @@ async function handleSaveAdminAnnouncement(e) {
       showToast(id ? 'Announcement updated!' : 'Announcement published!');
       resetAdminAnnouncementForm();
       await loadAdminAnnouncementsAndEvents();
+      await checkUnreadMessages();
     } else {
       showToast(res?.message || 'Failed to save announcement', true);
     }
@@ -15787,6 +15935,7 @@ async function deleteAdminAnnouncement(id) {
         resetAdminAnnouncementForm();
       }
       await loadAdminAnnouncementsAndEvents();
+      await checkUnreadMessages();
     } else {
       showToast(res?.message || 'Failed to delete announcement', true);
     }
@@ -15895,6 +16044,7 @@ async function handleSaveAdminEvent(e) {
       showToast(id ? 'Event updated!' : 'Event created!');
       resetAdminEventForm();
       await loadAdminAnnouncementsAndEvents();
+      await checkUnreadMessages();
     } else {
       showToast(res?.message || 'Failed to save event', true);
     }
@@ -15913,6 +16063,7 @@ async function deleteAdminEvent(id) {
         resetAdminEventForm();
       }
       await loadAdminAnnouncementsAndEvents();
+      await checkUnreadMessages();
     } else {
       showToast(res?.message || 'Failed to delete event', true);
     }
@@ -15925,15 +16076,11 @@ async function deleteAdminEvent(id) {
 // ========== TEACHER DECORATIVE ANNOUNCEMENTS & EVENTS BOARD ==============
 // =========================================================================
 function openAnnouncementsBoardModal() {
-  selectTab('announcements-board');
+  switchHubSection('announcements');
 }
 
 function closeAnnouncementsBoard() {
-  if (previousAppTab && previousAppTab !== 'announcements-board') {
-    selectTab(previousAppTab);
-  } else {
-    selectTab('home');
-  }
+  closeCommunicationsHub();
 }
 
 async function loadTeacherAnnouncementsBoard() {
@@ -15959,6 +16106,9 @@ async function loadTeacherAnnouncementsBoard() {
     if (pill) pill.textContent = `${total} Update${total === 1 ? '' : 's'}`;
 
     renderTeacherAnnouncementsBoard();
+    if (currentActiveTab === 'announcements-board') {
+      _markBoardItemsSeen(teacherBoardAnnouncements, teacherBoardEvents);
+    }
   } catch (err) {
     console.error('[Teacher Announcements Board Error]', err);
     if (container) {

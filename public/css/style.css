@@ -955,6 +955,19 @@ input:checked + .switch-slider:before {
 .badge-jump {
   animation: badgeJump 1.2s infinite ease-in-out;
 }
+@keyframes badgeGlowPulse {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 rgba(244, 63, 94, 0.8), 0 0 10px rgba(244, 63, 94, 0.85);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.12);
+    box-shadow: 0 0 0 5px rgba(244, 63, 94, 0), 0 0 16px rgba(251, 113, 133, 1);
+  }
+}
+.badge-glow-jump {
+  animation: badgeGlowPulse 1.35s infinite ease-in-out;
+}
 
 /* ==========================================================================
    MESSAGES & ANNOUNCEMENT NOTICE BOARD STYLES

@@ -402,7 +402,7 @@
               <div class="gpdf-subhead">Top Header & Greetings Bar</div>
               ${bulletList([
                 '<b>Academic Year Pill:</b> Tap the top pill (e.g. <i>Academic Year 2026-27</i>) to switch academic years or browse archived past years in read-only mode.',
-                '<b>Header Quick Icons:</b> Notice Board bell (with live red unread badge), Info <b>(i)</b> App Guide button, optional Language/Theme toggles, and Profile avatar.',
+                '<b>Header Quick Icons:</b> Messages & Announcements hub button (with live glowing unread count badge), Light/Dark Theme toggle button, and Profile avatar.',
                 '<b>Live Day Badge:</b> Shows today\'s weekday with an active pulse indicator.'
               ], '#2563eb')}
             </div>
@@ -960,19 +960,19 @@
           <div class="gpdf-grid-2">
             ${bulletList([
               '<b>School Branding:</b> Customize App Name, School Name, and upload your official School Logo (automatically updates header, manifest, and device icon).',
-              '<b>Permissions & Accounts:</b> Manage teacher accounts, Class Teacher roles, Edit/Delete permissions, and header button preferences.'
+              '<b>Permissions & Accounts:</b> Manage teacher accounts, Class Teacher roles, and Edit/Delete permissions.'
             ], '#245b70')}
             ${bulletList([
               '<b>Full Backup & Restore:</b> Download complete JSON database backups and restore safely whenever needed.',
-              '<b>Bilingual & Theme Controls:</b> Instant <b>English / മലയാളം</b> language toggle, <b>Light / Dark Mode</b>, Password Change, and full <b>Activity Audit Logs</b>.'
+              '<b>Bilingual & Theme Controls:</b> Instant <b>English / മലയാളം</b> language toggle, header <b>Light / Dark Mode</b> button, Password Change, and full <b>Activity Audit Logs</b>.'
             ], '#245b70')}
           </div>
           `
         )}
 
         ${tipBox(
-          'NEED THIS GUIDE AGAIN ANYTIME?',
-          'Tap the <b>Info (i)</b> icon in the top header of the Teacher Portal to reopen the Quick Guide, switch between <b>English</b> and <b>മലയാളം</b>, or download this complete A–Z PDF again in either language!',
+          'ALWAYS AVAILABLE IN PROFILE (SETTINGS)',
+          'This guide is permanently accessible inside your <b>Profile (Settings)</b> tab — tap <b>"App Guide & Instructions"</b> anytime to read it again, switch between <b>English</b> and <b>മലയാളം</b>, or download this complete A–Z PDF!',
           'emerald'
         )}
         `,
@@ -1204,7 +1204,7 @@
               <div class="gpdf-subhead">മുകളിലെ ഹെഡറും ഗ്രീറ്റിംഗ് കാർഡും</div>
               ${bulletList([
                 '<b>അക്കാദമിക് വർഷം സ്വിച്ചർ:</b> <i>Academic Year 2026-27</i> ബട്ടണിൽ ക്ലിക്ക് ചെയ്ത് മുൻ വർഷങ്ങളിലെ ആർക്കൈവ് (Archive) വിവരങ്ങൾ കാണാം.',
-                '<b>ഹെഡർ ഐക്കണുകൾ:</b> നോട്ടീസ് ബോർഡ് ബെൽ (വായിക്കാത്ത സന്ദേശങ്ങളുടെ ചുവന്ന ബാഡ്ജ്), <b>Info (i)</b> ഗൈഡ് ബട്ടൺ, ഭാഷ/തീം ബട്ടണുകൾ, പ്രൊഫൈൽ ഫോട്ടോ.'
+                '<b>ഹെഡർ ഐക്കണുകൾ:</b> മെസ്സേജസ് & അനൗൺസ്മെന്റ്സ് ബട്ടൺ (വായിക്കാത്തവയുടെ നമ്പർ ബാഡ്ജ് സഹിതം), ലൈറ്റ്/ഡാർക്ക് മോഡ് ബട്ടൺ, പ്രൊഫൈൽ ഫോട്ടോ.'
               ], '#2563eb')}
             </div>
             <div>
@@ -1760,19 +1760,19 @@
           <div class="gpdf-grid-2">
             ${bulletList([
               '<b>സ്കൂൾ ബ്രാൻഡിംഗ്:</b> ആപ്പിന്റെ പേര്, സ്കൂളിന്റെ പേര്, ഔദ്യോഗിക ലോഗോ എന്നിവ ഇഷ്ടാനുസരണം മാറ്റാം.',
-              '<b>അക്കൗണ്ട് & പെർമിഷൻ നിയന്ത്രണം:</b> അധ്യാപക അക്കൗണ്ടുകൾ, ക്ലാസ് ടീച്ചർ റോൾ, എഡിറ്റ്/ഡിലീറ്റ് അധികാരങ്ങൾ, ഹെഡർ ബട്ടണുകൾ എന്നിവ നിയന്ത്രിക്കാം.'
+              '<b>അക്കൗണ്ട് & പെർമിഷൻ നിയന്ത്രണം:</b> അധ്യാപക അക്കൗണ്ടുകൾ, ക്ലാസ് ടീച്ചർ റോൾ, എഡിറ്റ്/ഡിലീറ്റ് അധികാരങ്ങൾ എന്നിവ നിയന്ത്രിക്കാം.'
             ], '#245b70')}
             ${bulletList([
               '<b>സമ്പൂർണ്ണ ബാക്കപ്പ് & റീസ്റ്റോർ:</b> ഡാറ്റാബേസ് മുഴുവനായി സുരക്ഷിതമായി ബാക്കപ്പ് എടുക്കാനും ആവശ്യമുള്ളപ്പോൾ തിരികെ ലോഡ് ചെയ്യാനും സാധിക്കും.',
-              '<b>ഭാഷ, തീം & സുരക്ഷ:</b> മലയാളം/ഇംഗ്ലീഷ് മാറ്റം, ലൈറ്റ്/ഡാർക്ക് മോഡ്, പാസ്‌വേഡ് മാറ്റൽ, സമ്പൂർണ്ണ <b>Activity Audit Logs</b>.'
+              '<b>ഭാഷ, തീം & സുരക്ഷ:</b> മലയാളം/ഇംഗ്ലീഷ് മാറ്റം, ഹെഡറിലെ ലൈറ്റ്/ഡാർക്ക് മോഡ് ബട്ടൺ, പാസ്‌വേഡ് മാറ്റൽ, സമ്പൂർണ്ണ <b>Activity Audit Logs</b>.'
             ], '#245b70')}
           </div>
           `
         )}
 
         ${tipBox(
-          'ഈ ഗൈഡ് എപ്പോൾ വേണമെങ്കിലും വീണ്ടും എടുക്കാം!',
-          'ടീച്ചർ പോർട്ടലിലെ മുകളിലെ ഹെഡറിലുള്ള <b>Info (i)</b> ബട്ടൺ അമർത്തിയാൽ ഗൈഡ് തുറക്കാനും, <b>English / മലയാളം</b> ഭാഷ മാറ്റി ഈ സമ്പൂർണ്ണ A–Z PDF വീണ്ടും ഡൗൺലോഡ് ചെയ്യാനും സാധിക്കും.',
+          'ഈ ഗൈഡ് എപ്പോഴും പ്രൊഫൈലിൽ (Settings) ലഭ്യമാണ്!',
+          'താഴെയുള്ള <b>പ്രൊഫൈൽ (Profile / Settings)</b> പേജിലെ <b>"App Guide & Instructions"</b> എന്നതിൽ ക്ലിക്ക് ചെയ്താൽ എപ്പോൾ നോക്കിയാലും ഈ ഗൈഡ് കാണാനും, <b>English / മലയാളം</b> ഭാഷ മാറ്റി സമ്പൂർണ്ണ A–Z PDF ഡൗൺലോഡ് ചെയ്യാനും സാധിക്കും.',
           'emerald'
         )}
         `,

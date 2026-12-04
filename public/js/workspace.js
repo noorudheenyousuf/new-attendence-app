@@ -1015,13 +1015,13 @@ function injectPrivateLockBadges() {
 // Notifications badge: update BOTH header and messages card badge
 // ================================================================
 function updateNotifBadge(count) {
-  // Header badge (always visible)
+  // Header badge (glowing unread count for both messages and announcements)
   const headerBadge = document.getElementById('header-unread-msg-badge');
   if (headerBadge) {
     if (count > 0) {
-      headerBadge.textContent = count > 9 ? '9+' : String(count);
+      headerBadge.textContent = count > 99 ? '99+' : String(count);
       headerBadge.classList.remove('hidden');
-      headerBadge.classList.add('badge-jump');
+      headerBadge.classList.add('badge-glow-jump');
       headerBadge.style.display = 'flex';
     } else {
       headerBadge.classList.add('hidden');
