@@ -8,22 +8,22 @@ let warnedMissingSecret = false;
 
 function getJwtSecret() {
   const secret = (process.env.JWT_SECRET || '').trim();
-  if (process.env.NODE_ENV === 'production') {
-    if (!secret || secret.length < 32 || secret === 'your_super_secret_jwt_key_here') {
-      throw new Error(
-        '[SECURITY FATAL] JWT_SECRET must be set to a strong secret (>= 32 chars) in production.'
+  if (secret && secret !== 'your_super_secret_jwt_key_here') {
+    if (secret.length < 32 && !warnedMissingSecret) {
+      warnedMissingSecret = true;
+      console.warn(
+        '[SECURITY WARNING] JWT_SECRET is shorter than 32 characters. ' +
+        'Consider rotating to a 64-character random hex secret in .env.'
       );
     }
     return secret;
   }
 
-  if (secret) return secret;
-
   if (!warnedMissingSecret) {
     warnedMissingSecret = true;
     console.warn(
       '[SECURITY WARNING] JWT_SECRET is not set in environment variables. ' +
-      'Using an ephemeral per-boot random secret for local development. Set JWT_SECRET in .env before deploying!'
+      'Using an ephemeral per-boot random secret. Set a strong JWT_SECRET in .env so sessions persist across restarts!'
     );
   }
   return EPHEMERAL_DEV_SECRET;

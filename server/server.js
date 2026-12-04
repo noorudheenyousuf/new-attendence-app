@@ -42,11 +42,12 @@ app.use((req, res, next) => {
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; " +
     "font-src 'self' data: https://fonts.gstatic.com; " +
     "img-src 'self' data: blob: https:; " +
-    "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com; " +
+    "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://www.gstatic.com https://cdn.tailwindcss.com https://fonts.googleapis.com https://fonts.gstatic.com https://res.cloudinary.com https://images.unsplash.com https://lh3.googleusercontent.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
+    "worker-src 'self' blob:; " +
     "frame-src 'self' https://accounts.google.com; " +
     "object-src 'none'; " +
     "base-uri 'self'; " +
@@ -75,7 +76,9 @@ app.use(cors((req, callback) => {
     try {
       const originHost = new URL(origin).host.toLowerCase();
       const reqHost = String(req.headers.host || '').toLowerCase();
-      if (originHost && originHost === reqHost) {
+      const rawFwdHost = String(req.headers['x-forwarded-host'] || '');
+      const fwdHost = rawFwdHost.split(',')[0].trim().toLowerCase();
+      if (originHost && (originHost === reqHost || (fwdHost && originHost === fwdHost))) {
         return callback(null, { origin: true, credentials: true });
       }
     } catch (_) {}
@@ -177,6 +180,14 @@ app.get('/manifest.json', async (req, res) => {
   } catch (err) {
     res.sendFile(path.join(__dirname, '../public/manifest.json'));
   }
+});
+
+// Ensure browsers never serve a stale cached Service Worker script
+app.get('/sw.js', (req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+  res.setHeader('Pragma', 'no-cache');
+  res.setHeader('Expires', '0');
+  res.sendFile(path.join(__dirname, '../public/sw.js'));
 });
 
 app.use(express.static(path.join(__dirname, '../public')));

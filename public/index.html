@@ -12,6 +12,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Malayalam:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/style.css">
+  <style>.hidden { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script>
@@ -28,6 +29,29 @@
       tailwind.config = {
         darkMode: 'class'
       };
+    } else {
+      // Self-heal if an older cached Service Worker blocked Tailwind CDN on first reload
+      (function() {
+        try {
+          if ('serviceWorker' in navigator && !sessionStorage.getItem('registerly_sw_healed_v12')) {
+            sessionStorage.setItem('registerly_sw_healed_v12', '1');
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              if (regs && regs.length > 0) {
+                Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+                  window.location.reload();
+                });
+                return;
+              }
+            }).catch(function() {});
+          }
+          var fb = document.createElement('script');
+          fb.src = 'https://cdn.tailwindcss.com';
+          fb.onload = function() {
+            if (window.tailwind) tailwind.config = { darkMode: 'class' };
+          };
+          document.head.appendChild(fb);
+        } catch (_) {}
+      })();
     }
   </script>
 </head>

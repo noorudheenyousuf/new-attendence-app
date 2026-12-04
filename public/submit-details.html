@@ -7,11 +7,30 @@
   <link rel="icon" type="image/png" href="/icons/mamba-logo.png">
   <meta name="theme-color" content="#245b70">
   <link rel="stylesheet" href="/css/style.css">
+  <style>.hidden { display: none !important; }</style>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
   <script>
     (function () {
       const savedTheme = localStorage.getItem('registerly_theme');
       if (savedTheme === 'dark') document.documentElement.classList.add('dark');
+      if (!window.tailwind) {
+        try {
+          if ('serviceWorker' in navigator && !sessionStorage.getItem('registerly_sw_healed_v12')) {
+            sessionStorage.setItem('registerly_sw_healed_v12', '1');
+            navigator.serviceWorker.getRegistrations().then(function(regs) {
+              if (regs && regs.length > 0) {
+                Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
+                  window.location.reload();
+                });
+                return;
+              }
+            }).catch(function() {});
+          }
+          var fb = document.createElement('script');
+          fb.src = 'https://cdn.tailwindcss.com';
+          document.head.appendChild(fb);
+        } catch (_) {}
+      }
     })();
   </script>
 </head>

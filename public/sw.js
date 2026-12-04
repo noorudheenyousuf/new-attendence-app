@@ -1,12 +1,15 @@
-const CACHE_NAME = 'registerly-cache-v10';
+const CACHE_NAME = 'registerly-cache-v12';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/css/style.css',
   '/js/api.js',
   '/js/app.js',
+  '/js/workspace.js',
+  '/js/promotion.js',
   '/js/guide-pdf.js',
   '/manifest.json',
+  '/icons/mamba-logo.png',
   '/icons/icon-192.png',
   '/icons/icon-512.png',
   '/icons/book-modern.svg',
@@ -42,16 +45,20 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   const url = new URL(event.request.url);
-  // Never cache authenticated API responses or user uploads (prevents PII leakage on shared devices)
-  if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
+  // Never intercept cross-origin CDN/font/image requests in the Service Worker
+  if (url.origin !== self.location.origin) {
+    return;
+  }
+  // Never cache authenticated API responses, Service Worker script itself, or user uploads
+  if (url.pathname === '/sw.js' || url.pathname.startsWith('/api/') || url.pathname.startsWith('/uploads/')) {
     return;
   }
 
-  // Network-first for static assets, fallback to cache when offline
+  // Network-first for same-origin static assets, safe fallback to cache when offline
   event.respondWith(
     fetch(event.request)
       .then((networkResponse) => {
-        if (networkResponse && networkResponse.status === 200 && url.origin === self.location.origin) {
+        if (networkResponse && networkResponse.status === 200) {
           const responseClone = networkResponse.clone();
           caches.open(CACHE_NAME).then((cache) => {
             cache.put(event.request, responseClone);
@@ -59,7 +66,15 @@ self.addEventListener('fetch', (event) => {
         }
         return networkResponse;
       })
-      .catch(() => caches.match(event.request))
+      .catch(async () => {
+        const cached = await caches.match(event.request);
+        if (cached) return cached;
+        if (event.request.mode === 'navigate') {
+          const rootCached = await caches.match('/');
+          if (rootCached) return rootCached;
+        }
+        return Response.error();
+      })
   );
 });
 

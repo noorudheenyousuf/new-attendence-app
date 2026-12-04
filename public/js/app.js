@@ -1047,9 +1047,13 @@ window.addEventListener('appinstalled', () => {
 
 function initServiceWorker() {
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('/sw.js').catch(err => {
-      console.log('[SW Registration Error]', err);
-    });
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
+      .then(reg => {
+        if (reg && typeof reg.update === 'function') reg.update().catch(() => {});
+      })
+      .catch(err => {
+        console.log('[SW Registration Error]', err);
+      });
   }
 }
 
