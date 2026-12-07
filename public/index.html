@@ -60,11 +60,8 @@
   <!-- ================= APP LAUNCH SPLASH LOADER ================= -->
   <div id="app-splash-loader">
     <div class="flex flex-col items-center justify-center p-6 text-center">
-      <div class="splash-stage relative w-24 h-24 mb-4 flex items-center justify-center">
-        <!-- Expanding Concentric Wave Rings -->
-        <div class="splash-ripple-ring"></div>
-        <div class="splash-ripple-ring splash-ripple-delay"></div>
-        <!-- Pure White Floating Brand Logo Card -->
+      <div class="splash-stage relative mb-4 flex items-center justify-center">
+        <!-- Steady Pure White Brand Logo Card (Flow-Only Sheen) -->
         <div id="splash-icon-letter" class="splash-logo-card w-16 h-16 rounded-2xl overflow-hidden shadow-xl flex items-center justify-center bg-white border border-slate-200/90 p-1.5 relative z-10">
           <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-xl bg-white" alt="Logo">
         </div>
@@ -73,8 +70,7 @@
       <div class="splash-progress-track mt-3 mb-2">
         <div class="splash-progress-bar"></div>
       </div>
-      <p class="text-xs text-[var(--text-sub)] font-semibold mt-0.5 flex items-center gap-1.5">
-        <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+      <p class="text-xs text-[var(--text-sub)] font-semibold mt-0.5">
         <span id="splash-status-text">Loading application...</span>
       </p>
     </div>
@@ -1267,6 +1263,32 @@
                       Reset to Mamba Logo
                     </button>
                   </div>
+                </div>
+              </div>
+
+              <!-- Quick Preset Icon Switcher (App Icon, Header Icon & Animation Icon) -->
+              <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-[11px] font-black text-[var(--text-main)]">Choose App, Header & Animation Icon</span>
+                  <span class="text-[9px] font-bold px-2 py-0.5 rounded-full bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300">1-Tap Switch</span>
+                </div>
+                <div id="admin-preset-icons-grid" class="grid grid-cols-4 gap-2">
+                  <button type="button" data-preset-logo="/icons/mamba-logo.png" onclick="selectAdminPresetAppLogo('/icons/mamba-logo.png')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-[#245b70] flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Default Mamba White">
+                    <img src="/icons/mamba-logo.png" class="w-10 h-10 object-contain rounded-lg bg-white" alt="Default White">
+                    <span class="text-[9px] font-extrabold text-slate-700 truncate w-full text-center">White</span>
+                  </button>
+                  <button type="button" data-preset-logo="/icons/mamba-icon-teal.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-teal.jpg')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-transparent hover:border-[#245b70]/50 flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Teal M Icon">
+                    <img src="/icons/mamba-icon-teal.jpg" class="w-10 h-10 object-cover rounded-lg" alt="Teal M">
+                    <span class="text-[9px] font-extrabold text-slate-700 truncate w-full text-center">Teal M</span>
+                  </button>
+                  <button type="button" data-preset-logo="/icons/mamba-icon-peach.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-peach.jpg')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-transparent hover:border-[#245b70]/50 flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Peach Mamba Icon">
+                    <img src="/icons/mamba-icon-peach.jpg" class="w-10 h-10 object-cover rounded-lg" alt="Peach Mamba">
+                    <span class="text-[9px] font-extrabold text-slate-700 truncate w-full text-center">Peach</span>
+                  </button>
+                  <button type="button" data-preset-logo="/icons/mamba-icon-mint.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-mint.jpg')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-transparent hover:border-[#245b70]/50 flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Mint Mamba Icon">
+                    <img src="/icons/mamba-icon-mint.jpg" class="w-10 h-10 object-cover rounded-lg" alt="Mint Mamba">
+                    <span class="text-[9px] font-extrabold text-slate-700 truncate w-full text-center">Mint</span>
+                  </button>
                 </div>
               </div>
 

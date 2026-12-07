@@ -1341,10 +1341,11 @@ function updateDeviceIcons(logoUrl) {
 function updateAdminLogoPreview(logoUrl, letter = 'M') {
   const box = document.getElementById('admin-logo-preview-box');
   const resetBtn = document.getElementById('btn-admin-reset-logo');
-  if (!box) return;
-
   const activeLogo = (logoUrl && logoUrl.trim()) ? logoUrl.trim() : '/icons/mamba-logo.png';
-  box.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl" alt="App Icon">`;
+
+  if (box) {
+    box.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl bg-white" alt="App Icon">`;
+  }
   if (resetBtn) {
     if (logoUrl && logoUrl.trim() && logoUrl.trim() !== '/icons/mamba-logo.png') {
       resetBtn.classList.remove('hidden');
@@ -1352,6 +1353,15 @@ function updateAdminLogoPreview(logoUrl, letter = 'M') {
       resetBtn.classList.add('hidden');
     }
   }
+
+  document.querySelectorAll('.admin-preset-icon-btn').forEach(btn => {
+    const presetPath = btn.getAttribute('data-preset-logo') || '';
+    const isActive = presetPath === activeLogo;
+    btn.classList.toggle('border-[#245b70]', isActive);
+    btn.classList.toggle('ring-2', isActive);
+    btn.classList.toggle('ring-[#245b70]/25', isActive);
+    btn.classList.toggle('border-transparent', !isActive);
+  });
 }
 
 function updateHeaderBranding(appName, schoolName, appLogo) {
@@ -1496,6 +1506,35 @@ async function handleAdminAppLogoSelect(e) {
   } finally {
     if (spinner) spinner.classList.add('hidden');
     e.target.value = '';
+  }
+}
+
+// Admin Preset App Icon Switcher (Updates App Icon, Header Icon & Splash Animation Icon)
+async function selectAdminPresetAppLogo(logoPath) {
+  if (!logoPath || typeof logoPath !== 'string') return;
+  const cleanPath = logoPath.trim();
+  const spinner = document.getElementById('admin-logo-upload-spinner');
+  if (spinner) spinner.classList.remove('hidden');
+
+  try {
+    const saveRes = await API.updateAdminSettings({ appLogo: cleanPath });
+    if (!saveRes || !saveRes.success) {
+      throw new Error((saveRes && saveRes.message) || 'Failed to update app icon');
+    }
+
+    if (appSettings) {
+      appSettings.appLogo = cleanPath;
+    } else {
+      appSettings = saveRes.data || { appLogo: cleanPath };
+    }
+
+    updateHeaderBranding(appSettings.appName, appSettings.schoolName, cleanPath);
+    showToast('App, Header & Animation icon updated!');
+  } catch (err) {
+    console.error('[Admin Preset Icon Error]', err);
+    showToast('Error switching icon: ' + (err.message || 'Failed'), true);
+  } finally {
+    if (spinner) spinner.classList.add('hidden');
   }
 }
 

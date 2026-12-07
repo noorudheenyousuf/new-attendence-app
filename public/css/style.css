@@ -549,7 +549,7 @@ body.dark-mode .status-critical {
 }
 
 /* ==========================================================================
-   APP LAUNCH SPLASH LOADER (Floating White Brand Card, Concentric Waves & Progress Bar)
+   APP LAUNCH SPLASH LOADER (Steady Logo Card + Smooth Light Flow & Progress Flow)
    ========================================================================== */
 #app-splash-loader {
   position: fixed;
@@ -562,36 +562,13 @@ body.dark-mode .status-critical {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1), transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.42s ease;
+  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.42s ease;
 }
 
 #app-splash-loader.splash-fade-out {
   opacity: 0;
-  transform: scale(1.035);
   visibility: hidden;
   pointer-events: none;
-}
-
-@keyframes splashCardFloat {
-  0%, 100% {
-    transform: translateY(0) scale(1);
-    box-shadow: 0 14px 30px -8px rgba(36, 91, 112, 0.28), 0 0 0 1px rgba(226, 232, 240, 0.9);
-  }
-  50% {
-    transform: translateY(-6px) scale(1.03);
-    box-shadow: 0 22px 38px -10px rgba(13, 148, 136, 0.34), 0 0 0 1px rgba(226, 232, 240, 0.95);
-  }
-}
-
-@keyframes splashRippleExpand {
-  0% {
-    transform: scale(0.78);
-    opacity: 0.75;
-  }
-  100% {
-    transform: scale(1.55);
-    opacity: 0;
-  }
 }
 
 @keyframes splashSheenSweep {
@@ -618,38 +595,20 @@ body.dark-mode .status-critical {
 .splash-logo-card,
 .splash-icon-pulse {
   background: #ffffff !important;
-  animation: splashCardFloat 2.2s infinite ease-in-out;
+  box-shadow: 0 14px 30px -8px rgba(36, 91, 112, 0.24), 0 0 0 1px rgba(226, 232, 240, 0.9);
   position: relative;
   overflow: hidden;
 }
 
-.splash-logo-card::after {
+.splash-logo-card::after,
+.splash-icon-pulse::after {
   content: '';
   position: absolute;
   inset: 0;
   width: 55%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
-  animation: splashSheenSweep 2.4s infinite ease-in-out;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
+  animation: splashSheenSweep 2.1s infinite ease-in-out;
   pointer-events: none;
-}
-
-.splash-ripple-ring {
-  position: absolute;
-  width: 68px;
-  height: 68px;
-  border-radius: 22px;
-  border: 2px solid rgba(36, 91, 112, 0.42);
-  animation: splashRippleExpand 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-  pointer-events: none;
-}
-
-body.dark-mode .splash-ripple-ring,
-.dark .splash-ripple-ring {
-  border-color: rgba(45, 212, 191, 0.45);
-}
-
-.splash-ripple-delay {
-  animation-delay: 1.05s;
 }
 
 .splash-progress-track {
