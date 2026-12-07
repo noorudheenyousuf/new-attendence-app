@@ -60,16 +60,20 @@
   <!-- ================= APP LAUNCH SPLASH LOADER ================= -->
   <div id="app-splash-loader">
     <div class="flex flex-col items-center justify-center p-6 text-center">
-      <div class="relative w-20 h-20 mb-4 flex items-center justify-center">
-        <!-- Spinning Ring -->
-        <div class="absolute inset-0 rounded-3xl border-4 border-[#245b70]/20 border-t-[#245b70] dark:border-teal-400/20 dark:border-t-teal-400 splash-spin-ring"></div>
-        <!-- Inner Pulsing Logo Card -->
-        <div id="splash-icon-letter" class="w-14 h-14 rounded-2xl overflow-hidden shadow-lg splash-icon-pulse flex items-center justify-center bg-white/10">
-          <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-2xl p-1" alt="Logo">
+      <div class="splash-stage relative w-24 h-24 mb-4 flex items-center justify-center">
+        <!-- Expanding Concentric Wave Rings -->
+        <div class="splash-ripple-ring"></div>
+        <div class="splash-ripple-ring splash-ripple-delay"></div>
+        <!-- Pure White Floating Brand Logo Card -->
+        <div id="splash-icon-letter" class="splash-logo-card w-16 h-16 rounded-2xl overflow-hidden shadow-xl flex items-center justify-center bg-white border border-slate-200/90 p-1.5 relative z-10">
+          <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-xl bg-white" alt="Logo">
         </div>
       </div>
       <h2 id="splash-app-name" class="text-xl font-black text-[var(--text-main)] tracking-wider">MAMBA HAJAR APP</h2>
-      <p class="text-xs text-[var(--text-sub)] font-semibold mt-1 flex items-center gap-1.5">
+      <div class="splash-progress-track mt-3 mb-2">
+        <div class="splash-progress-bar"></div>
+      </div>
+      <p class="text-xs text-[var(--text-sub)] font-semibold mt-0.5 flex items-center gap-1.5">
         <span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
         <span id="splash-status-text">Loading application...</span>
       </p>
@@ -91,7 +95,7 @@
           elIcon.textContent = '';
           var splashImg = document.createElement('img');
           splashImg.src = cachedLogo;
-          splashImg.className = 'w-full h-full object-contain rounded-2xl p-1';
+          splashImg.className = 'w-full h-full object-contain rounded-xl bg-white';
           splashImg.alt = 'Logo';
           elIcon.appendChild(splashImg);
         }
@@ -112,8 +116,8 @@
         
         <!-- Brand Title & School Name (Under app name if given, enlarged and fluid) -->
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <div id="header-brand-icon" class="w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-white/40 flex items-center justify-center text-white font-black text-xl shadow-inner flex-shrink-0 overflow-hidden p-1">
-            <img src="/icons/mamba-logo.png" class="w-full h-full object-contain" alt="Logo">
+          <div id="header-brand-icon" class="w-10 h-10 rounded-2xl bg-white border border-white/60 flex items-center justify-center text-white font-black text-xl shadow-sm flex-shrink-0 overflow-hidden p-1">
+            <img src="/icons/mamba-logo.png" class="w-full h-full object-contain bg-white rounded-xl" alt="Logo">
           </div>
           <div class="min-w-0 flex-1 truncate">
             <div class="font-black text-lg sm:text-xl tracking-wider text-white leading-tight truncate" id="header-app-name">
@@ -131,15 +135,18 @@
             <span class="hidden sm:inline">Install</span>
           </button>
 
-          <!-- Messages, Announcements & Events Hub Button (with Glowing Unread Number Badge) -->
+          <!-- Messages, Announcements & Events Hub Button (Notification Bell SVG + Glowing Unread Badge) -->
           <button onclick="openHeaderNotificationsHub()" id="header-notif-btn" title="Announcements, Events & Messages" class="relative w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-95 border border-white/20 backdrop-blur-sm" aria-label="Messages and Announcements">
-            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
+            <svg class="w-4 h-4 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
             <span id="header-unread-msg-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[19px] h-[19px] px-1 rounded-full bg-gradient-to-r from-rose-500 to-red-600 text-white text-[10px] font-black flex items-center justify-center border-2 border-white shadow-md badge-glow-jump"></span>
           </button>
 
-          <!-- Light & Dark Theme Toggle Button (Replaces Header Guide Icon) -->
+          <!-- Light & Dark Theme Toggle Button (Always Sun SVG) -->
           <button onclick="toggleDarkMode()" id="dark-mode-btn" title="Toggle Light / Dark Mode" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white flex items-center justify-center transition active:scale-95 border border-white/20 backdrop-blur-sm" aria-label="Toggle Light and Dark Mode">
-            <svg id="sun-icon" class="hidden w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <svg id="sun-icon" class="w-4 h-4 text-amber-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
               <circle cx="12" cy="12" r="5"></circle>
               <line x1="12" y1="1" x2="12" y2="3"></line>
               <line x1="12" y1="21" x2="12" y2="23"></line>
@@ -149,9 +156,6 @@
               <line x1="21" y1="12" x2="23" y2="12"></line>
               <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
               <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
-            </svg>
-            <svg id="moon-icon" class="w-4 h-4 text-cyan-100" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
             </svg>
           </button>
 
@@ -1817,12 +1821,9 @@
 
       <!-- 10B. SCHOOL ANNOUNCEMENTS & EVENTS BOARD (Unified Communications Hub) -->
       <section id="view-announcements-board" class="hidden space-y-3.5 max-w-3xl mx-auto pb-16">
-        <!-- Unified Top Segmented Toggle Bar: Announcements & Events <-> Messages -->
-        <div class="bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center gap-1.5">
-          <button type="button" onclick="closeCommunicationsHub()" class="touch-btn w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition flex-shrink-0" title="Back">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <div class="flex-1 grid grid-cols-2 gap-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
+        <!-- Unified Top Segmented Toggle Bar: Announcements & Events <-> Messages (No Back Button) -->
+        <div class="bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-sm">
+          <div class="grid grid-cols-2 gap-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
             <button type="button" onclick="switchHubSection('announcements')" class="px-3 py-2 rounded-lg text-xs font-black bg-[#245b70] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
               <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
               <span class="truncate">Announcements & Events</span>
@@ -1883,12 +1884,9 @@
 
       <!-- 11. MESSAGES & NOTICES FULL PAGE VIEW -->
       <section id="view-messages" class="hidden flex flex-col max-w-2xl mx-auto pb-1" style="height: calc(100vh - 165px);">
-        <!-- Unified Top Segmented Toggle Bar: Announcements & Events <-> Messages -->
-        <div class="bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center gap-1.5 mb-2.5 flex-shrink-0">
-          <button type="button" onclick="closeCommunicationsHub()" class="touch-btn w-9 h-9 rounded-xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition flex-shrink-0" title="Back">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          </button>
-          <div class="flex-1 grid grid-cols-2 gap-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
+        <!-- Unified Top Segmented Toggle Bar: Announcements & Events <-> Messages (No Back Button) -->
+        <div class="bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-sm mb-2.5 flex-shrink-0">
+          <div class="grid grid-cols-2 gap-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
             <button type="button" onclick="switchHubSection('announcements')" class="px-3 py-2 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] hover:bg-[var(--card-bg)] flex items-center justify-center gap-1.5 transition">
               <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
               <span class="truncate">Announcements & Events</span>
@@ -2908,8 +2906,8 @@
     <!-- ================= MODAL 1: STUDENT APP PWA INSTALL PROMPT ================= -->
     <div id="modal-sp-pwa-install" class="fixed inset-0 bg-slate-950/75 backdrop-blur-md z-[60] flex items-center justify-center p-4 hidden no-print">
       <div class="sp-modal-pop bg-[var(--card-bg)] w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-[var(--border-color)] text-center space-y-4">
-        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-sky-50 to-teal-50 dark:from-teal-900/40 dark:to-sky-900/40 border border-teal-200/70 dark:border-teal-700/50 mx-auto flex items-center justify-center shadow-sm overflow-hidden p-2">
-          <img src="icons/mamba-logo.png" alt="MAMBA App" class="w-full h-full object-contain">
+        <div class="w-16 h-16 rounded-2xl bg-white border border-teal-200/70 dark:border-teal-700/50 mx-auto flex items-center justify-center shadow-sm overflow-hidden p-2">
+          <img src="icons/mamba-logo.png" alt="MAMBA App" class="w-full h-full object-contain bg-white rounded-xl">
         </div>
         <div class="space-y-1.5">
           <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-teal-500/10 text-[#245b70] dark:text-cyan-300 text-[10px] font-black uppercase tracking-wider">

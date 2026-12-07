@@ -1262,14 +1262,12 @@ function updateUserUI() {
   }
 }
 
-// Dark Mode Toggle with Sun/Moon SVG & persistent storage
+// Dark Mode Toggle with Sun SVG & persistent storage (Always Sun icon in header)
 function syncThemeToggleIcon() {
   const sunIcon = document.getElementById('sun-icon');
   const moonIcon = document.getElementById('moon-icon');
-  if (sunIcon && moonIcon) {
-    sunIcon.classList.toggle('hidden', !isDarkMode);
-    moonIcon.classList.toggle('hidden', Boolean(isDarkMode));
-  }
+  if (sunIcon) sunIcon.classList.remove('hidden');
+  if (moonIcon) moonIcon.classList.add('hidden');
 }
 
 function initTheme() {
@@ -1380,11 +1378,11 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
     document.title = `${rawApp}${rawSchool ? ' - ' + rawSchool : ''}`;
   } catch (e) {}
 
-  // 2. Place 1: Top-Left Header Brand Icon
+  // 2. Place 1: Top-Left Header Brand Icon (Pure White Background)
   const brandIcon = document.getElementById('header-brand-icon');
   if (brandIcon) {
-    brandIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl" alt="App Logo">`;
-    brandIcon.className = "w-10 h-10 rounded-2xl bg-white/95 backdrop-blur-md border border-white/40 flex items-center justify-center text-white font-black text-xl shadow-inner flex-shrink-0 overflow-hidden p-1";
+    brandIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl bg-white" alt="App Logo">`;
+    brandIcon.className = "w-10 h-10 rounded-2xl bg-white border border-white/60 flex items-center justify-center text-white font-black text-xl shadow-sm flex-shrink-0 overflow-hidden p-1";
   }
 
   // 3. Place 2: Opening App Launch Animation (Splash Screen) & Auth Modal
@@ -1392,14 +1390,14 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
   const splashLetter = document.getElementById('splash-icon-letter');
   if (splashName) splashName.textContent = rawApp;
   if (splashLetter) {
-    splashLetter.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-2xl p-1" alt="App Logo">`;
-    splashLetter.className = "w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg splash-icon-pulse overflow-hidden bg-white/95";
+    splashLetter.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl bg-white" alt="App Logo">`;
+    splashLetter.className = "splash-logo-card w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl overflow-hidden bg-white border border-slate-200/90 p-1.5 relative z-10";
   }
   const authName = document.getElementById('auth-app-name');
   const authIcon = document.getElementById('auth-brand-icon');
   if (authName) authName.textContent = rawApp;
   if (authIcon) {
-    authIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain" alt="App Logo">`;
+    authIcon.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain bg-white rounded-xl" alt="App Logo">`;
   }
 
   // 4. Place 3: Mobile & Devices App Icon (Favicon & Apple Touch Icon & PWA Manifest)
@@ -7165,6 +7163,7 @@ async function selectTab(tab) {
   if (tab === 'home') {
     loadHomeDashboard();
   } else if (tab === 'attendance') {
+    updateDateDisplay();
     if (currentClass) {
       loadAttendanceRoster();
     } else {
@@ -7277,15 +7276,21 @@ function closeAppDatePickerModal() {
   if (modal) modal.classList.add('hidden');
 }
 
+function syncAttendanceDateWithActiveDate(dateStr) {
+  const targetDate = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) ? dateStr : getActiveAppDateStr();
+  currentDateStr = targetDate;
+  const picker = document.getElementById('attendance-date-picker');
+  if (picker) picker.value = targetDate;
+  updateDateDisplay();
+}
+
 async function setActiveAppDate(dateStr) {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
   activeAppDateStr = dateStr;
   closeAppDatePickerModal();
 
-  // Sync Attendance date input so taking attendance immediately uses this date
-  const attDateInput = document.getElementById('att-date');
-  if (attDateInput) attDateInput.value = activeAppDateStr;
-  if (typeof currentDate !== 'undefined') currentDate = activeAppDateStr;
+  // Sync Attendance state & date display so jumping to Attendance uses this exact selected date
+  syncAttendanceDateWithActiveDate(activeAppDateStr);
 
   updateWelcomeGreeting();
   await updateProfileDashboardKPIs();
@@ -7420,9 +7425,7 @@ async function handleStartQuickAttendance() {
 
   attendanceReadyToLoad = true;
   const activeDateStr = getActiveAppDateStr();
-  const attDateEl = document.getElementById('att-date');
-  if (attDateEl) attDateEl.value = activeDateStr;
-  if (typeof currentDate !== 'undefined') currentDate = activeDateStr;
+  syncAttendanceDateWithActiveDate(activeDateStr);
   currentClass = selectedClass;
   const selClass = document.getElementById('sel-class');
   if (selClass) {
@@ -13062,9 +13065,15 @@ async function openTodayScheduleModal() {
 
     if (todaySlots.length === 0) {
       listEl.innerHTML = `
-        <div class="p-6 rounded-2xl bg-white/10 border border-white/15 text-center space-y-1.5">
-          <div class="text-sm font-bold text-amber-300">No classes scheduled for ${escapeHtml(dateLabel)}!</div>
-          <div class="text-xs text-cyan-100/70">Select another date or check your Timetable.</div>
+        <div class="p-6 rounded-2xl bg-white/10 border border-white/15 text-center space-y-3">
+          <div class="space-y-1">
+            <div class="text-sm font-bold text-amber-300">No classes scheduled for ${escapeHtml(dateLabel)}!</div>
+            <div class="text-xs text-cyan-100/70">You can still mark attendance directly for ${escapeHtml(dateLabel)}.</div>
+          </div>
+          <button type="button" onclick="closeTodayScheduleModal(); syncAttendanceDateWithActiveDate(); selectTab('attendance');" class="px-4 py-2 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-xs inline-flex items-center gap-1.5 shadow-sm active:scale-95 transition">
+            <span>Go to Attendance (${escapeHtml(dateLabel)})</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
         </div>
       `;
       return;
@@ -13149,9 +13158,7 @@ async function jumpToTakeAttendance(className, subjectName) {
 
   attendanceReadyToLoad = true;
   const activeDateStr = getActiveAppDateStr();
-  const attDateEl = document.getElementById('att-date');
-  if (attDateEl) attDateEl.value = activeDateStr;
-  if (typeof currentDate !== 'undefined') currentDate = activeDateStr;
+  syncAttendanceDateWithActiveDate(activeDateStr);
   if (className) {
     currentClass = className;
     const selClass = document.getElementById('sel-class');
@@ -13291,12 +13298,7 @@ function closeTodayMarkedModal() {
 
 async function jumpToAttendanceSession(className, subjectName, dateStr) {
   closeTodayMarkedModal();
-  if (dateStr) {
-    currentDateStr = dateStr;
-    const picker = document.getElementById('attendance-date-picker');
-    if (picker) picker.value = dateStr;
-    updateDateDisplay();
-  }
+  syncAttendanceDateWithActiveDate(dateStr || getActiveAppDateStr());
   attendanceReadyToLoad = true;
   if (className) {
     currentClass = className;

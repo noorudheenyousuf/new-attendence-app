@@ -549,48 +549,129 @@ body.dark-mode .status-critical {
 }
 
 /* ==========================================================================
-   APP LAUNCH SPLASH LOADER
+   APP LAUNCH SPLASH LOADER (Floating White Brand Card, Concentric Waves & Progress Bar)
    ========================================================================== */
 #app-splash-loader {
   position: fixed;
   inset: 0;
   z-index: 99999;
-  background: var(--bg-page);
+  background:
+    radial-gradient(circle at 50% 42%, rgba(36, 91, 112, 0.14) 0%, rgba(13, 148, 136, 0.05) 38%, transparent 70%),
+    var(--bg-page);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.4s ease, visibility 0.4s ease;
+  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1), transform 0.42s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.42s ease;
 }
 
 #app-splash-loader.splash-fade-out {
   opacity: 0;
+  transform: scale(1.035);
   visibility: hidden;
   pointer-events: none;
 }
 
-@keyframes splashPulse {
+@keyframes splashCardFloat {
   0%, 100% {
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(36, 91, 112, 0.4);
+    transform: translateY(0) scale(1);
+    box-shadow: 0 14px 30px -8px rgba(36, 91, 112, 0.28), 0 0 0 1px rgba(226, 232, 240, 0.9);
   }
   50% {
-    transform: scale(1.05);
-    box-shadow: 0 0 0 16px rgba(36, 91, 112, 0);
+    transform: translateY(-6px) scale(1.03);
+    box-shadow: 0 22px 38px -10px rgba(13, 148, 136, 0.34), 0 0 0 1px rgba(226, 232, 240, 0.95);
   }
 }
 
-@keyframes spinSlow {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+@keyframes splashRippleExpand {
+  0% {
+    transform: scale(0.78);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(1.55);
+    opacity: 0;
+  }
 }
 
+@keyframes splashSheenSweep {
+  0% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  55%, 100% {
+    transform: translateX(220%) skewX(-22deg);
+  }
+}
+
+@keyframes splashBarGlide {
+  0% {
+    transform: translateX(-105%);
+  }
+  50% {
+    transform: translateX(45%);
+  }
+  100% {
+    transform: translateX(210%);
+  }
+}
+
+.splash-logo-card,
 .splash-icon-pulse {
-  animation: splashPulse 2s infinite ease-in-out;
+  background: #ffffff !important;
+  animation: splashCardFloat 2.2s infinite ease-in-out;
+  position: relative;
+  overflow: hidden;
 }
 
-.splash-spin-ring {
-  animation: spinSlow 1.5s linear infinite;
+.splash-logo-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.75), transparent);
+  animation: splashSheenSweep 2.4s infinite ease-in-out;
+  pointer-events: none;
+}
+
+.splash-ripple-ring {
+  position: absolute;
+  width: 68px;
+  height: 68px;
+  border-radius: 22px;
+  border: 2px solid rgba(36, 91, 112, 0.42);
+  animation: splashRippleExpand 2.1s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+  pointer-events: none;
+}
+
+body.dark-mode .splash-ripple-ring,
+.dark .splash-ripple-ring {
+  border-color: rgba(45, 212, 191, 0.45);
+}
+
+.splash-ripple-delay {
+  animation-delay: 1.05s;
+}
+
+.splash-progress-track {
+  width: 148px;
+  height: 5px;
+  border-radius: 9999px;
+  background: rgba(36, 91, 112, 0.14);
+  overflow: hidden;
+  position: relative;
+}
+
+body.dark-mode .splash-progress-track,
+.dark .splash-progress-track {
+  background: rgba(148, 163, 184, 0.2);
+}
+
+.splash-progress-bar {
+  width: 52%;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #245b70, #0d9488, #38bdf8);
+  animation: splashBarGlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
 /* ==========================================================================
