@@ -1648,6 +1648,9 @@ function _applyTeachersTabVisibility() {
   const statTeachers = document.getElementById('dash-stat-card-teachers');
   if (statTeachers) statTeachers.style.display = (isAdmin || canSee) ? '' : 'none';
 
+  const desktopTeachersBtn = document.getElementById('desktop-nav-teachers');
+  if (desktopTeachersBtn) desktopTeachersBtn.style.display = (isAdmin || canSee) ? '' : 'none';
+
   // If currently on teachers tab but no longer allowed, redirect to home
   if (!canSee && !isAdmin) {
     const teacherView = document.getElementById('view-teachers');
@@ -4943,25 +4946,28 @@ function isStudentFormDirty(prefix) {
   return Boolean(studentModalInitialSnapshot[prefix] && current !== studentModalInitialSnapshot[prefix]);
 }
 
-// Add Student Modal (Auto Student ID starting at 2000, read-only)
-async function openStudentModal() {
-  const titleEl = document.getElementById('modal-add-student-title');
-  if (titleEl) titleEl.innerText = 'Add Student';
+let addStudentSessionCount = 0;
 
-  const statsEl = document.getElementById('modal-add-student-stats');
-  if (statsEl) statsEl.classList.remove('hidden');
+function toggleAddStudentFastMode(forceVal = null) {
+  const modal = document.getElementById('modal-add-student');
+  const btn = document.getElementById('btn-toggle-fast-student-mode');
+  const label = document.getElementById('fast-student-mode-label');
+  if (!modal) return;
+  const nextState = forceVal !== null ? Boolean(forceVal) : !modal.classList.contains('add-student-fast-mode');
+  modal.classList.toggle('add-student-fast-mode', nextState);
+  if (label) label.textContent = nextState ? 'Fast Mode: ON' : 'Fast Mode: OFF';
+  if (btn) {
+    btn.classList.toggle('bg-amber-500/15', nextState);
+    btn.classList.toggle('border-amber-500/40', nextState);
+  }
+  try { localStorage.setItem('registerly_fast_student_mode', nextState ? '1' : '0'); } catch (_) {}
+  const nameInput = document.getElementById('new-student-name');
+  if (nameInput && !modal.classList.contains('hidden')) nameInput.focus();
+}
 
-  newStudentPhotoUrl = '';
-  newStudentBase64Photo = '';
-  const preview = document.getElementById('new-preview-photo');
-  if (preview) preview.src = getInitialsAvatar('', '245b70');
-
-  clearAllStudentModalErrors('new');
-
-  // Clear all inputs
+function resetNewStudentFieldsForNextEntry(keepClassName = '') {
   const clearIds = [
     'new-student-name', 'new-student-roll',
-    'new-student-stream', 'new-student-degreeYear',
     'new-student-dob', 'new-student-age', 'new-student-bloodGroup', 'new-student-studentEmail', 'new-student-studentPhone',
     'new-student-address', 'new-student-place', 'new-student-district', 'new-student-state', 'new-student-pinCode',
     'new-student-fatherName', 'new-student-motherName', 'new-student-fatherMobile', 'new-student-motherNumber',
@@ -4969,17 +4975,63 @@ async function openStudentModal() {
     'new-student-admissionNo', 'new-student-admissionDate', 'new-student-rank', 'new-student-previousCollege',
     'new-student-initialRemark'
   ];
+  if (!keepClassName) {
+    clearIds.push('new-student-stream', 'new-student-degreeYear');
+  }
   clearIds.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  newStudentPhotoUrl = '';
+  newStudentBase64Photo = '';
+  const preview = document.getElementById('new-preview-photo');
+  if (preview) preview.src = getInitialsAvatar('', '245b70');
+  setSelectedStudentGender('new', 'Male');
+  handleGuardianChange('new');
+  clearAllStudentModalErrors('new');
+}
+
+function setupAddStudentKeyboardNavigation() {
+  const form = document.getElementById('form-add-student');
+  if (!form || form.dataset.desktopKeyNavBound === '1') return;
+  form.dataset.desktopKeyNavBound = '1';
+
+  form.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      handleSaveAndAddNextStudent();
+      return;
+    }
+    if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA' && e.target.type !== 'submit' && e.target.type !== 'button') {
+      e.preventDefault();
+      const focusables = Array.from(form.querySelectorAll('input:not([type="hidden"]):not([readonly]):not([disabled]), select:not([disabled]), textarea:not([disabled])'))
+        .filter(el => el.offsetParent !== null);
+      const idx = focusables.indexOf(e.target);
+      if (idx >= 0 && idx < focusables.length - 1) {
+        focusables[idx + 1].focus();
+      } else {
+        handleSaveAndAddNextStudent();
+      }
+    }
+  });
+}
+
+// Add Student Modal (Auto Student ID starting at 2000, read-only)
+async function openStudentModal() {
+  const titleEl = document.getElementById('modal-add-student-title');
+  if (titleEl) titleEl.innerText = 'Add Student';
+
+  addStudentSessionCount = 0;
+  const sessionCountEl = document.getElementById('modal-add-session-count');
+  if (sessionCountEl) sessionCountEl.textContent = '0';
+
+  const statsEl = document.getElementById('modal-add-student-stats');
+  if (statsEl) statsEl.classList.remove('hidden');
+
+  resetNewStudentFieldsForNextEntry();
 
   const warnEl = document.getElementById('warning-new-studentId');
   if (warnEl) warnEl.classList.add('hidden');
-
-  // Pre-select Male in Add Student form only
-  setSelectedStudentGender('new', 'Male');
-  handleGuardianChange('new');
 
   const attEl = document.getElementById('new-student-attendancePercent');
   if (attEl) attEl.value = 'Auto from app report';
@@ -5021,8 +5073,21 @@ async function openStudentModal() {
     if (autoIdEl) autoIdEl.value = 2000;
   }
 
+  try {
+    if (localStorage.getItem('registerly_fast_student_mode') === '1') {
+      toggleAddStudentFastMode(true);
+    } else {
+      toggleAddStudentFastMode(false);
+    }
+  } catch (_) {}
+
+  setupAddStudentKeyboardNavigation();
   captureStudentFormSnapshot('new');
   document.getElementById('modal-add-student').classList.remove('hidden');
+  setTimeout(() => {
+    const nameInput = document.getElementById('new-student-name');
+    if (nameInput && window.innerWidth >= 1024) nameInput.focus();
+  }, 60);
 }
 
 async function closeStudentModal(force = false) {
@@ -5038,15 +5103,16 @@ async function closeStudentModal(force = false) {
   newStudentBase64Photo = '';
 }
 
-async function handleSaveNewStudent(e) {
-  e.preventDefault();
+async function handleSaveNewStudent(e, options = {}) {
+  if (e && typeof e.preventDefault === 'function') e.preventDefault();
+  const keepOpenForNext = Boolean(options && options.keepOpenForNext);
   if (!validateStudentModalForm('new')) {
-    return;
+    return false;
   }
 
   if (checkDuplicateStudentId('new')) {
     showToast('Student ID is already assigned. Please choose a unique ID.', true);
-    return;
+    return false;
   }
 
   const customStudentId = document.getElementById('auto-student-id')?.value.trim();
@@ -5117,11 +5183,47 @@ async function handleSaveNewStudent(e) {
   try {
     const res = await API.addStudent(payload);
     if (res.success) {
+      addStudentSessionCount += 1;
+      const sessionCountEl = document.getElementById('modal-add-session-count');
+      if (sessionCountEl) sessionCountEl.textContent = String(addStudentSessionCount);
       showToast(`Student "${name}" enrolled with ID ${res.data.studentId}!`);
+
+      if (keepOpenForNext) {
+        const numericRoll = parseInt(roll, 10);
+        const nextRoll = (!isNaN(numericRoll) && numericRoll >= 0) ? String(numericRoll + 1) : '';
+        resetNewStudentFieldsForNextEntry(studentClass);
+        const rollEl = document.getElementById('new-student-roll');
+        if (rollEl && nextRoll) rollEl.value = nextRoll;
+
+        const autoIdEl = document.getElementById('auto-student-id');
+        try {
+          const nextRes = await API.getNextStudentId();
+          if (nextRes && nextRes.success && autoIdEl) {
+            autoIdEl.value = nextRes.nextId;
+          } else if (autoIdEl && !isNaN(parseInt(autoIdEl.value, 10))) {
+            autoIdEl.value = String(parseInt(autoIdEl.value, 10) + 1);
+          }
+        } catch (_) {
+          if (autoIdEl && !isNaN(parseInt(autoIdEl.value, 10))) {
+            autoIdEl.value = String(parseInt(autoIdEl.value, 10) + 1);
+          }
+        }
+
+        await renderStudentsDirectory();
+        await updateModalStudentCounts();
+        captureStudentFormSnapshot('new');
+        const nameEl = document.getElementById('new-student-name');
+        if (nameEl) nameEl.focus();
+        loadAttendanceRoster().catch(() => {});
+        loadReport().catch(() => {});
+        return true;
+      }
+
       closeStudentModal(true);
       await renderStudentsDirectory();
       await loadAttendanceRoster();
       await loadReport();
+      return true;
     }
   } catch (error) {
     if (error.message && error.message.toLowerCase().includes('email')) {
@@ -5132,6 +5234,18 @@ async function handleSaveNewStudent(e) {
       showFieldError('new', 'fatherMobile', error.message);
     }
     showToast(error.message, true);
+    return false;
+  }
+}
+
+async function handleSaveAndAddNextStudent() {
+  const btn = document.getElementById('btn-save-add-next-student');
+  if (btn && btn.disabled) return;
+  if (btn) btn.disabled = true;
+  try {
+    await handleSaveNewStudent(null, { keepOpenForNext: true });
+  } finally {
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -7133,6 +7247,7 @@ async function selectTab(tab) {
   const isStudent = (currentUser && currentUser.role === 'student') || tab === 'student-portal' || isStudentPortalActive();
   const mainHeader = document.getElementById('app-main-header');
   const bottomNav = document.getElementById('app-bottom-nav');
+  const desktopSidebar = document.getElementById('desktop-sidebar');
   const studentBottomNav = document.getElementById('student-bottom-nav');
   const headerGuideBtn = document.getElementById('header-guide-btn');
   const headerNotifBtn = document.getElementById('header-notif-btn');
@@ -7140,12 +7255,20 @@ async function selectTab(tab) {
   if (isStudent) {
     if (mainHeader) mainHeader.classList.remove('hidden');
     if (bottomNav) bottomNav.classList.add('hidden');
+    if (desktopSidebar) {
+      desktopSidebar.classList.remove('lg:flex');
+      desktopSidebar.classList.add('lg:hidden');
+    }
     if (studentBottomNav) studentBottomNav.classList.remove('hidden');
     if (headerGuideBtn) headerGuideBtn.classList.add('hidden');
     if (headerNotifBtn) headerNotifBtn.classList.add('hidden');
   } else {
     if (mainHeader) mainHeader.classList.remove('hidden');
     if (bottomNav) bottomNav.classList.remove('hidden');
+    if (desktopSidebar) {
+      desktopSidebar.classList.add('lg:flex');
+      desktopSidebar.classList.remove('lg:hidden');
+    }
     if (studentBottomNav) studentBottomNav.classList.add('hidden');
     if (typeof applyHeaderButtonPreference === 'function') {
       applyHeaderButtonPreference();
@@ -7184,6 +7307,17 @@ async function selectTab(tab) {
         btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#245b70] font-medium tab-transition";
       }
     }
+  });
+
+  // Update desktop sidebar navigation active highlight
+  document.querySelectorAll('.desktop-nav-btn').forEach(btn => {
+    const isCurrent = btn.id === `desktop-nav-${tab}`;
+    btn.classList.toggle('bg-[#245b70]/12', isCurrent);
+    btn.classList.toggle('text-[#245b70]', isCurrent);
+    btn.classList.toggle('dark:text-cyan-300', isCurrent);
+    btn.classList.toggle('font-black', isCurrent);
+    btn.classList.toggle('text-[var(--text-sub)]', !isCurrent);
+    btn.classList.toggle('font-bold', !isCurrent);
   });
 
   // Backward compatibility for old top tabs if present

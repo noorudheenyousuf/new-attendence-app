@@ -103,8 +103,8 @@
     })();
   </script>
 
-  <!-- ================= APP CONTAINER (Fixed Shell: Nav stays pinned at bottom) ================= -->
-  <div id="app-shell" class="w-full max-w-2xl mx-auto h-full flex flex-col bg-[var(--card-bg)] border-x border-[var(--border-color)] shadow-xl relative transition-colors duration-300 overflow-hidden">
+  <!-- ================= APP CONTAINER (Fixed Shell: Nav stays pinned at bottom on mobile, Left Sidebar on Desktop >= 1024px) ================= -->
+  <div id="app-shell" class="w-full max-w-2xl lg:max-w-[1400px] mx-auto h-full flex flex-col bg-[var(--card-bg)] border-x border-[var(--border-color)] shadow-xl relative transition-colors duration-300 overflow-hidden">
 
     <!-- ================= HEADER (Fluid & Zero Overflow on Narrow Screens) ================= -->
     <header id="app-main-header" class="custom-gradient-header text-white px-3.5 pt-3.5 pb-3 shadow-lg flex-shrink-0 sticky top-0 z-30">
@@ -168,8 +168,84 @@
       </div>
     </header>
 
-    <!-- ================= MAIN CONTENT VIEWPORT ================= -->
-    <main class="flex-1 overflow-y-auto p-3 sm:p-4 bg-[var(--bg-page)] pb-6 transition-colors duration-300">
+    <!-- ================= BODY SHELL (Desktop Left Sidebar + Main Content Viewport) ================= -->
+    <div id="app-body-layout" class="flex-1 flex min-h-0 overflow-hidden">
+
+      <!-- Desktop-Only Left Sidebar Navigation (Hidden on mobile < 1024px) -->
+      <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col w-60 xl:w-64 flex-shrink-0 bg-[var(--card-bg)] border-r border-[var(--border-color)] p-3.5 justify-between overflow-y-auto no-print">
+        <div class="space-y-4">
+          <!-- Instant Desktop Action: Quick Add Student -->
+          <button type="button" onclick="openStudentModal()" class="w-full py-2.5 px-3.5 rounded-2xl custom-gradient-btn text-white font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Quick Add Student</span>
+          </button>
+
+          <!-- Primary Navigation -->
+          <div class="space-y-1">
+            <div class="px-2.5 pb-1 text-[10px] font-black uppercase tracking-wider text-[var(--text-sub)] opacity-75">Navigation</div>
+            <button type="button" id="desktop-nav-home" onclick="selectTab('home')" class="desktop-nav-btn w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-black bg-[#245b70]/12 text-[#245b70] dark:text-cyan-300 transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              <span data-i18n="nav_home">Home</span>
+            </button>
+            <button type="button" id="desktop-nav-attendance" onclick="selectTab('attendance')" class="desktop-nav-btn w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><polyline points="9 11 12 14 22 4"></polyline></svg>
+              <span data-i18n="nav_attendance">Attendance</span>
+            </button>
+            <button type="button" id="desktop-nav-report" onclick="selectTab('report')" class="desktop-nav-btn w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
+              <span data-i18n="nav_report">Report</span>
+            </button>
+            <button type="button" id="desktop-nav-settings" onclick="selectTab('settings')" class="desktop-nav-btn w-full px-3 py-2.5 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span data-i18n="nav_profile">Profile</span>
+            </button>
+          </div>
+
+          <!-- Management Shortcuts -->
+          <div class="space-y-1 pt-2 border-t border-[var(--border-color)]">
+            <div class="px-2.5 pb-1 text-[10px] font-black uppercase tracking-wider text-[var(--text-sub)] opacity-75">Management</div>
+            <button type="button" id="desktop-nav-students" onclick="selectTab('students')" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-amber-600 dark:text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+              <span>Students</span>
+            </button>
+            <button type="button" id="desktop-nav-classes" onclick="selectTab('classes')" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-[#245b70] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
+              <span>Classes</span>
+            </button>
+            <button type="button" id="desktop-nav-subjects" onclick="selectTab('subjects')" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-indigo-600 dark:text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+              <span>Subjects</span>
+            </button>
+            <button type="button" id="desktop-nav-teachers" onclick="selectTab('teachers')" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-purple-600 dark:text-purple-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+              <span>Teachers</span>
+            </button>
+            <button type="button" id="desktop-nav-outcomers" onclick="openOutcomersPage()" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
+              <span>Outcomers</span>
+            </button>
+            <button type="button" id="desktop-nav-timetable" onclick="openMyTimetable()" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-teal-600 dark:text-teal-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+              <span>Timetable</span>
+            </button>
+            <button type="button" id="desktop-nav-workspace" onclick="openPersonalWorkspace()" class="desktop-nav-btn w-full px-3 py-2 rounded-xl flex items-center gap-2.5 text-xs font-bold text-[var(--text-sub)] hover:bg-[var(--bg-page)] hover:text-[var(--text-main)] transition text-left">
+              <svg class="w-4 h-4 flex-shrink-0 text-pink-600 dark:text-pink-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+              <span>Personal Workspace</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Tip in Desktop Sidebar -->
+        <div class="pt-3 border-t border-[var(--border-color)]">
+          <div class="p-2.5 rounded-xl bg-[#245b70]/8 border border-[#245b70]/15 text-[10px] text-[var(--text-sub)] leading-snug">
+            <span class="font-black text-[#245b70] dark:text-cyan-400 block mb-0.5">Desktop Fast Entry</span>
+            Use <b>Ctrl + Enter</b> inside Add Student to save &amp; auto-advance Roll No.
+          </div>
+        </div>
+      </aside>
+
+      <!-- ================= MAIN CONTENT VIEWPORT ================= -->
+      <main class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[var(--bg-page)] pb-6 transition-colors duration-300">
 
       <!-- 0. HOME / DASHBOARD VIEW (Default opening page) -->
       <section id="view-home" class="space-y-4">
@@ -201,6 +277,9 @@
             </p>
           </div>
         </div>
+
+        <!-- 2 & 3. TODAY'S STATUS + QUICK ATTENDANCE (1 col on Mobile, 2 cols side-by-side on Desktop) -->
+        <div class="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
 
         <!-- 2. TODAY'S STATUS (Dedicated Card) -->
         <div id="dash-today-status-card" class="custom-gradient-header rounded-2xl p-4 sm:p-5 text-white shadow-md border border-white/15 space-y-3.5 transition-all relative overflow-hidden">
@@ -334,6 +413,8 @@
           </button>
         </div>
 
+        </div>
+
         <!-- 4. CAMPUS OVERVIEW (Container with 3 Sub-Cards) -->
         <div class="space-y-2">
           <div class="flex items-center justify-between px-1">
@@ -403,7 +484,7 @@
               <p class="text-[10px] text-[var(--text-sub)]">Manage your school's resources</p>
             </div>
           </div>
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <!-- 1. Classes -->
             <button type="button" id="dash-shortcut-classes" onclick="selectTab('classes')" class="touch-btn bg-teal-500/[0.06] hover:bg-teal-500/[0.12] dark:bg-teal-950/25 dark:hover:bg-teal-950/40 p-3.5 rounded-2xl border border-teal-500/20 shadow-sm flex items-center gap-3 transition active:scale-98 text-left group">
               <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-[#245b70] dark:text-cyan-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
@@ -754,7 +835,7 @@
             <span class="text-[10px] font-black uppercase tracking-wider text-[var(--text-sub)]">Daily Tools</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <!-- Timetable -->
             <button type="button" onclick="openMyTimetable()" class="touch-btn bg-[var(--card-bg)] hover:bg-[#245b70]/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="Open your personal timetable schedule">
               <div class="flex items-center gap-2.5 min-w-0">
@@ -809,7 +890,7 @@
             <span class="text-[10px] font-black uppercase tracking-wider text-[var(--text-sub)]">Reports & Workspace</span>
           </div>
 
-          <div class="grid grid-cols-2 gap-2.5">
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
             <!-- Print Reports -->
             <div id="student-export-section" class="w-full">
               <button type="button" onclick="openPrintDataChoiceModal()" class="touch-btn w-full h-full bg-[var(--card-bg)] hover:bg-emerald-500/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="Print students data & export attendance report">
@@ -1074,7 +1155,7 @@
           </button>
         </div>
 
-        <div class="space-y-2.5 min-h-[50px]" id="class-cards-container" ondragover="handleClassContainerDragOver(event)" ondrop="handleClassContainerDrop(event)">
+        <div class="space-y-2.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0 min-h-[50px]" id="class-cards-container" ondragover="handleClassContainerDragOver(event)" ondrop="handleClassContainerDrop(event)">
           <!-- Populated via renderClassesList() -->
         </div>
       </section>
@@ -1092,7 +1173,7 @@
           </button>
         </div>
 
-        <div class="space-y-2.5 min-h-[50px]" id="subject-cards-container" ondragover="handleSubjectContainerDragOver(event)" ondrop="handleSubjectContainerDrop(event)">
+        <div class="space-y-2.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0 min-h-[50px]" id="subject-cards-container" ondragover="handleSubjectContainerDragOver(event)" ondrop="handleSubjectContainerDrop(event)">
           <!-- Populated via renderSubjectsList() -->
         </div>
       </section>
@@ -1163,8 +1244,8 @@
           </div>
         </div>
 
-        <!-- Students Cards (With Edit & Delete) -->
-        <div class="space-y-2.5" id="student-directory-cards">
+        <!-- Students Cards (With Edit & Delete - Multi-column on Desktop) -->
+        <div class="space-y-2.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0" id="student-directory-cards">
           <!-- Populated via renderStudentsDirectory() -->
         </div>
       </section>
@@ -1199,7 +1280,7 @@
         <select id="teachers-filter-class" class="hidden"><option value="all">All Classes</option></select>
 
         <!-- Teachers Cards Container -->
-        <div class="space-y-3 min-h-[50px]" id="teachers-cards-container" ondragover="handleTeacherContainerDragOver(event)" ondrop="handleTeacherContainerDrop(event)">
+        <div class="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0 min-h-[50px]" id="teachers-cards-container" ondragover="handleTeacherContainerDragOver(event)" ondrop="handleTeacherContainerDrop(event)">
           <!-- Populated via renderTeachersList() -->
         </div>
       </section>
@@ -2882,9 +2963,10 @@
       <div id="modal-timetable" class="hidden"></div>
 
     </main>
+    </div>
 
-    <!-- ================= BOTTOM FOUR TABS (Home, Attendance, Report, Profile - Fixed DOCKED) ================= -->
-    <footer id="app-bottom-nav" class="flex-shrink-0 bg-[var(--card-bg)]/95 backdrop-blur-md border-t border-[var(--border-color)] px-2 py-1.5 flex items-center justify-around shadow-2xl z-30 no-print">
+    <!-- ================= BOTTOM FOUR TABS (Home, Attendance, Report, Profile - Mobile Only < 1024px) ================= -->
+    <footer id="app-bottom-nav" class="flex-shrink-0 lg:hidden bg-[var(--card-bg)]/95 backdrop-blur-md border-t border-[var(--border-color)] px-2 py-1.5 flex items-center justify-around shadow-2xl z-30 no-print">
       <button onclick="selectTab('home')" id="bottom-tab-home" class="flex-1 flex flex-col items-center justify-center py-1 text-[#245b70] dark:text-cyan-400 font-black tab-transition">
         <svg class="w-5 h-5 mb-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
         <span class="text-[11px] font-bold" data-i18n="nav_home">Home</span>
@@ -3720,12 +3802,12 @@
 
   <!-- (Teacher log modal moved inside #app-shell for viewport fitting between header & footer) -->
 
-  <!-- ================= ADD STUDENT MODAL ================= -->
-  <div id="modal-add-student" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md rounded-3xl p-5 shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-y-auto space-y-3.5">
-      <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-2.5">
+  <!-- ================= ADD STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Wide 2-Col + Fast Entry) ================= -->
+  <div id="modal-add-student" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
+    <div class="add-student-dialog bg-[var(--card-bg)] w-full max-w-md lg:max-w-5xl rounded-3xl p-5 lg:p-6 shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-y-auto space-y-3.5 transition-all">
+      <div class="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-2.5">
         <div>
-          <h3 id="modal-add-student-title" class="font-extrabold text-base text-[var(--text-main)]">Add Student</h3>
+          <h3 id="modal-add-student-title" class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Student</h3>
           <div id="modal-add-student-stats" class="flex items-center gap-1.5 mt-0.5 text-[11px] font-bold">
             <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#245b70] text-white shadow-sm">
               <span>Total:</span>
@@ -3735,12 +3817,26 @@
               <span id="modal-add-class-name">Class</span>:
               <span id="modal-add-class-count" class="text-[#245b70] dark:text-cyan-400 font-black">0</span>
             </span>
+            <span id="modal-add-session-counter" class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+              <span>Added Now:</span>
+              <span id="modal-add-session-count" class="font-black">0</span>
+            </span>
           </div>
         </div>
-        <button type="button" onclick="closeStudentModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center font-bold">✕</button>
+        <div class="flex items-center gap-2">
+          <!-- Desktop-Only Fast Mode Toggle (Essential Fields Only) -->
+          <button type="button" id="btn-toggle-fast-student-mode" onclick="toggleAddStudentFastMode()" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] text-xs font-extrabold text-[var(--text-main)] transition active:scale-95" title="Hide optional sections for ultra-fast bulk student entry">
+            <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+            <span id="fast-student-mode-label">Fast Mode: OFF</span>
+          </button>
+          <button type="button" onclick="closeStudentModal()" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 flex items-center justify-center font-bold">✕</button>
+        </div>
       </div>
 
       <form id="form-add-student" onsubmit="handleSaveNewStudent(event)" novalidate class="space-y-3.5">
+        <div class="add-student-desktop-grid space-y-3.5 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0 lg:items-start">
+          <!-- LEFT COLUMN ON DESKTOP: Photo + Basic Info + Family Details -->
+          <div class="space-y-3.5">
         <!-- 1. Photo Upload & Preview (Existing, no crop) -->
         <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] flex items-center gap-3">
           <div class="relative w-16 h-16 rounded-2xl overflow-hidden border border-[#245b70] flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('new-student-photo-file').click()" title="Click to upload student photo">
@@ -3811,7 +3907,10 @@
             </select>
           </div>
         </div>
+        </div>
 
+        <!-- RIGHT COLUMN ON DESKTOP: Personal, Address, Academic & Remarks (Hidden in Fast Mode) -->
+        <div class="add-student-optional-col space-y-3.5">
         <!-- 3. Personal Details (New Section) -->
         <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-2.5 text-xs">
           <div class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">Personal Details</div>
@@ -3995,14 +4094,27 @@
             <p class="text-[10px] text-[var(--text-sub)] mt-0.5">Each remark shows the teacher's avatar, name, subject, date and note, newest first.</p>
           </div>
         </div>
+        </div>
+        </div>
 
-        <div class="flex flex-col gap-2 pt-1">
-          <button id="btn-enroll-student" type="submit" class="touch-btn w-full custom-gradient-btn font-extrabold text-sm rounded-xl shadow-md">
-            Save Student
-          </button>
-          <button type="button" onclick="closeStudentModal()" class="touch-btn w-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
-            Cancel
-          </button>
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 pt-2 border-t border-[var(--border-color)]">
+          <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-sub)]">
+            <kbd class="px-1.5 py-0.5 rounded bg-[var(--bg-page)] border border-[var(--border-color)] text-[10px] font-black">Enter</kbd> Next Field
+            <span class="mx-1">•</span>
+            <kbd class="px-1.5 py-0.5 rounded bg-[var(--bg-page)] border border-[var(--border-color)] text-[10px] font-black">Ctrl + Enter</kbd> Save &amp; Add Next
+          </span>
+          <div class="flex flex-col lg:flex-row-reverse gap-2 lg:w-auto w-full">
+            <button id="btn-enroll-student" type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-extrabold text-sm rounded-xl shadow-md">
+              Save Student
+            </button>
+            <button id="btn-save-add-next-student" type="button" onclick="handleSaveAndAddNextStudent()" class="hidden lg:inline-flex touch-btn px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-md items-center justify-center gap-1.5 transition active:scale-95">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>Save &amp; Add Next</span>
+            </button>
+            <button type="button" onclick="closeStudentModal()" class="touch-btn w-full lg:w-auto lg:px-5 bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
+              Cancel
+            </button>
+          </div>
         </div>
       </form>
     </div>

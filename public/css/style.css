@@ -1209,3 +1209,18 @@ input:checked + .switch-slider:before {
 .sp-modal-pop {
   animation: spModalPop 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
+
+/* ==========================================================================
+   DESKTOP-ONLY RESPONSIVE & FAST STUDENT ENTRY (Mobile < 1024px Untouched)
+   ========================================================================== */
+@media (min-width: 1024px) {
+  #modal-add-student.add-student-fast-mode .add-student-optional-col {
+    display: none !important;
+  }
+  #modal-add-student.add-student-fast-mode .add-student-desktop-grid {
+    grid-template-columns: 1fr !important;
+  }
+  #modal-add-student.add-student-fast-mode .add-student-dialog {
+    max-width: 660px !important;
+  }
+}
