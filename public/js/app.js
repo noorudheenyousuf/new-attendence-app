@@ -6300,7 +6300,7 @@ function setActivityLogFilter(filter) {
 }
 
 function formatActivityLogDetails(log) {
-  const details = log.details || '';
+  let details = log.details || '';
   const actionLower = (log.action || '').toLowerCase();
   const isAttendance = actionLower.includes('attendance') || log.entityType === 'attendance';
 
@@ -6323,18 +6323,16 @@ function formatActivityLogDetails(log) {
     }
 
     if (p !== null || a !== null) {
-      return `
-        <div class="flex items-center gap-1.5 flex-wrap text-[11px] leading-tight">
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">${p !== null ? p : 0} Present</span>
-          <span class="text-[var(--text-sub)] opacity-50">·</span>
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">${a !== null ? a : 0} Absent</span>
-          <span class="text-[var(--text-sub)] opacity-50">·</span>
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold">${l !== null ? l : 0} Leave</span>
-        </div>
-      `;
+      return `<div class="text-[11px] font-medium text-[var(--text-sub)] leading-tight">${p !== null ? p : 0} Present · ${a !== null ? a : 0} Absent · ${l !== null ? l : 0} Leave</div>`;
     }
   }
 
+  if (!details) return '';
+  // Remove redundant parenthesized emails and trailing "by Admin ..." already shown in meta line
+  details = details
+    .replace(/\s*\([^)]*@[^)]*\)/g, '')
+    .replace(/\s+by\s+(?:Admin\s+)?[A-Za-z0-9 ._-]+$/i, '')
+    .trim();
   if (!details) return '';
   return `<div class="text-[11px] text-[var(--text-sub)] truncate leading-tight">${escapeHtml(details)}</div>`;
 }
@@ -6750,9 +6748,76 @@ function handleAdminToggleNotifVibrate(enabled) {
   } catch(_) {}
 }
 
+let activeAdminSubpage = null;
+
+const ADMIN_SECTION_META = {
+  branding: { title: 'App & Campus Branding', sub: 'Logo, icons, app name & campus title' },
+  permissions: { title: 'Access & Permissions', sub: 'Control Teachers tab, edit/delete & print access' },
+  teachers: { title: 'Teachers & Accounts', sub: 'Manage credentials, admin roles & teacher profiles' },
+  academic: { title: 'Academic Year & Promotion', sub: 'Academic year, promotion wizard & alumni directory' },
+  announcements: { title: 'Announcements & Events', sub: 'Create, edit & publish school notices and events' },
+  backup: { title: 'Backup, Archive & Data', sub: 'Year-end archives, CSV/JSON export & danger zone' }
+};
+
+function openAdminSection(sectionKey) {
+  activeAdminSubpage = sectionKey;
+  const hubGrid = document.getElementById('admin-hub-grid');
+  const hubLog = document.getElementById('admin-hub-activity-log');
+  if (hubGrid) hubGrid.classList.add('hidden');
+  if (hubLog) hubLog.classList.add('hidden');
+
+  document.querySelectorAll('.admin-subpage').forEach(el => {
+    el.classList.toggle('hidden', el.id !== `admin-subpage-${sectionKey}`);
+  });
+
+  const meta = ADMIN_SECTION_META[sectionKey];
+  const titleEl = document.getElementById('admin-header-title');
+  const subEl = document.getElementById('admin-header-subtitle');
+  const backPill = document.getElementById('admin-hub-back-pill');
+  if (meta && titleEl) titleEl.textContent = meta.title;
+  if (meta && subEl) subEl.textContent = meta.sub;
+  if (backPill) {
+    backPill.classList.remove('hidden');
+    backPill.classList.add('inline-flex');
+  }
+
+  const mainViewport = document.querySelector('main');
+  if (mainViewport) mainViewport.scrollTop = 0;
+}
+
+function backToAdminHub() {
+  activeAdminSubpage = null;
+  const hubGrid = document.getElementById('admin-hub-grid');
+  const hubLog = document.getElementById('admin-hub-activity-log');
+  if (hubGrid) hubGrid.classList.remove('hidden');
+  if (hubLog) hubLog.classList.remove('hidden');
+
+  document.querySelectorAll('.admin-subpage').forEach(el => el.classList.add('hidden'));
+
+  const titleEl = document.getElementById('admin-header-title');
+  const subEl = document.getElementById('admin-header-subtitle');
+  const backPill = document.getElementById('admin-hub-back-pill');
+  if (titleEl) titleEl.textContent = 'Admin Control Center';
+  if (subEl) subEl.textContent = 'Choose a category below to manage settings & controls';
+  if (backPill) {
+    backPill.classList.add('hidden');
+    backPill.classList.remove('inline-flex');
+  }
+}
+
+function handleAdminBackClick() {
+  if (activeAdminSubpage) {
+    backToAdminHub();
+  } else {
+    closeAdminPanel();
+  }
+}
+
 function openAdminPanel() {
   selectTab('admin');
+  backToAdminHub();
   loadAdminTeachersList();
+  loadActivityLogs();
   if (typeof syncAdminPromotionCard === 'function') syncAdminPromotionCard();
 
   // Scroll to top of main viewport
