@@ -1230,4 +1230,94 @@ input:checked + .switch-slider:before {
     opacity: 0.4;
     pointer-events: none;
   }
+
+  /* 6:00 AM Morning Glassmorphism Theme for Desktop Custom Modals */
+  .desktop-glass-modal {
+    background: linear-gradient(135deg, rgba(30, 77, 95, 0.94) 0%, rgba(36, 91, 112, 0.94) 52%, rgba(18, 54, 68, 0.96) 100%) !important;
+    backdrop-filter: blur(22px);
+    -webkit-backdrop-filter: blur(22px);
+    border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+    box-shadow: 0 25px 60px -12px rgba(9, 28, 36, 0.65) !important;
+  }
+  .desktop-glass-modal h3,
+  .desktop-glass-modal .text-\[var\(--text-main\)\],
+  .desktop-glass-modal .lg\:text-\[var\(--text-main\)\] {
+    color: #ffffff !important;
+  }
+  .desktop-glass-modal p,
+  .desktop-glass-modal label,
+  .desktop-glass-modal .text-\[var\(--text-sub\)\],
+  .desktop-glass-modal .lg\:text-\[var\(--text-sub\)\] {
+    color: rgba(207, 250, 254, 0.85) !important;
+  }
+  .desktop-glass-modal .border-\[var\(--border-color\)\],
+  .desktop-glass-modal .lg\:border-\[var\(--border-color\)\] {
+    border-color: rgba(255, 255, 255, 0.16) !important;
+  }
+  .desktop-glass-modal .desktop-glass-sidebar {
+    background: rgba(255, 255, 255, 0.05) !important;
+  }
+  .desktop-glass-modal .desktop-glass-footer {
+    background: rgba(0, 0, 0, 0.14) !important;
+  }
+  .desktop-glass-modal .student-modal-tab-btn {
+    color: rgba(207, 250, 254, 0.78) !important;
+  }
+  .desktop-glass-modal .student-modal-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.10) !important;
+    color: #ffffff !important;
+  }
+  .desktop-glass-modal .student-modal-tab-btn.active {
+    background: rgba(255, 255, 255, 0.20) !important;
+    color: #ffffff !important;
+    border: 1px solid rgba(255, 255, 255, 0.26);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
+  }
+  .desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]),
+  .desktop-glass-modal select,
+  .desktop-glass-modal textarea,
+  .desktop-glass-modal label:has(> input[type="radio"]) {
+    background: rgba(255, 255, 255, 0.11) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+  }
+  .desktop-glass-modal input::placeholder,
+  .desktop-glass-modal textarea::placeholder {
+    color: rgba(165, 243, 252, 0.55) !important;
+  }
+  .desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]):focus,
+  .desktop-glass-modal select:focus,
+  .desktop-glass-modal textarea:focus {
+    border-color: #67e8f9 !important;
+    box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.25);
+    outline: none;
+  }
+  .desktop-glass-modal select option {
+    background-color: #123644;
+    color: #ffffff;
+  }
+  .desktop-glass-modal input[readonly] {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: rgba(165, 243, 252, 0.9) !important;
+  }
+  .desktop-glass-modal .desktop-glass-close,
+  .desktop-glass-modal .desktop-glass-cancel,
+  .desktop-glass-modal kbd {
+    background: rgba(255, 255, 255, 0.14) !important;
+    border-color: rgba(255, 255, 255, 0.22) !important;
+    color: #ffffff !important;
+  }
+  .desktop-glass-modal .desktop-glass-close:hover,
+  .desktop-glass-modal .desktop-glass-cancel:hover {
+    background: rgba(255, 255, 255, 0.24) !important;
+  }
+  .desktop-glass-modal .custom-gradient-btn {
+    background: linear-gradient(135deg, #ffffff 0%, #cffafe 100%) !important;
+    color: #123644 !important;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22) !important;
+  }
+  .desktop-glass-modal .custom-gradient-btn:hover {
+    filter: brightness(1.04);
+  }
 }

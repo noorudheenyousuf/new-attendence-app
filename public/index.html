@@ -3572,20 +3572,22 @@
   </div>
 
   <!-- ================= ADD CLASS MODAL ================= -->
-  <div id="modal-add-class" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md lg:max-w-lg rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+  <div id="modal-add-class" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-lg rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+      <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Class</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Create a new class and optionally assign a class teacher</p>
         </div>
-        <button type="button" onclick="closeClassModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeClassModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleSaveClass(event)">
+      <form onsubmit="handleSaveClass(event)" class="relative">
         <div class="p-5 lg:p-6 space-y-4">
           <div>
-            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Class Name <span class="text-rose-500">*</span></label>
+            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Class Name <span class="text-rose-400">*</span></label>
             <input type="text" id="input-class-name" required placeholder="e.g. Class 10" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
           </div>
           <div>
@@ -3595,8 +3597,8 @@
             </select>
           </div>
         </div>
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
-          <button type="button" onclick="closeClassModal()" class="hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
+          <button type="button" onclick="closeClassModal()" class="desktop-glass-cancel hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
             Cancel
           </button>
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-bold text-sm rounded-xl shadow-md">
@@ -3608,20 +3610,22 @@
   </div>
 
   <!-- ================= EDIT CLASS MODAL ================= -->
-  <div id="modal-edit-class" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md lg:max-w-lg rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+  <div id="modal-edit-class" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-lg rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+      <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Edit Class</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update class name or class teacher assignment</p>
         </div>
-        <button type="button" onclick="closeEditClassModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeEditClassModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleUpdateClass(event)">
+      <form onsubmit="handleUpdateClass(event)" class="relative">
         <div class="p-5 lg:p-6 space-y-4">
           <div>
-            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Class Name <span class="text-rose-500">*</span></label>
+            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Class Name <span class="text-rose-400">*</span></label>
             <input type="text" id="edit-class-name" required class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
           </div>
           <div>
@@ -3631,8 +3635,8 @@
             </select>
           </div>
         </div>
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
-          <button type="button" onclick="closeEditClassModal()" class="hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
+          <button type="button" onclick="closeEditClassModal()" class="desktop-glass-cancel hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
             Cancel
           </button>
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-bold text-sm rounded-xl shadow-md">
@@ -3644,20 +3648,22 @@
   </div>
 
   <!-- ================= ADD SUBJECT MODAL ================= -->
-  <div id="modal-add-subject" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md lg:max-w-xl rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+  <div id="modal-add-subject" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-xl rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+      <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Subject</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Configure subject details, teacher and class assignment</p>
         </div>
-        <button type="button" onclick="closeSubjectModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeSubjectModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleSaveSubject(event)">
+      <form onsubmit="handleSaveSubject(event)" class="relative">
         <div class="p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-4">
           <div>
-            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Subject Name <span class="text-rose-500">*</span></label>
+            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Subject Name <span class="text-rose-400">*</span></label>
             <input type="text" id="input-sub-name" list="sub-names-datalist" required placeholder="e.g. Mathematics" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
             <datalist id="sub-names-datalist"></datalist>
           </div>
@@ -3679,8 +3685,8 @@
             </select>
           </div>
         </div>
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
-          <button type="button" onclick="closeSubjectModal()" class="hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
+          <button type="button" onclick="closeSubjectModal()" class="desktop-glass-cancel hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
             Cancel
           </button>
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-bold text-sm rounded-xl shadow-md">
@@ -3692,20 +3698,22 @@
   </div>
 
   <!-- ================= EDIT SUBJECT MODAL ================= -->
-  <div id="modal-edit-subject" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md lg:max-w-xl rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+  <div id="modal-edit-subject" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-xl rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+      <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Edit Subject</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update subject name, code, teacher or assigned class</p>
         </div>
-        <button type="button" onclick="closeEditSubjectModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeEditSubjectModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleUpdateSubject(event)">
+      <form onsubmit="handleUpdateSubject(event)" class="relative">
         <div class="p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-4">
           <div>
-            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Subject Name <span class="text-rose-500">*</span></label>
+            <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Subject Name <span class="text-rose-400">*</span></label>
             <input type="text" id="edit-sub-name" required class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
           </div>
           <div>
@@ -3726,8 +3734,8 @@
             </select>
           </div>
         </div>
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
-          <button type="button" onclick="closeEditSubjectModal()" class="hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
+          <button type="button" onclick="closeEditSubjectModal()" class="desktop-glass-cancel hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
             Cancel
           </button>
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-bold text-sm rounded-xl shadow-md">
@@ -3739,21 +3747,23 @@
   </div>
 
   <!-- ================= ADD TEACHER MODAL ================= -->
-  <div id="modal-add-teacher" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-lg lg:max-w-2xl rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+  <div id="modal-add-teacher" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-lg lg:max-w-2xl rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Teacher</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Matches Google login email to connect profile &amp; photo</p>
         </div>
-        <button type="button" onclick="closeAddTeacherModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeAddTeacherModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleSaveTeacher(event)" class="flex flex-col flex-1 min-h-0">
+      <form onsubmit="handleSaveTeacher(event)" class="relative flex flex-col flex-1 min-h-0">
         <div class="p-5 lg:p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-[190px_1fr] gap-4 lg:gap-6 items-start">
           <!-- Left Photo Column -->
-          <div class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:text-center lg:border-r lg:border-[var(--border-color)] lg:pr-5">
-            <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70] flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('new-teacher-photo-file').click()" title="Click to upload custom teacher photo">
+          <div class="desktop-glass-sidebar bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-4 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:text-center lg:border-r lg:border-[var(--border-color)]">
+            <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70] lg:border-white/30 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('new-teacher-photo-file').click()" title="Click to upload custom teacher photo">
               <img id="new-teacher-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E" class="w-full h-full object-cover">
               <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -3761,7 +3771,7 @@
             </div>
             <input type="file" id="new-teacher-photo-file" accept="image/*" class="hidden" onchange="handleTeacherPhotoUpload(event, 'new')">
             <div class="flex-1 min-w-0">
-              <button type="button" onclick="document.getElementById('new-teacher-photo-file').click()" class="hidden lg:inline-block text-xs font-bold text-[#245b70] dark:text-cyan-400 hover:underline mb-1">Change photo</button>
+              <button type="button" onclick="document.getElementById('new-teacher-photo-file').click()" class="hidden lg:inline-block text-xs font-bold text-[#245b70] dark:text-cyan-400 lg:text-cyan-200 hover:underline mb-1">Change photo</button>
               <p class="text-xs font-bold text-[var(--text-main)] lg:hidden">Teacher Photo <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold ml-1" id="new-teacher-photo-label">(Email Linked)</span></p>
               <p class="text-[11px] text-[var(--text-sub)] leading-tight">Click photo to upload, or enter Google Email to sync avatar.</p>
             </div>
@@ -3770,21 +3780,21 @@
           <!-- Right Fields Column -->
           <div class="space-y-4">
             <div>
-              <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Teacher Full Name <span class="text-rose-500">*</span></label>
+              <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Teacher Full Name <span class="text-rose-400">*</span></label>
               <input type="text" id="new-teacher-name" oninput="handleTeacherEmailInput('new')" required placeholder="e.g. John Doe" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
             </div>
             <div>
               <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5 flex items-center justify-between">
                 <span>Email Address <span class="font-normal opacity-75">(optional)</span></span>
-                <span class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold">Google Auth Connected</span>
+                <span class="text-[10px] text-emerald-600 dark:text-emerald-400 lg:text-emerald-300 font-bold">Google Auth Connected</span>
               </label>
               <input type="email" id="new-teacher-email" oninput="handleTeacherEmailInput('new')" placeholder="e.g. teacher@gmail.com" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
             </div>
           </div>
         </div>
 
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
-          <button type="button" onclick="closeAddTeacherModal()" class="hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
+          <button type="button" onclick="closeAddTeacherModal()" class="desktop-glass-cancel hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
             Cancel
           </button>
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-bold text-sm rounded-xl shadow-md">
@@ -3796,22 +3806,24 @@
   </div>
 
   <!-- ================= EDIT TEACHER MODAL ================= -->
-  <div id="modal-edit-teacher" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-lg lg:max-w-2xl rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+  <div id="modal-edit-teacher" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-lg lg:max-w-2xl rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Edit Teacher</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update profile details, email &amp; class/subject assignments</p>
         </div>
-        <button type="button" onclick="closeEditTeacherModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeEditTeacherModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleUpdateTeacher(event)" class="flex flex-col flex-1 min-h-0">
+      <form onsubmit="handleUpdateTeacher(event)" class="relative flex flex-col flex-1 min-h-0">
         <input type="hidden" id="edit-teacher-id">
         <div class="p-5 lg:p-6 overflow-y-auto grid grid-cols-1 lg:grid-cols-[190px_1fr] gap-4 lg:gap-6 items-start">
           <!-- Left Photo Column -->
-          <div class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:text-center lg:border-r lg:border-[var(--border-color)] lg:pr-5">
-            <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70] flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('edit-teacher-photo-file').click()" title="Click to upload custom photo">
+          <div class="desktop-glass-sidebar bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-4 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:text-center lg:border-r lg:border-[var(--border-color)]">
+            <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70] lg:border-white/30 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('edit-teacher-photo-file').click()" title="Click to upload custom photo">
               <img id="edit-teacher-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E" class="w-full h-full object-cover">
               <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
                 <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -3819,7 +3831,7 @@
             </div>
             <input type="file" id="edit-teacher-photo-file" accept="image/*" class="hidden" onchange="handleTeacherPhotoUpload(event, 'edit')">
             <div class="flex-1 min-w-0">
-              <button type="button" onclick="document.getElementById('edit-teacher-photo-file').click()" class="hidden lg:inline-block text-xs font-bold text-[#245b70] dark:text-cyan-400 hover:underline mb-1">Change photo</button>
+              <button type="button" onclick="document.getElementById('edit-teacher-photo-file').click()" class="hidden lg:inline-block text-xs font-bold text-[#245b70] dark:text-cyan-400 lg:text-cyan-200 hover:underline mb-1">Change photo</button>
               <p class="text-xs font-bold text-[var(--text-main)] lg:hidden">Teacher Photo</p>
               <p class="text-[11px] text-[var(--text-sub)] leading-tight">Click photo to upload new image or change avatar.</p>
             </div>
@@ -3828,21 +3840,21 @@
           <!-- Right Fields Column -->
           <div class="space-y-4">
             <div>
-              <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Teacher Full Name <span class="text-rose-500">*</span></label>
+              <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Teacher Full Name <span class="text-rose-400">*</span></label>
               <input type="text" id="edit-teacher-name" oninput="handleTeacherEmailInput('edit')" required class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
             </div>
             <div>
               <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5 flex items-center justify-between">
                 <span>Email Address <span class="font-normal opacity-75">(optional)</span></span>
-                <span id="edit-teacher-google-badge" class="text-[10px] text-emerald-600 dark:text-emerald-400 font-bold"></span>
+                <span id="edit-teacher-google-badge" class="text-[10px] text-emerald-600 dark:text-emerald-400 lg:text-emerald-300 font-bold"></span>
               </label>
               <input type="email" id="edit-teacher-email" oninput="handleTeacherEmailInput('edit')" placeholder="e.g. teacher@gmail.com" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
             </div>
           </div>
         </div>
 
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
-          <button type="button" onclick="closeEditTeacherModal()" class="hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col-reverse lg:flex-row lg:justify-end gap-2">
+          <button type="button" onclick="closeEditTeacherModal()" class="desktop-glass-cancel hidden lg:inline-flex touch-btn px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl items-center justify-center">
             Cancel
           </button>
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-bold text-sm rounded-xl shadow-md">
@@ -3855,46 +3867,49 @@
 
   <!-- (Teacher log modal moved inside #app-shell for viewport fitting between header & footer) -->
 
-  <!-- ================= ADD STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Two-Pane Tabbed Custom Modal) ================= -->
-  <div id="modal-add-student" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="add-student-dialog bg-[var(--card-bg)] w-full max-w-md lg:max-w-[820px] rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col transition-all">
+  <!-- ================= ADD STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
+  <div id="modal-add-student" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
+    <div class="desktop-glass-modal relative add-student-dialog bg-[var(--card-bg)] w-full max-w-md lg:max-w-[820px] rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col transition-all">
+      <div class="hidden lg:block absolute -top-14 -right-14 w-44 h-44 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-12 -left-12 w-36 h-36 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute top-1/2 right-1/4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
       <!-- Header -->
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 id="modal-add-student-title" class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Student</h3>
           <p class="hidden lg:block text-xs text-[var(--text-sub)] mt-0.5">Fill in student information across sections</p>
           <div id="modal-add-student-stats" class="flex items-center gap-1.5 mt-1 text-[11px] font-bold">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#245b70] text-white shadow-sm">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#245b70] lg:bg-white/15 lg:border lg:border-white/20 text-white shadow-sm">
               <span>Total:</span>
               <span id="modal-add-total-count" class="font-black">0</span>
             </span>
-            <span id="modal-add-class-wrapper" class="hidden items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 text-[var(--text-main)] shadow-sm">
+            <span id="modal-add-class-wrapper" class="hidden items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 lg:bg-white/15 lg:border lg:border-white/20 text-[var(--text-main)] shadow-sm">
               <span id="modal-add-class-name">Class</span>:
-              <span id="modal-add-class-count" class="text-[#245b70] dark:text-cyan-400 font-black">0</span>
+              <span id="modal-add-class-count" class="text-[#245b70] dark:text-cyan-400 lg:text-cyan-200 font-black">0</span>
             </span>
-            <span id="modal-add-session-counter" class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/25">
+            <span id="modal-add-session-counter" class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 lg:bg-emerald-400/20 text-emerald-700 dark:text-emerald-300 lg:text-emerald-200 border border-emerald-500/25 lg:border-emerald-300/30">
               <span>Added Now:</span>
               <span id="modal-add-session-count" class="font-black">0</span>
             </span>
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" id="btn-toggle-fast-student-mode" onclick="toggleAddStudentFastMode()" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] text-xs font-extrabold text-[var(--text-main)] transition active:scale-95" title="Hide optional tabs for ultra-fast bulk student entry">
-            <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          <button type="button" id="btn-toggle-fast-student-mode" onclick="toggleAddStudentFastMode()" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-page)] lg:bg-white/15 hover:bg-[#245b70]/10 lg:hover:bg-white/25 border border-[var(--border-color)] lg:border-white/20 text-xs font-extrabold text-[var(--text-main)] transition active:scale-95" title="Hide optional tabs for ultra-fast bulk student entry">
+            <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
             <span id="fast-student-mode-label">Fast Mode: OFF</span>
           </button>
-          <button type="button" onclick="closeStudentModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+          <button type="button" onclick="closeStudentModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
         </div>
       </div>
 
-      <form id="form-add-student" onsubmit="handleSaveNewStudent(event)" novalidate class="flex flex-col flex-1 min-h-0">
+      <form id="form-add-student" onsubmit="handleSaveNewStudent(event)" novalidate class="relative flex flex-col flex-1 min-h-0">
         <!-- Two-Pane Body on Desktop; Stacked on Mobile -->
         <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-4 lg:p-0 space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-[205px_1fr]">
           <!-- LEFT SIDEBAR (Desktop: Photo + Vertical Section Tabs; Mobile: Compact Photo Card) -->
-          <div class="lg:border-r lg:border-[var(--border-color)] lg:p-5 lg:flex lg:flex-col lg:gap-4 lg:bg-[var(--bg-page)]/35">
+          <div class="desktop-glass-sidebar lg:border-r lg:border-[var(--border-color)] lg:p-5 lg:flex lg:flex-col lg:gap-4 lg:bg-[var(--bg-page)]/35">
             <!-- Photo Upload & Preview -->
             <div class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:gap-2 lg:text-center">
-              <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70]/60 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('new-student-photo-file').click()" title="Click to upload student photo">
+              <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70]/60 lg:border-white/30 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('new-student-photo-file').click()" title="Click to upload student photo">
                 <img id="new-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E" class="w-full h-full object-cover">
                 <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -3904,7 +3919,7 @@
               <div class="flex-1 min-w-0 lg:flex-none">
                 <p class="text-xs font-bold text-[var(--text-main)] lg:hidden">Student Photo</p>
                 <p class="text-[10px] text-[var(--text-sub)] mb-1 lg:hidden">(Tap photo to upload / change)</p>
-                <button type="button" onclick="document.getElementById('new-student-photo-file').click()" class="text-[11px] lg:text-xs font-bold text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
+                <button type="button" onclick="document.getElementById('new-student-photo-file').click()" class="text-[11px] lg:text-xs font-bold text-[#245b70] dark:text-cyan-400 lg:text-cyan-200 hover:underline inline-flex items-center gap-1">
                   <svg class="w-3.5 h-3.5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                   <span class="lg:hidden">Choose Photo</span>
                   <span class="hidden lg:inline">Change photo</span>
@@ -4166,7 +4181,7 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 flex-shrink-0">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 flex-shrink-0">
           <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-sub)]">
             <kbd class="px-1.5 py-0.5 rounded bg-[var(--card-bg)] border border-[var(--border-color)] text-[10px] font-black">Enter</kbd> Next
             <span class="mx-1">•</span>
@@ -4176,11 +4191,11 @@
             <button id="btn-enroll-student" type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-extrabold text-sm rounded-xl shadow-md">
               Save Student
             </button>
-            <button id="btn-save-add-next-student" type="button" onclick="handleSaveAndAddNextStudent()" class="hidden lg:inline-flex touch-btn px-5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-sm rounded-xl shadow-md items-center justify-center gap-1.5 transition active:scale-95">
+            <button id="btn-save-add-next-student" type="button" onclick="handleSaveAndAddNextStudent()" class="hidden lg:inline-flex touch-btn px-5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm rounded-xl shadow-md items-center justify-center gap-1.5 transition active:scale-95">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
               <span>Save &amp; Add Next</span>
             </button>
-            <button type="button" onclick="closeStudentModal()" class="touch-btn w-full lg:w-auto lg:px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
+            <button type="button" onclick="closeStudentModal()" class="desktop-glass-cancel touch-btn w-full lg:w-auto lg:px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
               Cancel
             </button>
           </div>
@@ -4189,26 +4204,29 @@
     </div>
   </div>
 
-  <!-- ================= EDIT STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Two-Pane Tabbed Custom Modal) ================= -->
-  <div id="modal-edit-student" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-md lg:max-w-[820px] rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+  <!-- ================= EDIT STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
+  <div id="modal-edit-student" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
+    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-[820px] rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="hidden lg:block absolute -top-14 -right-14 w-44 h-44 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute -bottom-12 -left-12 w-36 h-36 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
+      <div class="hidden lg:block absolute top-1/2 right-1/4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
       <!-- Header -->
-      <div class="flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]" id="edit-student-modal-title">Edit Student</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update student information</p>
         </div>
-        <button type="button" onclick="closeEditStudentModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" onclick="closeEditStudentModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form id="form-edit-student" onsubmit="handleSaveEditedStudent(event)" novalidate class="flex flex-col flex-1 min-h-0">
+      <form id="form-edit-student" onsubmit="handleSaveEditedStudent(event)" novalidate class="relative flex flex-col flex-1 min-h-0">
         <!-- Two-Pane Body on Desktop; Stacked on Mobile -->
         <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-4 lg:p-0 space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-[205px_1fr]">
           <!-- LEFT SIDEBAR -->
-          <div class="lg:border-r lg:border-[var(--border-color)] lg:p-5 lg:flex lg:flex-col lg:gap-4 lg:bg-[var(--bg-page)]/35">
+          <div class="desktop-glass-sidebar lg:border-r lg:border-[var(--border-color)] lg:p-5 lg:flex lg:flex-col lg:gap-4 lg:bg-[var(--bg-page)]/35">
             <!-- 1. Photo -->
             <div class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:gap-2 lg:text-center">
-              <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70]/60 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('edit-student-photo-file').click()" title="Click to change student photo">
+              <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#245b70]/60 lg:border-white/30 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('edit-student-photo-file').click()" title="Click to change student photo">
                 <img id="edit-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E" class="w-full h-full object-cover">
                 <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
@@ -4218,7 +4236,7 @@
               <div class="flex-1 min-w-0 lg:flex-none">
                 <p class="text-xs font-bold text-[var(--text-main)] lg:hidden">Student Photo</p>
                 <p class="text-[10px] text-[var(--text-sub)] mb-1 lg:hidden">(Tap photo to upload / change)</p>
-                <button type="button" onclick="document.getElementById('edit-student-photo-file').click()" class="text-[11px] lg:text-xs font-bold text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
+                <button type="button" onclick="document.getElementById('edit-student-photo-file').click()" class="text-[11px] lg:text-xs font-bold text-[#245b70] dark:text-cyan-400 lg:text-cyan-200 hover:underline inline-flex items-center gap-1">
                   <svg class="w-3.5 h-3.5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
                   <span class="lg:hidden">Change Photo</span>
                   <span class="hidden lg:inline">Change photo</span>
@@ -4477,11 +4495,11 @@
         </div>
 
         <!-- Footer -->
-        <div class="px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col lg:flex-row-reverse lg:items-center gap-2 flex-shrink-0">
+        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col lg:flex-row-reverse lg:items-center gap-2 flex-shrink-0">
           <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-extrabold text-sm rounded-xl shadow-md">
             Save changes
           </button>
-          <button type="button" onclick="closeEditStudentModal()" class="touch-btn w-full lg:w-auto lg:px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
+          <button type="button" onclick="closeEditStudentModal()" class="desktop-glass-cancel touch-btn w-full lg:w-auto lg:px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
             Cancel
           </button>
         </div>
