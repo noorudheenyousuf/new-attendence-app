@@ -4850,6 +4850,17 @@ function showFieldError(prefix, field, msg) {
     errEl.textContent = msg;
     errEl.classList.remove('hidden');
   }
+  const mode = prefix === 'edit' ? 'edit' : 'add';
+  const fieldTabMap = {
+    name: 'basic', studentId: 'basic', roll: 'basic', class: 'basic',
+    studentEmail: 'personal', studentPhone: 'personal',
+    pinCode: 'address',
+    fatherMobile: 'family', motherNumber: 'family', guardianNumber: 'family'
+  };
+  const targetTab = fieldTabMap[field];
+  if (targetTab && typeof switchStudentModalTab === 'function') {
+    switchStudentModalTab(mode, targetTab);
+  }
 }
 
 function clearAllStudentModalErrors(prefix) {
@@ -4948,6 +4959,20 @@ function isStudentFormDirty(prefix) {
 
 let addStudentSessionCount = 0;
 
+function switchStudentModalTab(mode, tabName) {
+  const prefix = mode === 'edit' ? 'edit' : 'add';
+  const tabs = document.querySelectorAll(`[data-student-tab^="${prefix}-"]`);
+  const panes = document.querySelectorAll(`[data-student-pane^="${prefix}-"]`);
+  tabs.forEach(btn => {
+    const isTarget = btn.getAttribute('data-student-tab') === `${prefix}-${tabName}`;
+    btn.classList.toggle('active', isTarget);
+  });
+  panes.forEach(pane => {
+    const isTarget = pane.getAttribute('data-student-pane') === `${prefix}-${tabName}`;
+    pane.classList.toggle('student-modal-pane-inactive', !isTarget);
+  });
+}
+
 function toggleAddStudentFastMode(forceVal = null) {
   const modal = document.getElementById('modal-add-student');
   const btn = document.getElementById('btn-toggle-fast-student-mode');
@@ -4955,6 +4980,7 @@ function toggleAddStudentFastMode(forceVal = null) {
   if (!modal) return;
   const nextState = forceVal !== null ? Boolean(forceVal) : !modal.classList.contains('add-student-fast-mode');
   modal.classList.toggle('add-student-fast-mode', nextState);
+  if (nextState) switchStudentModalTab('add', 'basic');
   if (label) label.textContent = nextState ? 'Fast Mode: ON' : 'Fast Mode: OFF';
   if (btn) {
     btn.classList.toggle('bg-amber-500/15', nextState);
@@ -5082,6 +5108,7 @@ async function openStudentModal() {
   } catch (_) {}
 
   setupAddStudentKeyboardNavigation();
+  switchStudentModalTab('add', 'basic');
   captureStudentFormSnapshot('new');
   document.getElementById('modal-add-student').classList.remove('hidden');
   setTimeout(() => {
@@ -5400,6 +5427,7 @@ async function openEditStudentModal(id) {
     if (newRemInput) newRemInput.value = '';
     renderStudentRemarksList(student, 'edit-student-remarks-list');
 
+    switchStudentModalTab('edit', 'basic');
     captureStudentFormSnapshot('edit');
     document.getElementById('modal-edit-student').classList.remove('hidden');
   } catch (error) {

@@ -1211,16 +1211,23 @@ input:checked + .switch-slider:before {
 }
 
 /* ==========================================================================
-   DESKTOP-ONLY RESPONSIVE & FAST STUDENT ENTRY (Mobile < 1024px Untouched)
+   DESKTOP-ONLY CUSTOM MODALS & TWO-PANE STUDENT FORM (Mobile < 1024px Untouched)
    ========================================================================== */
 @media (min-width: 1024px) {
-  #modal-add-student.add-student-fast-mode .add-student-optional-col {
+  .student-modal-pane-inactive {
     display: none !important;
   }
-  #modal-add-student.add-student-fast-mode .add-student-desktop-grid {
-    grid-template-columns: 1fr !important;
+  .student-modal-tab-btn.active {
+    background: rgba(36, 91, 112, 0.13);
+    color: #245b70;
+    font-weight: 800;
   }
-  #modal-add-student.add-student-fast-mode .add-student-dialog {
-    max-width: 660px !important;
+  .dark .student-modal-tab-btn.active {
+    background: rgba(56, 189, 248, 0.16);
+    color: #67e8f9;
+  }
+  #modal-add-student.add-student-fast-mode .student-modal-tab-btn[data-optional-tab="1"] {
+    opacity: 0.4;
+    pointer-events: none;
   }
 }
