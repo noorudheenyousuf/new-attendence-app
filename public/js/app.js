@@ -5989,6 +5989,16 @@ async function openStudentDetailsModal(studentId) {
       <div id="details-app-access-body" class="space-y-2 text-xs">
         <p class="text-[11px] text-[var(--text-sub)]">Loading connection status...</p>
       </div>
+      <div class="mt-3 pt-2.5 border-t border-[var(--spm-line)] flex items-center justify-between gap-2 flex-wrap">
+        <div class="min-w-0">
+          <div class="text-[11px] font-extrabold text-[var(--spm-ink)]">Student Form Fill Link</div>
+          <div class="text-[10px] text-[var(--spm-mute)]">Share registration form link so student can submit or update details</div>
+        </div>
+        <div class="flex items-center gap-1.5 flex-shrink-0">
+          <button type="button" onclick="copyStudentSubmitOnlyLink()" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[10px] transition active:scale-95">Copy Form Link</button>
+          <button type="button" onclick="shareStudentSubmitOnlyWhatsApp()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition active:scale-95">WhatsApp</button>
+        </div>
+      </div>
     </section>
   ` : '';
 
@@ -6027,10 +6037,10 @@ async function openStudentDetailsModal(studentId) {
       </div>
     ` : ''}
     <div class="spm-body">
-      ${spmSec(userSvg, 'PERSONAL DETAILS', personalTiles ? `<div class="spm-grid">${personalTiles}</div>` : '')}
-      ${spmSec(pinSvg, 'ADDRESS DETAILS', addressTiles ? `<div class="spm-grid">${addressTiles}</div>` : '')}
-      ${spmSec(famSvg, 'FAMILY DETAILS', familyTiles ? `<div class="spm-grid">${familyTiles}</div>` : '')}
       ${spmSec(gradSvg, 'ACADEMIC STATUS', academicHtml)}
+      ${spmSec(pinSvg, 'ADDRESS DETAILS', addressTiles ? `<div class="spm-grid">${addressTiles}</div>` : '')}
+      ${spmSec(userSvg, 'PERSONAL DETAILS', personalTiles ? `<div class="spm-grid">${personalTiles}</div>` : '')}
+      ${spmSec(famSvg, 'FAMILY DETAILS', familyTiles ? `<div class="spm-grid">${familyTiles}</div>` : '')}
       ${appAccessSectionHtml}
       ${remarksSectionHtml}
     </div>

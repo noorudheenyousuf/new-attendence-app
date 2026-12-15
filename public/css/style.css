@@ -1321,3 +1321,24 @@ input:checked + .switch-slider:before {
     filter: brightness(1.04);
   }
 }
+
+/* ==========================================================================
+   MOBILE-ONLY BOTTOM-SHEET MODALS (Desktop >= 1024px Untouched)
+   ========================================================================== */
+@keyframes mobileSheetUp {
+  0% { transform: translateY(100%); opacity: 0.75; }
+  100% { transform: translateY(0); opacity: 1; }
+}
+@media (max-width: 1023.98px) {
+  .mobile-bottom-sheet {
+    animation: mobileSheetUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .mobile-bottom-sheet form,
+  .mobile-bottom-sheet .overflow-y-auto {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+}

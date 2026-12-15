@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Malayalam:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/style.css?v=20">
+  <link rel="stylesheet" href="/css/style.css?v=21">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
@@ -3576,11 +3576,12 @@
   </div>
 
   <!-- ================= ADD CLASS MODAL ================= -->
-  <div id="modal-add-class" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-lg rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+  <div id="modal-add-class" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-lg rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-5 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Class</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Create a new class and optionally assign a class teacher</p>
@@ -3588,8 +3589,8 @@
         <button type="button" onclick="closeClassModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleSaveClass(event)" class="relative">
-        <div class="p-5 lg:p-6 space-y-4">
+      <form onsubmit="handleSaveClass(event)" class="relative flex flex-col flex-1 min-h-0">
+        <div class="p-5 lg:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
           <div>
             <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Class Name <span class="text-rose-400">*</span></label>
             <input type="text" id="input-class-name" required placeholder="e.g. Class 10" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
@@ -3614,11 +3615,12 @@
   </div>
 
   <!-- ================= EDIT CLASS MODAL ================= -->
-  <div id="modal-edit-class" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-lg rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+  <div id="modal-edit-class" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-lg rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-5 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Edit Class</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update class name or class teacher assignment</p>
@@ -3626,8 +3628,8 @@
         <button type="button" onclick="closeEditClassModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleUpdateClass(event)" class="relative">
-        <div class="p-5 lg:p-6 space-y-4">
+      <form onsubmit="handleUpdateClass(event)" class="relative flex flex-col flex-1 min-h-0">
+        <div class="p-5 lg:p-6 space-y-4 overflow-y-auto flex-1 min-h-0">
           <div>
             <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Class Name <span class="text-rose-400">*</span></label>
             <input type="text" id="edit-class-name" required class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
@@ -3652,11 +3654,12 @@
   </div>
 
   <!-- ================= ADD SUBJECT MODAL ================= -->
-  <div id="modal-add-subject" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-xl rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+  <div id="modal-add-subject" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-xl rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-5 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Subject</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Configure subject details, teacher and class assignment</p>
@@ -3664,8 +3667,8 @@
         <button type="button" onclick="closeSubjectModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleSaveSubject(event)" class="relative">
-        <div class="p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-4">
+      <form onsubmit="handleSaveSubject(event)" class="relative flex flex-col flex-1 min-h-0">
+        <div class="p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-4 overflow-y-auto flex-1 min-h-0">
           <div>
             <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Subject Name <span class="text-rose-400">*</span></label>
             <input type="text" id="input-sub-name" list="sub-names-datalist" required placeholder="e.g. Mathematics" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
@@ -3702,11 +3705,12 @@
   </div>
 
   <!-- ================= EDIT SUBJECT MODAL ================= -->
-  <div id="modal-edit-subject" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-4 hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-xl rounded-3xl shadow-2xl border border-[var(--border-color)] overflow-hidden">
+  <div id="modal-edit-subject" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-xl rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-5 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Edit Subject</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update subject name, code, teacher or assigned class</p>
@@ -3714,8 +3718,8 @@
         <button type="button" onclick="closeEditSubjectModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <form onsubmit="handleUpdateSubject(event)" class="relative">
-        <div class="p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-4">
+      <form onsubmit="handleUpdateSubject(event)" class="relative flex flex-col flex-1 min-h-0">
+        <div class="p-5 lg:p-6 grid grid-cols-1 lg:grid-cols-2 gap-3.5 lg:gap-4 overflow-y-auto flex-1 min-h-0">
           <div>
             <label class="block text-xs font-bold text-[var(--text-sub)] mb-1.5">Subject Name <span class="text-rose-400">*</span></label>
             <input type="text" id="edit-sub-name" required class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-4 text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#245b70]">
@@ -3751,11 +3755,12 @@
   </div>
 
   <!-- ================= ADD TEACHER MODAL ================= -->
-  <div id="modal-add-teacher" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-lg lg:max-w-2xl rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+  <div id="modal-add-teacher" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overflow-hidden hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-2xl rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] my-0 lg:my-auto max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-5 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Teacher</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Matches Google login email to connect profile &amp; photo</p>
@@ -3810,11 +3815,12 @@
   </div>
 
   <!-- ================= EDIT TEACHER MODAL ================= -->
-  <div id="modal-edit-teacher" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-lg lg:max-w-2xl rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+  <div id="modal-edit-teacher" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overflow-hidden hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-2xl rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] my-0 lg:my-auto max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-12 -right-12 w-36 h-36 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-10 -left-10 w-32 h-32 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-5 border-b border-[var(--border-color)]">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-5 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Edit Teacher</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update profile details, email &amp; class/subject assignments</p>
@@ -3871,14 +3877,15 @@
 
   <!-- (Teacher log modal moved inside #app-shell for viewport fitting between header & footer) -->
 
-  <!-- ================= ADD STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
-  <div id="modal-add-student" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="desktop-glass-modal relative add-student-dialog bg-[var(--card-bg)] w-full max-w-md lg:max-w-[820px] rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col transition-all">
+  <!-- ================= ADD STUDENT MODAL (Mobile: Bottom-Sheet Edge-to-Edge; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
+  <div id="modal-add-student" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overflow-hidden hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative add-student-dialog bg-[var(--card-bg)] w-full max-w-none lg:max-w-[820px] rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] my-0 lg:my-auto max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col transition-all">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-14 -right-14 w-44 h-44 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-12 -left-12 w-36 h-36 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
       <div class="hidden lg:block absolute top-1/2 right-1/4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
       <!-- Header -->
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 id="modal-add-student-title" class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Student</h3>
           <p class="hidden lg:block text-xs text-[var(--text-sub)] mt-0.5">Fill in student information across sections</p>
@@ -4208,14 +4215,15 @@
     </div>
   </div>
 
-  <!-- ================= EDIT STUDENT MODAL (Mobile: 1-Col untouched; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
-  <div id="modal-edit-student" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-center justify-center p-3 lg:p-6 overflow-y-auto hidden no-print">
-    <div class="desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-md lg:max-w-[820px] rounded-3xl shadow-2xl border border-[var(--border-color)] my-auto max-h-[92vh] overflow-hidden flex flex-col">
+  <!-- ================= EDIT STUDENT MODAL (Mobile: Bottom-Sheet Edge-to-Edge; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
+  <div id="modal-edit-student" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overflow-hidden hidden no-print">
+    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-[820px] rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] my-0 lg:my-auto max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
+      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
       <div class="hidden lg:block absolute -top-14 -right-14 w-44 h-44 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
       <div class="hidden lg:block absolute -bottom-12 -left-12 w-36 h-36 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
       <div class="hidden lg:block absolute top-1/2 right-1/4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
       <!-- Header -->
-      <div class="relative flex items-start justify-between gap-3 px-5 py-4 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
+      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
         <div>
           <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]" id="edit-student-modal-title">Edit Student</h3>
           <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update student information</p>
