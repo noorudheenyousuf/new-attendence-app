@@ -5,6 +5,10 @@
   const STORAGE_KEY = 'registerly_public_submission_id';
   let nextRollByClass = {};
   let uploadedPhotoUrl = '';
+  const urlParams = new URLSearchParams(window.location.search);
+  const prefillSid = (urlParams.get('sid') || '').trim();
+  const prefillSig = (urlParams.get('sig') || '').trim();
+  const isPrefillMode = Boolean(prefillSid && prefillSig);
 
   function escHtml(val) {
     return String(val == null ? '' : val)
@@ -98,7 +102,16 @@
     if (clsEl) clsEl.textContent = data.class || '-';
     if (rollEl) rollEl.textContent = data.roll ? `#${data.roll}` : 'Pending';
 
-    if (status === 'approved') {
+    if (status === 'updated') {
+      iconWrap.className = 'w-16 h-16 mx-auto rounded-3xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center';
+      iconWrap.innerHTML = '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
+      badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+      badge.textContent = 'Updated';
+      title.textContent = 'Details Updated Successfully';
+      message.textContent = `Student profile for ${data.name || 'Student'}${data.class ? ` (${data.class})` : ''} has been updated.`;
+      if (btnResubmit) btnResubmit.classList.add('hidden');
+      if (stepperEl) stepperEl.classList.add('hidden');
+    } else if (status === 'approved') {
       iconWrap.className = 'w-16 h-16 mx-auto rounded-3xl bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center';
       iconWrap.innerHTML = '<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>';
       badge.className = 'inline-flex items-center px-3 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
@@ -298,6 +311,7 @@
     const streamVal = document.getElementById('pub-stream')?.value?.trim() || '';
     const yearVal = document.getElementById('pub-degreeYear')?.value?.trim() || '';
     const payload = {
+      ...(isPrefillMode ? { sid: prefillSid, sig: prefillSig } : {}),
       name,
       class: cls,
       ...(streamVal ? { stream: streamVal } : {}),
@@ -356,10 +370,10 @@
         throw new Error(json.message || 'Submission failed. Please check your inputs.');
       }
 
-      if (json.data && json.data.submissionId) {
+      if (!isPrefillMode && json.data && json.data.submissionId) {
         localStorage.setItem(STORAGE_KEY, json.data.submissionId);
       }
-      renderStatusView(json.data || { status: 'pending', name, class: cls });
+      renderStatusView(json.data || { status: isPrefillMode ? 'updated' : 'pending', name, class: cls });
     } catch (err) {
       showFormError(err.message || 'Could not submit form. Please try again.');
     } finally {
@@ -367,6 +381,80 @@
         btn.disabled = false;
         btn.innerHTML = origHtml;
       }
+    }
+  }
+
+  function applyPrefillStudentData(s) {
+    if (!s) return;
+    const setVal = (id, v) => {
+      const el = document.getElementById(id);
+      if (el && v !== undefined && v !== null) el.value = String(v);
+    };
+
+    setVal('pub-name', s.name || '');
+    const clsSelect = document.getElementById('pub-class');
+    if (clsSelect && s.class) {
+      const matched = Array.from(clsSelect.options).find(o => o.value.toLowerCase() === String(s.class).trim().toLowerCase());
+      if (matched) clsSelect.value = matched.value;
+    }
+    const lvl = levelOf(s.class || '');
+    const wrapStream = document.getElementById('pub-wrap-stream');
+    const wrapDeg = document.getElementById('pub-wrap-degreeYear');
+    if (wrapStream) wrapStream.classList.toggle('hidden', lvl !== 'plus');
+    if (wrapDeg) wrapDeg.classList.toggle('hidden', lvl !== 'degree');
+    setVal('pub-stream', s.stream || s.academicStatus?.stream || '');
+    setVal('pub-degreeYear', s.year || s.academicStatus?.degreeYear || '');
+    if (s.roll !== undefined && s.roll !== null) {
+      setVal('pub-roll', s.roll);
+    }
+
+    if (s.photoUrl) {
+      uploadedPhotoUrl = s.photoUrl;
+      const previewEl = document.getElementById('pub-photo-preview');
+      if (previewEl) previewEl.src = s.photoUrl;
+    } else {
+      handlePublicNameChange();
+    }
+
+    const p = s.personalDetails || {};
+    setVal('pub-dob', p.dob || '');
+    handlePublicDobChange();
+    if (p.gender) {
+      const gRadio = document.querySelector(`input[name="pub-gender"][value="${p.gender}"]`);
+      if (gRadio) gRadio.checked = true;
+    }
+    setVal('pub-bloodGroup', p.bloodGroup || '');
+    setVal('pub-studentEmail', p.studentEmail || '');
+    setVal('pub-studentPhone', p.studentPhone || '');
+
+    const a = s.address || {};
+    setVal('pub-fullAddress', a.fullAddress || '');
+    setVal('pub-place', a.place || '');
+    setVal('pub-district', a.district || '');
+    setVal('pub-state', a.state || '');
+    setVal('pub-pinCode', a.pinCode || '');
+
+    const f = s.familyDetails || {};
+    setVal('pub-fatherName', f.fatherName || '');
+    setVal('pub-motherName', f.motherName || '');
+    setVal('pub-fatherMobile', f.fatherMobile || '');
+    setVal('pub-motherNumber', f.motherNumber || '');
+    setVal('pub-guardian', f.guardian || '');
+    handlePublicGuardianChange();
+    setVal('pub-guardianOccupation', f.guardianOccupation || '');
+    setVal('pub-guardianName', f.guardianName || '');
+    setVal('pub-guardianNumber', f.guardianNumber || '');
+    setVal('pub-guardianRelation', f.guardianRelation || '');
+
+    const ac = s.academicStatus || {};
+    setVal('pub-admissionNo', ac.admissionNo || '');
+    setVal('pub-admissionDate', ac.admissionDate || '');
+    setVal('pub-rank', ac.rank || '');
+    setVal('pub-previousCollege', ac.previousCollege || '');
+
+    const submitBtn = document.getElementById('pub-submit-btn');
+    if (submitBtn) {
+      submitBtn.innerHTML = '<span>Update Student Details</span>';
     }
   }
 
@@ -396,6 +484,21 @@
       }
     } catch (err) {
       showFormError('Unable to load class list. Please refresh the page.');
+    }
+
+    if (isPrefillMode) {
+      try {
+        const preRes = await fetch(`/api/students/public-prefill?sid=${encodeURIComponent(prefillSid)}&sig=${encodeURIComponent(prefillSig)}`);
+        const preJson = await preRes.json();
+        if (preRes.ok && preJson.success && preJson.data) {
+          applyPrefillStudentData(preJson.data);
+          return;
+        }
+        showFormError(preJson.message || 'Could not load existing student details.');
+      } catch (err) {
+        showFormError('Unable to load student details for prefill.');
+      }
+      return;
     }
 
     await refreshPublicSubmissionStatus();

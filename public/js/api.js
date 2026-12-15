@@ -244,6 +244,10 @@ const API = {
     return this.request(`/students/${encodeURIComponent(id)}`);
   },
 
+  async getStudentFormFillLink(id) {
+    return this.request(`/students/${encodeURIComponent(id)}/form-fill-link`);
+  },
+
   async addStudentRemark(studentId, text, subject = '') {
     return this.request(`/students/${encodeURIComponent(studentId)}/remarks`, {
       method: 'POST',

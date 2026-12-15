@@ -25,6 +25,25 @@ const publicSubmitRateLimit = createRateLimiter({
   message: 'Too many registration submissions from this device. Please wait a few minutes and try again.'
 });
 
+function getStudentFormSecret() {
+  return process.env.JWT_SECRET || process.env.SESSION_SECRET || 'registerly-student-form-secret-key';
+}
+
+function signStudentFormToken(studentObjId) {
+  return crypto.createHmac('sha256', getStudentFormSecret())
+    .update(`student-form:${String(studentObjId)}`)
+    .digest('hex')
+    .slice(0, 24);
+}
+
+function verifyStudentFormToken(studentObjId, sig) {
+  if (!studentObjId || !sig || typeof sig !== 'string') return false;
+  const expected = signStudentFormToken(studentObjId);
+  const a = Buffer.from(expected, 'utf8');
+  const b = Buffer.from(sig.trim(), 'utf8');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
 // Helper: Compute next sequential roll number for a class (1..N)
 async function getNextRollForClass(className, scopeFilter = { isPrivate: { $ne: true } }) {
   if (!className || !String(className).trim()) return 1;
@@ -266,6 +285,64 @@ router.get('/public-submit-meta', async (req, res) => {
   }
 });
 
+// @route   GET /api/students/public-prefill
+// @desc    Public prefill of an existing student's details using a staff-issued HMAC signature
+router.get('/public-prefill', async (req, res) => {
+  try {
+    const sid = String(req.query.sid || '').trim();
+    const sig = String(req.query.sig || '').trim();
+    if (!sid || !verifyStudentFormToken(sid, sig)) {
+      return res.status(403).json({ success: false, message: 'Invalid or expired student form link' });
+    }
+    const student = await Student.findOne({ _id: sid, isPrivate: { $ne: true } }).lean();
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+    res.json({
+      success: true,
+      data: {
+        sid: String(student._id),
+        studentId: student.studentId,
+        roll: student.roll,
+        name: student.name || '',
+        class: student.class || '',
+        stream: student.stream || student.academicStatus?.stream || '',
+        year: student.year || student.academicStatus?.degreeYear || '',
+        photoUrl: student.photoUrl || '',
+        personalDetails: student.personalDetails || {},
+        address: student.address || {},
+        familyDetails: student.familyDetails || {},
+        academicStatus: student.academicStatus || {}
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   GET /api/students/:id/form-fill-link
+// @desc    Generate signed pre-fill form URL for an existing student
+router.get('/:id/form-fill-link', authMiddleware, staffMiddleware, async (req, res) => {
+  try {
+    const student = await Student.findOne({ _id: req.params.id, isPrivate: { $ne: true } }).select('_id name studentId').lean();
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+    const sid = String(student._id);
+    const sig = signStudentFormToken(sid);
+    res.json({
+      success: true,
+      data: {
+        sid,
+        sig,
+        path: `/submit-details.html?sid=${encodeURIComponent(sid)}&sig=${encodeURIComponent(sig)}`
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // @route   GET /api/students/public-next-roll
 // @desc    Live next roll number lookup for any selected class (used by public student submit & student app fallback)
 router.get('/public-next-roll', async (req, res) => {
@@ -286,6 +363,8 @@ router.get('/public-next-roll', async (req, res) => {
 router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
   try {
     const {
+      sid,
+      sig,
       name,
       class: studentClass,
       stream,
@@ -307,12 +386,88 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
     }
 
     const cleanClass = String(studentClass).trim();
-    const autoRoll = await getNextRollForClass(cleanClass, { isPrivate: { $ne: true } });
-    const nextId = await Student.getNextStudentId();
-
     const isGuardianOther = familyDetails && familyDetails.guardian === 'Other';
     const cleanStream = (stream !== undefined ? String(stream).trim() : '') || (academicStatus?.stream ? String(academicStatus.stream).trim() : '');
     const cleanYear = (year !== undefined ? String(year).trim() : '') || (academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : '') || (academicStatus?.year ? String(academicStatus.year).trim() : '');
+
+    // If sid + sig are provided, update existing student profile directly
+    if (sid && sig) {
+      if (!verifyStudentFormToken(String(sid).trim(), String(sig).trim())) {
+        return res.status(403).json({ success: false, message: 'Invalid or expired student form link.' });
+      }
+      const existing = await Student.findOne({ _id: String(sid).trim(), isPrivate: { $ne: true } });
+      if (!existing) {
+        return res.status(404).json({ success: false, message: 'Student record not found.' });
+      }
+      existing.name = String(name).trim();
+      existing.class = cleanClass;
+      existing.stream = cleanStream;
+      existing.year = cleanYear;
+      if (photoUrl) existing.photoUrl = sanitizeImageUrl(photoUrl);
+      existing.personalDetails = {
+        dob: personalDetails?.dob ? String(personalDetails.dob).trim() : '',
+        gender: personalDetails?.gender ? String(personalDetails.gender).trim() : '',
+        bloodGroup: personalDetails?.bloodGroup ? String(personalDetails.bloodGroup).trim() : '',
+        studentEmail: personalDetails?.studentEmail ? String(personalDetails.studentEmail).trim().toLowerCase() : '',
+        studentPhone: personalDetails?.studentPhone ? String(personalDetails.studentPhone).replace(/\D/g, '').slice(-10) : ''
+      };
+      existing.address = {
+        fullAddress: address?.fullAddress ? String(address.fullAddress).trim() : '',
+        place: address?.place ? String(address.place).trim() : '',
+        district: address?.district ? String(address.district).trim() : '',
+        state: address?.state ? String(address.state).trim() : '',
+        pinCode: address?.pinCode ? String(address.pinCode).trim() : ''
+      };
+      existing.familyDetails = {
+        fatherName: familyDetails?.fatherName ? String(familyDetails.fatherName).trim() : '',
+        motherName: familyDetails?.motherName ? String(familyDetails.motherName).trim() : '',
+        fatherMobile: familyDetails?.fatherMobile ? String(familyDetails.fatherMobile).trim() : '',
+        fatherWhatsapp: familyDetails?.fatherWhatsapp ? String(familyDetails.fatherWhatsapp).trim() : (existing.familyDetails?.fatherWhatsapp || ''),
+        motherNumber: familyDetails?.motherNumber ? String(familyDetails.motherNumber).trim() : '',
+        guardian: familyDetails?.guardian ? String(familyDetails.guardian).trim() : '',
+        guardianName: isGuardianOther && familyDetails?.guardianName ? String(familyDetails.guardianName).trim() : '',
+        guardianNumber: isGuardianOther && familyDetails?.guardianNumber ? String(familyDetails.guardianNumber).trim() : '',
+        guardianRelation: isGuardianOther && familyDetails?.guardianRelation ? String(familyDetails.guardianRelation).trim() : '',
+        guardianOccupation: familyDetails?.guardianOccupation ? String(familyDetails.guardianOccupation).trim() : ''
+      };
+      existing.academicStatus = {
+        ...(existing.academicStatus || {}),
+        admissionNo: academicStatus?.admissionNo ? String(academicStatus.admissionNo).trim() : '',
+        admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : '',
+        rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
+        previousCollege: academicStatus?.previousCollege ? String(academicStatus.previousCollege).trim() : '',
+        stream: cleanStream,
+        degreeYear: cleanYear
+      };
+      await existing.save();
+
+      await ActivityLog.create({
+        action: `Student Details Updated: ${existing.name}`,
+        details: `Updated via Student Form Link • Class: ${existing.class}`,
+        performedBy: existing.name,
+        role: 'student',
+        entityType: 'student',
+        entityId: existing._id.toString(),
+        canUndo: false
+      });
+
+      return res.json({
+        success: true,
+        updated: true,
+        data: {
+          submissionId: existing._id,
+          status: 'updated',
+          name: existing.name,
+          class: existing.class,
+          roll: existing.roll,
+          studentId: existing.studentId
+        },
+        message: 'Your student details have been updated successfully.'
+      });
+    }
+
+    const autoRoll = await getNextRollForClass(cleanClass, { isPrivate: { $ne: true } });
+    const nextId = await Student.getNextStudentId();
     const newStudent = await Student.create({
       studentId: nextId,
       name: String(name).trim(),

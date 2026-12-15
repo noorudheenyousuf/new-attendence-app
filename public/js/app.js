@@ -1141,6 +1141,8 @@ function updateUserUI() {
     if (assignStrip) assignStrip.classList.add('hidden');
     const adminSection = document.getElementById('admin-settings-section');
     if (adminSection) adminSection.classList.add('hidden');
+    const adminBlock = document.getElementById('settings-admin-only-block');
+    if (adminBlock) adminBlock.classList.add('hidden');
     const desktopAdminBtn = document.getElementById('desktop-nav-admin');
     if (desktopAdminBtn) desktopAdminBtn.classList.add('hidden');
     return;
@@ -1248,9 +1250,11 @@ function updateUserUI() {
 
   // Visibility based on Role:
   const adminSection = document.getElementById('admin-settings-section');
+  const adminBlock = document.getElementById('settings-admin-only-block');
   const desktopAdminBtn = document.getElementById('desktop-nav-admin');
   const isAdminUser = currentUser.role === 'admin';
   if (adminSection) adminSection.classList.toggle('hidden', !isAdminUser);
+  if (adminBlock) adminBlock.classList.toggle('hidden', !isAdminUser);
   if (desktopAdminBtn) desktopAdminBtn.classList.toggle('hidden', !isAdminUser);
 
   // Reload activity logs & profile dashboard stats
@@ -5980,6 +5984,8 @@ async function openStudentDetailsModal(studentId) {
   const chatSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
 
   const isStaff = currentUser && (currentUser.role === 'teacher' || currentUser.role === 'admin');
+  const safeStudentObjId = escapeQuotes(String(student._id || student.studentId || ''));
+  const safeStudentName = escapeQuotes(String(student.name || 'Student'));
   const appAccessSectionHtml = (!student.isPrivate && isStaff) ? `
     <section class="spm-sec" id="details-app-access-card">
       <div class="flex items-center justify-between gap-2 mb-2.5">
@@ -5992,11 +5998,11 @@ async function openStudentDetailsModal(studentId) {
       <div class="mt-3 pt-2.5 border-t border-[var(--spm-line)] flex items-center justify-between gap-2 flex-wrap">
         <div class="min-w-0">
           <div class="text-[11px] font-extrabold text-[var(--spm-ink)]">Student Form Fill Link</div>
-          <div class="text-[10px] text-[var(--spm-mute)]">Share registration form link so student can submit or update details</div>
+          <div class="text-[10px] text-[var(--spm-mute)]">Pre-filled with ${escapeHtml(student.name || 'student')}'s existing details</div>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="copyStudentSubmitOnlyLink()" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[10px] transition active:scale-95">Copy Form Link</button>
-          <button type="button" onclick="shareStudentSubmitOnlyWhatsApp()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition active:scale-95">WhatsApp</button>
+          <button type="button" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[10px] transition active:scale-95">Copy Form Link</button>
+          <button type="button" onclick="sharePrefilledStudentFormWhatsApp('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition active:scale-95">WhatsApp</button>
         </div>
       </div>
     </section>
@@ -6262,20 +6268,34 @@ async function confirmDeleteStudent(id, name, studentId) {
 let cachedActivityLogs = [];
 let currentActivityLogFilter = 'all';
 
+let activityLogsExpanded = false;
+
+function toggleActivityLogsExpanded() {
+  activityLogsExpanded = !activityLogsExpanded;
+  renderActivityLogsList();
+}
+
+function syncActivityLogFilterButtons(filter) {
+  const pairs = [
+    ['btn-log-filter-all', 'btn-log-filter-mine'],
+    ['admin-btn-log-filter-all', 'admin-btn-log-filter-mine']
+  ];
+  pairs.forEach(([allId, mineId]) => {
+    const btnAll = document.getElementById(allId);
+    const btnMine = document.getElementById(mineId);
+    if (!btnAll || !btnMine) return;
+    const activeCls = 'px-2.5 py-0.5 rounded-full bg-[#245b70] text-white shadow-xs font-bold transition';
+    const inactiveCls = 'px-2.5 py-0.5 rounded-full text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition';
+    btnAll.className = filter === 'all' ? activeCls : inactiveCls;
+    btnMine.className = filter === 'mine' ? activeCls : inactiveCls;
+  });
+}
+
 function setActivityLogFilter(filter) {
   window._activityLogFilterUserSet = true;
   currentActivityLogFilter = filter;
-  const btnAll = document.getElementById('btn-log-filter-all');
-  const btnMine = document.getElementById('btn-log-filter-mine');
-  if (btnAll && btnMine) {
-    if (filter === 'all') {
-      btnAll.className = 'px-2 py-0.5 rounded-lg bg-[#245b70] text-white shadow-xs font-bold transition';
-      btnMine.className = 'px-2 py-0.5 rounded-lg text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition';
-    } else {
-      btnMine.className = 'px-2 py-0.5 rounded-lg bg-[#245b70] text-white shadow-xs font-bold transition';
-      btnAll.className = 'px-2 py-0.5 rounded-lg text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition';
-    }
-  }
+  activityLogsExpanded = false;
+  syncActivityLogFilterButtons(filter);
   renderActivityLogsList();
 }
 
@@ -6302,47 +6322,29 @@ function formatActivityLogDetails(log) {
       if (lm) l = parseInt(lm[1], 10);
     }
 
-    let pct = '';
-    const pctMatch = details.match(/\((\d+(?:\.\d+)?%)\)/);
-    if (pctMatch) {
-      pct = pctMatch[1];
-    } else if (p !== null && a !== null) {
-      const total = p + a + (l || 0);
-      pct = total > 0 ? Math.round((p / total) * 100) + '%' : '0%';
-    }
-
     if (p !== null || a !== null) {
       return `
         <div class="flex items-center gap-1.5 flex-wrap text-[11px] leading-tight">
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>${p !== null ? p : 0} Present
-          </span>
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold border border-rose-500/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>${a !== null ? a : 0} Absent
-          </span>
-          ${l !== null && l > 0 ? `
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold border border-amber-500/20">
-            <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>${l} Leave
-          </span>` : (l !== null ? `
-          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[var(--text-sub)] font-semibold border border-[var(--border-color)]">
-            0 Leave
-          </span>` : '')}
-          ${pct ? `
-          <span class="px-1.5 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-black border border-[#245b70]/20 text-[10px]">
-            ${pct}
-          </span>` : ''}
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold">${p !== null ? p : 0} Present</span>
+          <span class="text-[var(--text-sub)] opacity-50">·</span>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold">${a !== null ? a : 0} Absent</span>
+          <span class="text-[var(--text-sub)] opacity-50">·</span>
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-amber-500/10 text-amber-600 dark:text-amber-400 font-bold">${l !== null ? l : 0} Leave</span>
         </div>
       `;
     }
   }
 
   if (!details) return '';
-  return `<div class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-tight">${escapeHtml(details)}</div>`;
+  return `<div class="text-[11px] text-[var(--text-sub)] truncate leading-tight">${escapeHtml(details)}</div>`;
 }
 
 function renderActivityLogsList() {
-  const container = document.getElementById('activity-logs-container');
-  if (!container) return;
+  const containers = [
+    document.getElementById('activity-logs-container'),
+    document.getElementById('admin-activity-logs-container')
+  ].filter(Boolean);
+  if (containers.length === 0) return;
 
   const logs = cachedActivityLogs || [];
   const myName = (currentUser && currentUser.name) ? currentUser.name.trim().toLowerCase() : '';
@@ -6354,44 +6356,46 @@ function renderActivityLogsList() {
       const logEmail = (log.performedByEmail || '').trim().toLowerCase();
       const performed = (log.performedBy || '').trim().toLowerCase();
       const details = (log.details || '').trim().toLowerCase();
-      // Prefer email match for new logs; fall back to name match for old logs without email
       if (myEmail && logEmail) return logEmail === myEmail;
       return performed === myName || performed.includes(myName) || details.includes(myName);
     });
   }
 
   if (filteredLogs.length === 0) {
-    container.innerHTML = `
-      <div class="py-4 px-3 text-center rounded-xl bg-[var(--bg-page)]/60 border border-dashed border-[var(--border-color)]">
-        <svg class="w-6 h-6 mx-auto mb-1 text-[var(--text-sub)] opacity-40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
+    const emptyHtml = `
+      <div class="py-4 px-3 text-center text-[var(--text-sub)]">
         <p class="text-xs font-bold text-[var(--text-main)]">${currentActivityLogFilter === 'mine' ? 'No Actions Yet' : 'No Activity Logs'}</p>
-        <p class="text-[10px] text-[var(--text-sub)] mt-0.5">${currentActivityLogFilter === 'mine' ? 'Your attendance marks and updates will show here.' : 'Recent attendance actions will appear here.'}</p>
+        <p class="text-[10px] mt-0.5">${currentActivityLogFilter === 'mine' ? 'Your attendance marks and updates will show here.' : 'Recent activity will appear here.'}</p>
       </div>
     `;
+    containers.forEach(c => { c.innerHTML = emptyHtml; });
     return;
   }
 
   const isAdmin = currentUser && currentUser.role === 'admin';
+  const LIMIT = 5;
+  const hasMore = filteredLogs.length > LIMIT;
+  const visibleLogs = activityLogsExpanded ? filteredLogs : filteredLogs.slice(0, LIMIT);
 
-  container.innerHTML = filteredLogs.map(log => {
+  const rowsHtml = visibleLogs.map(log => {
     const actionLower = (log.action || '').toLowerCase();
     let dotColor = 'bg-[#245b70]';
-    let dotBorder = 'ring-[#245b70]/30';
+    let dotBorder = 'ring-[#245b70]/25';
     if (log.isUndone) {
       dotColor = 'bg-slate-400';
-      dotBorder = 'ring-slate-400/30';
+      dotBorder = 'ring-slate-400/25';
     } else if (actionLower.includes('attendance')) {
       dotColor = 'bg-emerald-500';
-      dotBorder = 'ring-emerald-500/30';
+      dotBorder = 'ring-emerald-500/25';
     } else if (actionLower.includes('delete') || actionLower.includes('remove')) {
       dotColor = 'bg-rose-500';
-      dotBorder = 'ring-rose-500/30';
+      dotBorder = 'ring-rose-500/25';
     } else if (actionLower.includes('edit') || actionLower.includes('update') || actionLower.includes('change')) {
       dotColor = 'bg-amber-500';
-      dotBorder = 'ring-amber-500/30';
+      dotBorder = 'ring-amber-500/25';
     } else if (actionLower.includes('add') || actionLower.includes('create') || actionLower.includes('new')) {
       dotColor = 'bg-blue-500';
-      dotBorder = 'ring-blue-500/30';
+      dotBorder = 'ring-blue-500/25';
     }
 
     let dateTimeStr = '';
@@ -6399,7 +6403,7 @@ function renderActivityLogsList() {
       const logDate = new Date(log.createdAt);
       const dateFormatted = logDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
       const timeFormatted = logDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
-      dateTimeStr = `${dateFormatted} • ${timeFormatted}`;
+      dateTimeStr = `${dateFormatted} · ${timeFormatted}`;
     }
 
     const _le = (log.performedByEmail || '').toLowerCase();
@@ -6414,52 +6418,49 @@ function renderActivityLogsList() {
     }
 
     const formattedDetails = formatActivityLogDetails(log);
+    const metaParts = [dateTimeStr, _dn ? `by ${escapeHtml(_dn)}` : ''].filter(Boolean).join(' · ');
 
     return `
-      <div id="log-item-${log._id}" class="p-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-start justify-between gap-2.5 ${log.isUndone ? 'opacity-50' : ''} hover:border-[#245b70]/40 transition shadow-2xs">
+      <div id="log-item-${log._id}" class="py-2.5 px-1 flex items-center justify-between gap-2.5 ${log.isUndone ? 'opacity-45' : ''} transition">
         <div class="flex items-start gap-2.5 min-w-0 flex-1">
-          <span class="w-2.5 h-2.5 rounded-full ${dotColor} mt-0.5 flex-shrink-0 ring-2 ${dotBorder}"></span>
-          <div class="flex flex-col gap-1 min-w-0 flex-1">
-            <!-- Line 1: Heading -->
-            <div class="font-extrabold text-[var(--text-main)] text-xs leading-tight">
-              ${escapeHtml(log.action)}
-            </div>
-
-            <!-- Line 2: 2 Present, 2 Absent / Details -->
+          <span class="w-2.5 h-2.5 rounded-full ${dotColor} mt-1 flex-shrink-0 ring-2 ${dotBorder}"></span>
+          <div class="flex flex-col gap-0.5 min-w-0 flex-1">
+            <div class="font-bold text-[var(--text-main)] text-xs leading-snug truncate">${escapeHtml(log.action)}</div>
             ${formattedDetails}
-
-            <!-- Line 3: Date • Time -->
-            ${dateTimeStr ? `
-            <div class="text-[10px] text-[var(--text-sub)] font-medium leading-tight flex items-center gap-1 opacity-80">
-              <svg class="w-2.5 h-2.5 opacity-60 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              <span>${dateTimeStr}</span>
-            </div>` : ''}
-
-            <!-- Line 4: by Teacher -->
-            <div class="text-[10.5px] font-bold text-[#245b70] dark:text-cyan-400 leading-tight">
-              by ${escapeHtml(_dn)}
-            </div>
+            ${metaParts ? `<div class="text-[10.5px] text-[var(--text-sub)] leading-tight truncate">${metaParts}</div>` : ''}
           </div>
         </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0 pt-0.5">
+        <div class="flex items-center flex-shrink-0">
           ${log.isUndone ? `
-            <span class="text-[9.5px] font-bold px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-800 text-slate-600 dark:text-slate-400">Reverted</span>
+            <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[var(--text-sub)]">Reverted</span>
           ` : (isAdmin && log.canUndo ? `
-            <!-- UNDO BUTTON: ONLY shown for Admin accounts as explicitly requested! -->
-            <button onclick="undoLog('${log._id}')" class="px-2.5 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 hover:bg-amber-500 hover:text-white border border-amber-500/30 active:scale-95 transition flex items-center gap-1 shadow-2xs">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-              <span>Undo</span>
+            <button type="button" onclick="undoLog('${log._id}')" title="Undo action" class="w-7 h-7 rounded-lg text-[var(--text-sub)] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10 active:scale-90 transition flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
             </button>
           ` : '')}
         </div>
       </div>
     `;
   }).join('');
+
+  const viewAllBtnHtml = hasMore ? `
+    <div class="pt-2 text-center">
+      <button type="button" onclick="toggleActivityLogsExpanded()" class="text-[11px] font-bold text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1 py-1 px-2 rounded-lg transition">
+        <span>${activityLogsExpanded ? 'Show Less' : `View All Activities (${filteredLogs.length}) →`}</span>
+      </button>
+    </div>
+  ` : '';
+
+  const finalHtml = rowsHtml + viewAllBtnHtml;
+  containers.forEach(c => { c.innerHTML = finalHtml; });
 }
 
 async function loadActivityLogs() {
-  const container = document.getElementById('activity-logs-container');
-  if (!container) return;
+  const containers = [
+    document.getElementById('activity-logs-container'),
+    document.getElementById('admin-activity-logs-container')
+  ].filter(Boolean);
+  if (containers.length === 0) return;
 
   try {
     const res = await API.getLogs();
@@ -6467,12 +6468,7 @@ async function loadActivityLogs() {
       cachedActivityLogs = res.data;
       if (currentUser && currentUser.role === 'teacher' && !window._activityLogFilterUserSet) {
         currentActivityLogFilter = 'mine';
-        const btnAll = document.getElementById('btn-log-filter-all');
-        const btnMine = document.getElementById('btn-log-filter-mine');
-        if (btnAll && btnMine) {
-          btnMine.className = 'px-2 py-0.5 rounded-lg bg-[#245b70] text-white shadow-xs font-bold transition';
-          btnAll.className = 'px-2 py-0.5 rounded-lg text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition';
-        }
+        syncActivityLogFilterButtons('mine');
       }
       renderActivityLogsList();
       updateProfileDashboardKPIs();
@@ -15459,6 +15455,38 @@ function openPortalLinksModal() {
 function closePortalLinksModal() {
   const modal = document.getElementById('modal-portal-links');
   if (modal) modal.classList.add('hidden');
+}
+
+async function copyPrefilledStudentFormLink(studentObjId, studentName) {
+  try {
+    const res = await API.getStudentFormFillLink(studentObjId);
+    if (!res || !res.success || !res.data || !res.data.path) {
+      throw new Error('Could not generate student form link');
+    }
+    const url = `${window.location.origin}${res.data.path}`;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(url);
+      showToast(`Pre-filled form link copied for ${studentName || 'student'}!`);
+    } else {
+      window.prompt('Copy this pre-filled form link:', url);
+    }
+  } catch (err) {
+    showToast(err.message || 'Failed to copy form link', true);
+  }
+}
+
+async function sharePrefilledStudentFormWhatsApp(studentObjId, studentName) {
+  try {
+    const res = await API.getStudentFormFillLink(studentObjId);
+    if (!res || !res.success || !res.data || !res.data.path) {
+      throw new Error('Could not generate student form link');
+    }
+    const url = `${window.location.origin}${res.data.path}`;
+    const text = encodeURIComponent(`Hello ${studentName || 'Student'}, please review and update your student details using your pre-filled form link:\n${url}`);
+    window.open(`https://wa.me/?text=${text}`, '_blank');
+  } catch (err) {
+    showToast(err.message || 'Failed to share form link', true);
+  }
 }
 
 function copyStudentSubmitOnlyLink() {
