@@ -1252,10 +1252,14 @@ function updateUserUI() {
   const adminSection = document.getElementById('admin-settings-section');
   const adminBlock = document.getElementById('settings-admin-only-block');
   const desktopAdminBtn = document.getElementById('desktop-nav-admin');
+  const settingsLogFilterPills = document.getElementById('settings-log-filter-pills');
+  const settingsLogTitle = document.getElementById('settings-activity-log-title');
   const isAdminUser = currentUser.role === 'admin';
   if (adminSection) adminSection.classList.toggle('hidden', !isAdminUser);
   if (adminBlock) adminBlock.classList.toggle('hidden', !isAdminUser);
   if (desktopAdminBtn) desktopAdminBtn.classList.toggle('hidden', !isAdminUser);
+  if (settingsLogFilterPills) settingsLogFilterPills.classList.toggle('hidden', !isAdminUser);
+  if (settingsLogTitle) settingsLogTitle.textContent = isAdminUser ? 'Activity Log' : 'My Activities';
 
   // Reload activity logs & profile dashboard stats
   loadActivityLogs();
@@ -6346,10 +6350,12 @@ function renderActivityLogsList() {
 
   const logs = cachedActivityLogs || [];
   const myName = (currentUser && currentUser.name) ? currentUser.name.trim().toLowerCase() : '';
+  const isTeacherOnly = currentUser && currentUser.role !== 'admin';
+  const effectiveFilter = isTeacherOnly ? 'mine' : currentActivityLogFilter;
 
   let filteredLogs = logs;
   const myEmail = (currentUser && currentUser.email) ? currentUser.email.trim().toLowerCase() : '';
-  if (currentActivityLogFilter === 'mine' && (myName || myEmail)) {
+  if (effectiveFilter === 'mine' && (myName || myEmail)) {
     filteredLogs = logs.filter(log => {
       const logEmail = (log.performedByEmail || '').trim().toLowerCase();
       const performed = (log.performedBy || '').trim().toLowerCase();
@@ -15593,7 +15599,7 @@ async function updateOutcomersBadges() {
     const settingsBadge = document.getElementById('settings-outcomers-badge');
     if (settingsBadge) {
       if (count > 0) {
-        settingsBadge.textContent = `${count} Pending`;
+        settingsBadge.textContent = String(count);
         settingsBadge.classList.remove('hidden');
       } else {
         settingsBadge.classList.add('hidden');
