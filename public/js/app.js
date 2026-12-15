@@ -1141,6 +1141,8 @@ function updateUserUI() {
     if (assignStrip) assignStrip.classList.add('hidden');
     const adminSection = document.getElementById('admin-settings-section');
     if (adminSection) adminSection.classList.add('hidden');
+    const desktopAdminBtn = document.getElementById('desktop-nav-admin');
+    if (desktopAdminBtn) desktopAdminBtn.classList.add('hidden');
     return;
   }
 
@@ -1246,13 +1248,10 @@ function updateUserUI() {
 
   // Visibility based on Role:
   const adminSection = document.getElementById('admin-settings-section');
-  if (adminSection) {
-    if (currentUser.role === 'admin') {
-      adminSection.classList.remove('hidden');
-    } else {
-      adminSection.classList.add('hidden');
-    }
-  }
+  const desktopAdminBtn = document.getElementById('desktop-nav-admin');
+  const isAdminUser = currentUser.role === 'admin';
+  if (adminSection) adminSection.classList.toggle('hidden', !isAdminUser);
+  if (desktopAdminBtn) desktopAdminBtn.classList.toggle('hidden', !isAdminUser);
 
   // Reload activity logs & profile dashboard stats
   loadActivityLogs();
