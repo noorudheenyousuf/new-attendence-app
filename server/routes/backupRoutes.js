@@ -18,6 +18,7 @@ const PromotionBatch = require('../models/PromotionBatch');
 const authMiddleware = require('../middleware/auth');
 const adminMiddleware = require('../middleware/admin');
 const { restoreBackup } = require('../utils/backupRestore');
+const { ensureClassSubjects } = require('../utils/subjectSync');
 const { todayIso } = require('../utils/dateHelper');
 
 function csvEscape(val) {
@@ -129,6 +130,7 @@ router.post('/import', async (req, res) => {
   try {
     const { classes, subjects, students, teachers, attendance } = req.body || {};
     await restoreBackup(req.body || {}, req.user._id);
+    await ensureClassSubjects();
 
     const privateStudentsCount = Array.isArray(students) ? students.filter(s => s.isPrivate).length : 0;
     const privateClassesCount = Array.isArray(classes) ? classes.filter(c => c.isPrivate).length : 0;

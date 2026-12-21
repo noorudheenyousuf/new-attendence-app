@@ -335,7 +335,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     const updated = await Class.findByIdAndUpdate(
       req.params.id,
       updatePayload,
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     await renameClassReferences(oldClass, oldName, cleanName);

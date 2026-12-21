@@ -862,7 +862,7 @@ router.post('/forgot-password/reset-password', otpResetRateLimit, async (req, re
         resetOtpAttempts: { $lt: 5 }
       },
       { $inc: { resetOtpAttempts: 1 } },
-      { new: true }
+      { returnDocument: 'after' }
     ).select(OTP_LOOKUP_SELECT);
 
     if (!claimedUser || !claimedUser.resetOtpHash) {

@@ -233,3 +233,16 @@ test('leave requests need real dates in the right order', async () => {
   assert.equal((await send('2026-03-02', '2026-03-01')).status, 400);
   assert.equal((await send('2026-03-01', '2026-03-02')).status, 201);
 });
+
+test('class subjects without a record are created once, and reading subjects writes nothing', async () => {
+  const { ensureClassSubjects } = require('../server/utils/subjectSync');
+  const admin = await makeUser('admin', 'Admin');
+  await Subject.create({ name: 'Maths', subjectCode: 'M1', assignedClasses: ['Class 9'] });
+  await Class.create({ name: 'Class 10', assignedSubjects: ['maths', 'Physics'] });
+  await admin.as.get('/api/subjects').expect(200);
+  assert.equal(await Subject.countDocuments(), 1);
+  await ensureClassSubjects();
+  await ensureClassSubjects();
+  assert.equal(await Subject.countDocuments(), 3);
+  assert.equal((await Subject.findOne({ name: 'maths' })).subjectCode, 'M1');
+});

@@ -1,8 +1,10 @@
-const CACHE_NAME = 'registerly-cache-v24';
+const CACHE_NAME = 'registerly-cache-v25';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
   '/css/style.css',
+  '/css/tailwind.css',
+  '/js/i18n.js',
   '/js/api.js',
   '/js/app.js',
   '/js/workspace.js',

@@ -114,27 +114,36 @@ function validateStudentOptionalFields({ personalDetails, address, familyDetails
 // Helper: Compute attendance % and sessions {total, present, absent, leave} for a list of students or single student from existing Attendance data
 async function attachAttendanceStatsToStudents(studentsList) {
   if (!Array.isArray(studentsList) || studentsList.length === 0) return [];
-  const allAttendance = await Attendance.find({}, 'records isPrivate ownerEmail').lean();
-  return studentsList.map(stDoc => {
-    const st = stDoc.toObject ? stDoc.toObject() : { ...stDoc };
-    const stIdStr = String(st.studentId);
-    let sessions = 0;
-    let present = 0;
-    let absent = 0;
-    let leave = 0;
-    for (const att of allAttendance) {
-      if (Boolean(att.isPrivate) !== Boolean(st.isPrivate)) continue;
-      if (st.isPrivate && (att.ownerEmail || '').toLowerCase() !== (st.ownerEmail || '').toLowerCase()) continue;
-      if (Array.isArray(att.records)) {
-        const rec = att.records.find(r => String(r.studentId) === stIdStr);
-        if (rec) {
-          sessions++;
-          if (rec.status === 'P') present++;
-          else if (rec.status === 'A') absent++;
-          else if (rec.status === 'L') leave++;
-        }
+  const statsKey = (isPrivate, ownerEmail, studentId) =>
+    `${isPrivate ? (ownerEmail || '').toLowerCase() : ''}|${studentId}`;
+  const ids = [...new Set(studentsList.flatMap(s => studentIdVariants(s.studentId)))];
+  const counted = status => ({ $sum: { $cond: [{ $eq: ['$records.status', status] }, 1, 0] } });
+  const rows = await Attendance.aggregate([
+    { $match: { 'records.studentId': { $in: ids } } },
+    { $project: { records: 1, isPrivate: 1, ownerEmail: 1 } },
+    { $unwind: '$records' },
+    { $match: { 'records.studentId': { $in: ids } } },
+    {
+      $group: {
+        _id: { studentId: '$records.studentId', isPrivate: '$isPrivate', ownerEmail: '$ownerEmail' },
+        sessions: { $sum: 1 },
+        present: counted('P'),
+        absent: counted('A'),
+        leave: counted('L')
       }
     }
+  ]);
+  const stats = new Map();
+  for (const { _id, ...row } of rows) {
+    const key = statsKey(_id.isPrivate, _id.ownerEmail, _id.studentId);
+    const total = stats.get(key) || { sessions: 0, present: 0, absent: 0, leave: 0 };
+    for (const field of Object.keys(total)) total[field] += row[field];
+    stats.set(key, total);
+  }
+  return studentsList.map(stDoc => {
+    const st = stDoc.toObject ? stDoc.toObject() : { ...stDoc };
+    const { sessions, present, absent, leave } = stats.get(statsKey(st.isPrivate, st.ownerEmail, st.studentId)) ||
+      { sessions: 0, present: 0, absent: 0, leave: 0 };
     if (sessions > 0) {
       const percentage = Number(((present / sessions) * 100).toFixed(1));
       st.attendance = Math.round((present / sessions) * 100);
@@ -1389,7 +1398,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     const updated = await Student.findByIdAndUpdate(
       req.params.id,
       mongoUpdate,
-      { new: true }
+      { returnDocument: 'after' }
     );
     if (String(updated.studentId) !== String(oldStudent.studentId)) {
       await moveStudentRecords(updated, oldStudent.studentId, updated.studentId);

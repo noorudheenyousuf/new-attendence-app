@@ -175,3 +175,14 @@ test('reset clears all school data and keeps only admins', async () => {
   }
   assert.deepEqual((await User.find()).map(u => u.role), ['admin']);
 });
+
+test('a promotion made after the restored backup can be run again', async () => {
+  const { admin } = await fillEverything();
+  const backup = JSON.parse((await admin.as.get('/api/backup/export')).text);
+  const promote = () => admin.as.post('/api/promotion/execute').send({ ...years, sourceClasses: ['Class 9'] });
+  await promote().expect(200);
+  await admin.as.post('/api/backup/import').send(backup).expect(200);
+  assert.equal((await Student.findOne()).class, 'Class 9');
+  await promote().expect(200);
+  assert.equal((await Student.findOne()).class, 'Class 10');
+});

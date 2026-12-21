@@ -1,5 +1,6 @@
 require('dotenv').config();
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
@@ -8,6 +9,7 @@ const seedInitialData = require('./utils/seed');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
+const { ensureClassSubjects } = require('./utils/subjectSync');
 const { isTrustedRemoteImageUrl, sanitizeImageUrl, sanitizeMongoObject } = require('./utils/caseHelper');
 
 // Configure reverse-proxy trust safely so req.ip cannot be spoofed directly
@@ -28,6 +30,7 @@ if (!fs.existsSync(uploadsDir)) {
 
 // Security & Body Middleware
 app.disable('x-powered-by');
+app.use(compression());
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
@@ -36,11 +39,11 @@ app.use((req, res, next) => {
   res.setHeader(
     'Content-Security-Policy',
     "default-src 'self'; " +
-    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://www.gstatic.com https://cdn.tailwindcss.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
+    "script-src 'self' 'unsafe-inline' https://accounts.google.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com; " +
     "font-src 'self' data: https://fonts.gstatic.com; " +
     "img-src 'self' data: blob: https:; " +
-    "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://www.gstatic.com https://cdn.tailwindcss.com https://fonts.googleapis.com https://fonts.gstatic.com https://res.cloudinary.com https://images.unsplash.com https://lh3.googleusercontent.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
+    "connect-src 'self' https://accounts.google.com https://oauth2.googleapis.com https://www.googleapis.com https://fonts.googleapis.com https://fonts.gstatic.com https://res.cloudinary.com https://images.unsplash.com https://lh3.googleusercontent.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; " +
     "worker-src 'self' blob:; " +
     "frame-src 'self' https://accounts.google.com; " +
     "object-src 'none'; " +
@@ -249,7 +252,10 @@ app.use((err, req, res, next) => {
 
 // Start only when run directly, so tests can load the app without touching the configured database
 if (require.main === module) {
-  connectDB().then(seedInitialData);
+  connectDB()
+    .then(seedInitialData)
+    .then(ensureClassSubjects)
+    .catch(error => console.error('[Startup Error]', error));
   app.listen(PORT, () => {
     console.log(`[REGISTERLY] Server running on http://localhost:${PORT}`);
   });

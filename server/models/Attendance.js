@@ -60,6 +60,7 @@ const attendanceSchema = new mongoose.Schema({
 }, { timestamps: true });
 
 // Compound index including ownerEmail so private workspace sessions don't collide with main institution sessions
+attendanceSchema.index({ 'records.studentId': 1 });
 attendanceSchema.index({ date: 1, class: 1, subject: 1, ownerEmail: 1 });
 
 module.exports = mongoose.model('Attendance', attendanceSchema);

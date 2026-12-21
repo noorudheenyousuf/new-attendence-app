@@ -108,16 +108,17 @@ async function restoreBackup(data, currentUserId) {
   }
 
   // 2. Check and convert everything before the first write
-  const writes = plan.map(({ field, Model, items }) => ({
+  const writes = await Promise.all(plan.map(async ({ field, Model, items }) => ({
     Model,
-    operations: items.map(({ id, doc }) => {
+    operations: await Promise.all(items.map(async ({ id, doc }) => {
       const source = replaceIds(doc, idMap);
       for (const key of NEVER_RESTORED) delete source[key];
       // The admin running the restore must not lose access
       if (Model === User && id === String(currentUserId)) delete source.role;
       if (Model === User && !source.email) delete source.email;
       const hydrated = new Model({ ...source, _id: id });
-      const invalid = Object.values((hydrated.validateSync() || {}).errors || {})
+      const problems = await hydrated.validate().then(() => ({}), error => error.errors || {});
+      const invalid = Object.values(problems)
         .find(err => err.name === 'CastError' || err.kind === 'enum' || err.name === 'ValidationError');
       if (invalid) throw fail(`Invalid backup file: "${field}" is damaged (${invalid.path || 'record'})`);
       const values = hydrated.toObject({ flattenMaps: true });
@@ -137,13 +138,25 @@ async function restoreBackup(data, currentUserId) {
           upsert: true
         }
       };
-    })
-  }));
+    }))
+  })));
 
   // 3. Write it all, or nothing
   await withTransaction(async (session) => {
     for (const { Model, operations } of writes) {
       if (operations.length) await Model.collection.bulkWrite(operations, session ? { session } : {});
+    }
+    // Promotions made after this backup was taken are reversed by restoring the students, so they must not block a re-run
+    const takenAt = new Date(data.exportDate);
+    if (data.students && !Number.isNaN(takenAt.getTime())) {
+      const later = await PromotionBatch.find({ isUndone: { $ne: true }, createdAt: { $gt: takenAt } })
+        .select('_id').session(session).lean();
+      const ids = later.map(batch => batch._id);
+      await Enrollment.deleteMany({ promotionBatchId: { $in: ids } }).session(session);
+      await PromotionBatch.updateMany(
+        { _id: { $in: ids } },
+        { $set: { isUndone: true, undoneAt: new Date(), undoneBy: 'Backup restore' } }
+      ).session(session);
     }
     const { settings } = data;
     if (settings && (settings.appName || settings.schoolName)) {

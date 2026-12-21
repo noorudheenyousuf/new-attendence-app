@@ -41,43 +41,6 @@ router.get('/', optionalAuth, async (req, res) => {
       }
     }
 
-    // Auto-reconcile class-subject links ONLY for authenticated staff (never trigger DB writes on unauthenticated GETs)
-    if (req.user && (req.user.role === 'admin' || req.user.role === 'teacher')) {
-      try {
-        const publicClasses = await Class.find({ isPrivate: { $ne: true } }).lean();
-        for (const cls of publicClasses) {
-          const clsName = String(cls.name || '').trim();
-          if (!clsName) continue;
-          const assignedSubs = Array.isArray(cls.assignedSubjects) ? cls.assignedSubjects : [];
-          for (const subName of assignedSubs) {
-            const cleanSub = String(subName || '').trim();
-            if (!cleanSub) continue;
-            const exists = await Subject.findOne({
-              name: caseInsensitiveRegex(cleanSub),
-              assignedClasses: caseInsensitiveRegex(clsName),
-              isPrivate: { $ne: true }
-            }).lean();
-            if (!exists) {
-              const template = await Subject.findOne({ name: caseInsensitiveRegex(cleanSub), isPrivate: { $ne: true } }).lean();
-              const code = (template && template.subjectCode)
-                ? template.subjectCode
-                : ((cleanSub.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'SUB') + '101');
-              await Subject.create({
-                name: cleanSub,
-                subjectCode: code,
-                teacher: template ? (template.teacher || '') : '',
-                teacherEmail: template ? (template.teacherEmail || '') : '',
-                assignedClasses: [clsName],
-                isPrivate: false
-              });
-            }
-          }
-        }
-      } catch (syncErr) {
-        console.warn('[Subject Reconcile Warning]', syncErr.message);
-      }
-    }
-
     // Visitors and students only need names; staff details stay with staff
     const isStaff = Boolean(req.user && ['admin', 'teacher'].includes(req.user.role));
     const subjects = await Subject.find(query)

@@ -176,7 +176,7 @@ studentSchema.statics.peekNextStudentId = async function() {
 studentSchema.statics.getNextStudentId = async function() {
   const highest = await this.highestStudentId();
   const next = { $add: [{ $max: [{ $ifNull: ['$seq', 0] }, highest] }, 1] };
-  const reserve = () => Counter.findOneAndUpdate({ _id: ID_SEQUENCE }, [{ $set: { seq: next } }], { upsert: true, new: true });
+  const reserve = () => Counter.findOneAndUpdate({ _id: ID_SEQUENCE }, [{ $set: { seq: next } }], { upsert: true, returnDocument: 'after', updatePipeline: true });
   try {
     return (await reserve()).seq;
   } catch (error) {
