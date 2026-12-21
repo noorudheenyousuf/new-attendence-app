@@ -6021,8 +6021,8 @@ async function openStudentDetailsModal(studentId) {
     ["Mother's Number", motherNumber, 0, motherNumber && telLink(motherNumber)],
     ['Guardian', isGuardianOther ? (guardianName || 'Other') : guardian],
     ['Guardian Occupation', guardianOccupation],
-    ['Guardian Number', isGuardianOther && guardianNumber, 0, isGuardianOther && guardianNumber && telLink(guardianNumber)],
-    ['Relationship', isGuardianOther && guardianRelation]
+    ['Guardian Number', isGuardianOther ? guardianNumber : '', 0, isGuardianOther && guardianNumber && telLink(guardianNumber)],
+    ['Relationship', isGuardianOther ? guardianRelation : '']
   ]);
 
   // 4. ACADEMIC STATUS (Attendance Ring + 4-box Stats + Stream/Year/Admission/Rank/PrevCollege tiles)
@@ -6967,7 +6967,7 @@ async function loadAdminTeachersList() {
               </div>
               <div class="text-[11px] text-[var(--text-sub)] truncate">${escapeHtml(t.email || '')}</div>
             </div>
-            <div class="flex items-center gap-1.5 flex-shrink-0">
+            <div class="flex items-center justify-end gap-1.5 flex-wrap">
               <button onclick="toggleTeacherAdminRole('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-sm ${
                 isAdmin ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#245b70] hover:bg-[#1b4454] text-white'
               }">
@@ -6976,6 +6976,9 @@ async function loadAdminTeachersList() {
               <button onclick="deleteTeacherAccount('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:hover:bg-rose-900 dark:text-rose-300 transition" title="Delete account">
                 Remove
               </button>
+              ${currentUser && String(currentUser._id || currentUser.id) === String(t._id) ? '' : `<button onclick="resetAccountPassword('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+                Reset Password
+              </button>`}
               <button onclick="editTeacherName('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
                 Edit
               </button>
@@ -7015,6 +7018,45 @@ async function toggleTeacherAdminRole(id, name, currentRole) {
   } catch (error) {
     showToast(error.message, true);
   }
+}
+
+// Admin gives a teacher or student a new temporary password; it is shown once
+async function resetAccountPassword(id, name) {
+  const confirmed = await showCustomConfirm({
+    title: 'Reset Password',
+    badge: 'Admin Panel',
+    message: `Reset the password for "${name}"? The old password will stop working and they will be signed out everywhere.`,
+    confirmText: 'Reset',
+    isDanger: true
+  });
+  if (!confirmed) return;
+
+  try {
+    const res = await API.resetAccountPassword(id);
+    const { loginId, temporaryPassword } = res.data;
+    const copy = await showCustomConfirm({
+      title: 'New Password',
+      badge: 'Shown only once',
+      message: `Login: ${loginId}\nPassword: ${temporaryPassword}\n\nGive this to ${name} and ask them to change it after signing in.`,
+      confirmText: 'Copy',
+      cancelText: 'Close'
+    });
+    if (!copy) return;
+    try {
+      await navigator.clipboard.writeText(`Login: ${loginId}\nPassword: ${temporaryPassword}`);
+      showToast('Password copied');
+    } catch (_) {
+      showToast(`Password: ${temporaryPassword}`);
+    }
+  } catch (error) {
+    showToast(error.message || 'Failed to reset password', true);
+  }
+}
+
+function resetSelectedStudentLogin() {
+  const select = document.getElementById('details-manual-link-user-select');
+  if (!select || !select.value) return showToast('Please select a student login first', true);
+  resetAccountPassword(select.value, select.selectedOptions[0].dataset.name);
 }
 
 // USER DIRECTIVE: "also add remove teachers for admin near to make admin"
@@ -16853,9 +16895,14 @@ async function loadStudentAppAccessCard(student) {
             <div class="text-[11px] font-bold text-[var(--text-main)] truncate">Login: ${escapeHtml(loginId)}</div>
             <div class="text-[11px] text-[var(--text-sub)]">Student can access their ID card, timetable & attendance</div>
           </div>
-          <button type="button" onclick="handleUnlinkStudentUser('${sObjId}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
-            Unlink Login
-          </button>
+          <div class="flex items-center gap-1.5 flex-wrap">
+            ${currentRole === 'admin' ? `<button type="button" onclick="resetAccountPassword('${d.linkedUser.id}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-[#245b70]/10 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
+              Reset Password
+            </button>` : ''}
+            <button type="button" onclick="handleUnlinkStudentUser('${sObjId}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
+              Unlink Login
+            </button>
+          </div>
         </div>
       `;
     } else {
@@ -16884,10 +16931,11 @@ async function loadStudentAppAccessCard(student) {
             <div class="flex items-center gap-1.5">
               <select id="details-manual-link-user-select" class="flex-1 bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2 py-1.5 text-[11px] font-bold text-[var(--text-main)]">
                 <option value="">-- Select Student Login --</option>
-                ${d.unlinkedUsers.map(u => `<option value="${u.id}">${escapeHtml(u.name)} (${escapeHtml(u.email || u.username || u.phone || 'Student')})</option>`).join('')}
+                ${d.unlinkedUsers.map(u => `<option value="${u.id}" data-name="${escapeHtml(u.name)}">${escapeHtml(u.name)} (${escapeHtml(u.email || u.username || u.phone || 'Student')})</option>`).join('')}
               </select>
               <button type="button" onclick="handleManualLinkStudentUser('${sObjId}')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-[11px] whitespace-nowrap active:scale-95 transition">Link</button>
             </div>
+            ${currentRole === 'admin' ? `<button type="button" onclick="resetSelectedStudentLogin()" class="px-2.5 py-1.5 rounded-xl bg-[#245b70]/10 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 font-bold text-[11px] transition active:scale-95">Reset Password of Selected Login</button>` : ''}
           </div>
         `
         : '';

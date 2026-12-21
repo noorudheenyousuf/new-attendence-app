@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
+const crypto = require('crypto');
 const AppSettings = require('../models/AppSettings');
 const User = require('../models/User');
 const Attendance = require('../models/Attendance');
@@ -286,6 +287,50 @@ router.put(['/teachers/:id/toggle-admin', '/teachers/:id/make-admin'], async (re
       success: true,
       message: isNowAdmin ? `${teacher.name} is now an Admin` : `${teacher.name} is now a Teacher`,
       data: teacher
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   PUT /api/admin/accounts/:id/reset-password
+// @desc    Set a random temporary password for any other account; it is returned only in this response
+router.put('/accounts/:id/reset-password', async (req, res) => {
+  try {
+    if (!/^[0-9a-fA-F]{24}$/.test(req.params.id)) {
+      return res.status(404).json({ success: false, message: 'Account not found' });
+    }
+    if (String(req.user._id) === req.params.id.toLowerCase()) {
+      return res.status(400).json({ success: false, message: 'Use Change Password for your own account' });
+    }
+    const account = await User.findById(req.params.id);
+    if (!account) {
+      return res.status(404).json({ success: false, message: 'Account not found' });
+    }
+
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    const temporaryPassword = Array.from({ length: 8 }, () => chars[crypto.randomInt(chars.length)]).join('');
+    account.password = await bcrypt.hash(temporaryPassword, 10);
+    // Signs the account out everywhere and cancels any pending OTP
+    account.passwordChangedAt = new Date();
+    account.resetOtpHash = '';
+    account.resetOtpExpires = null;
+    await account.save();
+
+    await ActivityLog.create({
+      action: `Password Reset: ${account.name}`,
+      details: `Password reset by Admin ${req.user.name}`,
+      performedBy: req.user.name,
+      performedByEmail: (req.user.email || '').toLowerCase(),
+      role: 'admin',
+      entityType: 'settings',
+      canUndo: false
+    });
+
+    res.set('Cache-Control', 'no-store');
+    res.json({
+      success: true,
+      data: { loginId: account.email || account.username || account.name, temporaryPassword }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

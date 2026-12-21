@@ -390,6 +390,12 @@ const API = {
     });
   },
 
+  async resetAccountPassword(id) {
+    return this.request(`/admin/accounts/${id}/reset-password`, {
+      method: 'PUT'
+    });
+  },
+
   async reorderTeachers(orderedIds) {
     return this.request('/teachers/reorder', {
       method: 'PUT',

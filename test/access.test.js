@@ -190,3 +190,28 @@ test('signed-out visitors get names only', async () => {
     assert.doesNotMatch(JSON.stringify(res.body), /h@example\.test|Holder/);
   }
 });
+
+test('only an admin can reset a password, and old sessions stop working', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  const teacher = await makeUser('teacher', 'Teacher');
+  const pupil = await makeUser('student', 'Pupil');
+  const url = `/api/admin/accounts/${pupil.user._id}/reset-password`;
+  await teacher.as.put(url).expect(403);
+  await pupil.as.put(url).expect(403);
+  await request(app).put(url).expect(401);
+  await admin.as.put(`/api/admin/accounts/${admin.user._id}/reset-password`).expect(400);
+  await admin.as.put('/api/admin/accounts/nope/reset-password').expect(404);
+
+  // Token issued well before the reset
+  const jwt = require('jsonwebtoken');
+  const oldToken = jwt.sign({ id: pupil.user._id, iat: Math.floor(Date.now() / 1000) - 60 }, process.env.JWT_SECRET);
+  const me = () => request(app).get('/api/auth/me').set('Authorization', `Bearer ${oldToken}`);
+  await me().expect(200);
+  const { body } = await admin.as.put(url).expect(200);
+  await me().expect(401);
+  await request(app).post('/api/auth/login')
+    .send({ email: body.data.loginId, password: body.data.temporaryPassword }).expect(200);
+  const logs = JSON.stringify(await ActivityLog.find().lean());
+  assert.match(logs, /Password Reset: Pupil/);
+  assert.ok(!logs.includes(body.data.temporaryPassword));
+});
