@@ -77,7 +77,11 @@ router.get('/', optionalAuth, async (req, res) => {
       }
     }
 
-    const subjects = await Subject.find(query).sort({ order: 1, createdAt: 1 });
+    // Visitors and students only need names; staff details stay with staff
+    const isStaff = Boolean(req.user && ['admin', 'teacher'].includes(req.user.role));
+    const subjects = await Subject.find(query)
+      .select(isStaff ? '' : 'name subjectCode order assignedClasses')
+      .sort({ order: 1, createdAt: 1 });
     res.json({ success: true, data: subjects });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -137,6 +141,10 @@ router.post('/', authMiddleware, async (req, res) => {
     const userName = req.user ? req.user.name : 'Teacher';
     const userRole = req.user ? req.user.role : 'teacher';
 
+    if (!isPrivateBool && !(await canModifyPublicResource(req.user))) {
+      return res.status(403).json({ success: false, message: 'Permission denied: Adding public subjects is restricted by Administrator settings' });
+    }
+
     const finalCode = (subjectCode && subjectCode.trim())
       ? subjectCode.trim()
       : ((cleanName.replace(/[^a-zA-Z0-9]/g, '').slice(0, 4).toUpperCase() || 'SUB') + '101');
@@ -171,6 +179,7 @@ router.post('/', authMiddleware, async (req, res) => {
 
     let finalSubject;
     let isReassigned = false;
+    const previousState = existingSubject ? existingSubject.toObject() : null;
     if (existingSubject) {
       isReassigned = true;
       const oldClass = (existingSubject.assignedClasses || [])[0] || '';
@@ -217,7 +226,7 @@ router.post('/', authMiddleware, async (req, res) => {
       entityType: 'subject',
       entityId: finalSubject._id.toString(),
       canUndo: true,
-      previousState: null,
+      previousState,
       isPrivate: isPrivateBool,
       ownerEmail: isPrivateBool ? userEmail : ''
     });

@@ -13,21 +13,34 @@ const staffMiddleware = require('../middleware/staff');
 
 router.use(authMiddleware, staffMiddleware);
 
+// Undoing a log without a snapshot deletes the record it points to, so that is only allowed for logs of a real creation
+const CREATION_ACTION = /^((Private )?(Student Enrolled|Subject Added|Class Added|Attendance Marked)|Timetable Slot Added):/;
+const isUndoable = (log) => Boolean(log.canUndo && (log.previousState || CREATION_ACTION.test(log.action || '')));
+
 // @route   GET /api/logs
 // @desc    Get activity logs
-//   - Teachers: get only non-private logs (private workspace logs hidden)
-//   - Admin: gets ALL logs including private ones
+//   - Teachers: only their own non-private actions
+//   - Admin: all logs including private ones
+//   Snapshots hold full student details, so they never leave the server
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const isAdmin = req.user && req.user.role === 'admin';
     let query = {};
     if (!isAdmin) {
-      // For non-admin teachers: only show non-private logs
-      query.isPrivate = { $ne: true };
+      const email = (req.user.email || '').toLowerCase().trim();
+      query = {
+        isPrivate: { $ne: true },
+        $or: [
+          ...(email ? [{ performedByEmail: email }] : []),
+          { performedByEmail: '', performedBy: req.user.name }
+        ]
+      };
     }
-    // Admin gets all logs
-    const logs = await ActivityLog.find(query).sort({ createdAt: -1 }).limit(100);
-    res.json({ success: true, data: logs });
+    const logs = await ActivityLog.find(query).sort({ createdAt: -1 }).limit(100).lean();
+    res.json({
+      success: true,
+      data: logs.map(({ previousState, ...log }) => ({ ...log, canUndo: isUndoable({ ...log, previousState }) }))
+    });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -62,7 +75,7 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
       return res.status(400).json({ success: false, message: 'This action has already been undone' });
     }
 
-    if (log.canUndo === false) {
+    if (!isUndoable(log)) {
       return res.status(400).json({ success: false, message: 'This action cannot be undone' });
     }
 

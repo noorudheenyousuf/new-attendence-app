@@ -39,7 +39,7 @@ const activityLogSchema = new mongoose.Schema({
   },
   canUndo: {
     type: Boolean,
-    default: true
+    default: false
   },
   isUndone: {
     type: Boolean,

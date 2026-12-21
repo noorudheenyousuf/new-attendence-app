@@ -36,11 +36,6 @@ const seedInitialData = async () => {
     }
 
     // Ensure sparse unique index on email
-    try {
-      await User.collection.dropIndex('email_1');
-    } catch (e) {
-      // ignore if index doesn't exist
-    }
     await User.syncIndexes();
 
     // Clean up any previously seeded demo teacher
@@ -70,6 +65,9 @@ const seedInitialData = async () => {
         console.log(`[Seed] First user created as Admin (admin@school.internal | One-time generated password: ${initialAdminPass})`);
       }
     }
+
+    // Demo records are opt-in and only for a brand-new database, never after a reset or cleanup
+    if (process.env.SEED_DEMO_DATA !== 'true' || userCount > 0) return;
 
     // 3. Classes
     const classCount = await Class.countDocuments();

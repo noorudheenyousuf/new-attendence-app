@@ -114,13 +114,10 @@ router.post('/register', authRateLimit, async (req, res) => {
       }
     }
 
-    // Check if existing unlinked student profile matches this email
+    // A matching student profile only decides the role. The email is unverified here, so the profile is linked
+    // later by Google sign-in, a Connect Code, or DOB/phone verification.
     const existingStudent = normalizedEmail
-      ? await Student.findOne({
-          'personalDetails.studentEmail': normalizedEmail,
-          isPrivate: { $ne: true },
-          $or: [{ userId: null }, { userId: { $exists: false } }]
-        })
+      ? await Student.exists({ 'personalDetails.studentEmail': normalizedEmail, isPrivate: { $ne: true } })
       : null;
 
     let role;
@@ -149,18 +146,12 @@ router.post('/register', authRateLimit, async (req, res) => {
       password: hashedPassword,
       role,
       isFirstAccount: role === 'admin',
-      studentRef: existingStudent ? existingStudent._id : null,
       phone: phone ? String(phone).replace(/\D/g, '').slice(-10) : ''
     };
     if (normalizedEmail) userPayload.email = normalizedEmail;
     if (normalizedUsername) userPayload.username = normalizedUsername;
 
     const user = await User.create(userPayload);
-
-    if (existingStudent) {
-      existingStudent.userId = user._id;
-      await existingStudent.save();
-    }
 
     const token = generateToken(user);
     setAuthCookie(res, req, token);
@@ -426,6 +417,9 @@ router.post('/google', authRateLimit, async (req, res) => {
           user.studentRef = existingStudent._id;
           existingStudent.userId = user._id;
           await existingStudent.save();
+          // Whoever set this password never proved they own the email, so it must not open the linked profile
+          user.password = '';
+          user.passwordChangedAt = new Date();
           modified = true;
         }
       }

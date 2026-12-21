@@ -11,6 +11,7 @@ const User = require('../models/User');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const { createRateLimiter } = require('../middleware/rateLimit');
+const { getJwtSecret } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
 
 async function canModifyPublicStudent(user) {
@@ -25,23 +26,27 @@ const publicSubmitRateLimit = createRateLimiter({
   message: 'Too many registration submissions from this device. Please wait a few minutes and try again.'
 });
 
-function getStudentFormSecret() {
-  return process.env.JWT_SECRET || process.env.SESSION_SECRET || 'registerly-student-form-secret-key';
-}
+const FORM_LINK_LIFETIME_MS = 14 * 24 * 60 * 60 * 1000;
 
-function signStudentFormToken(studentObjId) {
-  return crypto.createHmac('sha256', getStudentFormSecret())
-    .update(`student-form:${String(studentObjId)}`)
-    .digest('hex')
-    .slice(0, 24);
+// Token format: <expiry in ms>.<HMAC of student + expiry>
+function signStudentFormToken(studentObjId, expiresAt = Date.now() + FORM_LINK_LIFETIME_MS) {
+  const mac = crypto.createHmac('sha256', getJwtSecret())
+    .update(`student-form:${String(studentObjId)}:${expiresAt}`)
+    .digest('hex');
+  return `${expiresAt}.${mac}`;
 }
 
 function verifyStudentFormToken(studentObjId, sig) {
-  if (!studentObjId || !sig || typeof sig !== 'string') return false;
-  const expected = signStudentFormToken(studentObjId);
-  const a = Buffer.from(expected, 'utf8');
-  const b = Buffer.from(sig.trim(), 'utf8');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  if (!studentObjId || typeof sig !== 'string' || !/^\d{1,15}\.[0-9a-f]{64}$/.test(sig.trim())) return false;
+  const clean = sig.trim();
+  const expiresAt = Number(clean.split('.')[0]);
+  if (expiresAt < Date.now()) return false;
+  return crypto.timingSafeEqual(Buffer.from(signStudentFormToken(studentObjId, expiresAt)), Buffer.from(clean));
+}
+
+function findOutcomer(id, statuses) {
+  if (!/^[0-9a-fA-F]{24}$/.test(String(id))) return null;
+  return Student.findOne({ _id: id, isPrivate: { $ne: true }, registrationStatus: { $in: statuses } });
 }
 
 // Helper: Compute next sequential roll number for a class (1..N)
@@ -399,8 +404,8 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
       if (!existing) {
         return res.status(404).json({ success: false, message: 'Student record not found.' });
       }
+      // Class, rank, admission number and date are managed by the school and stay as they are
       existing.name = String(name).trim();
-      existing.class = cleanClass;
       existing.stream = cleanStream;
       existing.year = cleanYear;
       if (photoUrl) existing.photoUrl = sanitizeImageUrl(photoUrl);
@@ -432,9 +437,6 @@ router.post('/public-submit', publicSubmitRateLimit, async (req, res) => {
       };
       existing.academicStatus = {
         ...(existing.academicStatus || {}),
-        admissionNo: academicStatus?.admissionNo ? String(academicStatus.admissionNo).trim() : '',
-        admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : '',
-        rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
         previousCollege: academicStatus?.previousCollege ? String(academicStatus.previousCollege).trim() : '',
         stream: cleanStream,
         degreeYear: cleanYear
@@ -608,7 +610,7 @@ router.get('/outcomers', authMiddleware, async (req, res) => {
 // @desc    Teacher verifies & approves outcomer, assigning/confirming class & roll
 router.put('/outcomers/:id/approve', authMiddleware, async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await findOutcomer(req.params.id, ['pending', 'rejected']);
     if (!student) {
       return res.status(404).json({ success: false, message: 'Outcomer student not found' });
     }
@@ -661,7 +663,7 @@ router.put('/outcomers/:id/approve', authMiddleware, async (req, res) => {
 // @desc    Teacher rejects an outcomer submission (marks as rejected so student sees status; ?permanent=true deletes permanently)
 router.delete('/outcomers/:id/reject', authMiddleware, async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id);
+    const student = await findOutcomer(req.params.id, req.query.permanent === 'true' ? ['rejected'] : ['pending']);
     if (!student) {
       return res.status(404).json({ success: false, message: 'Outcomer student not found' });
     }
@@ -722,8 +724,8 @@ function generateReadableConnectCode() {
 router.post('/outcomers/:id/merge-into/:targetStudentId', authMiddleware, async (req, res) => {
   try {
     const [outcomer, target] = await Promise.all([
-      Student.findById(req.params.id),
-      Student.findById(req.params.targetStudentId)
+      findOutcomer(req.params.id, ['pending']),
+      findOutcomer(req.params.targetStudentId, ['approved'])
     ]);
     if (!outcomer) return res.status(404).json({ success: false, message: 'Outcomer submission not found' });
     if (!target) return res.status(404).json({ success: false, message: 'Target enrolled student not found' });
@@ -887,7 +889,7 @@ router.post('/:id/link-user', authMiddleware, async (req, res) => {
       Student.findById(req.params.id),
       User.findById(userId)
     ]);
-    if (!student) return res.status(404).json({ success: false, message: 'Student not found.' });
+    if (!student || student.isPrivate) return res.status(404).json({ success: false, message: 'Student not found.' });
     if (!targetUser || targetUser.role !== 'student') {
       return res.status(404).json({ success: false, message: 'Student login account not found.' });
     }
@@ -927,7 +929,7 @@ router.post('/:id/link-user', authMiddleware, async (req, res) => {
 router.post('/:id/unlink-user', authMiddleware, async (req, res) => {
   try {
     const student = await Student.findById(req.params.id);
-    if (!student) return res.status(404).json({ success: false, message: 'Student not found.' });
+    if (!student || student.isPrivate) return res.status(404).json({ success: false, message: 'Student not found.' });
 
     const oldUserId = student.userId;
     student.userId = null;

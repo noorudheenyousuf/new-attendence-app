@@ -396,6 +396,10 @@
     if (clsSelect && s.class) {
       const matched = Array.from(clsSelect.options).find(o => o.value.toLowerCase() === String(s.class).trim().toLowerCase());
       if (matched) clsSelect.value = matched.value;
+      else {
+        clsSelect.add(new Option(s.class, s.class));
+        clsSelect.value = s.class;
+      }
     }
     const lvl = levelOf(s.class || '');
     const wrapStream = document.getElementById('pub-wrap-stream');
@@ -451,6 +455,15 @@
     setVal('pub-admissionDate', ac.admissionDate || '');
     setVal('pub-rank', ac.rank || '');
     setVal('pub-previousCollege', ac.previousCollege || '');
+
+    // The school manages these; the server ignores changes to them from this link
+    ['pub-class', 'pub-admissionNo', 'pub-admissionDate', 'pub-rank'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.disabled = true;
+      el.title = 'Managed by the school';
+      el.classList.add('opacity-60', 'cursor-not-allowed');
+    });
 
     const submitBtn = document.getElementById('pub-submit-btn');
     if (submitBtn) {

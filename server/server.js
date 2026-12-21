@@ -26,12 +26,6 @@ if (!fs.existsSync(uploadsDir)) {
   fs.mkdirSync(uploadsDir, { recursive: true });
 }
 
-// Connect to MongoDB
-connectDB().then(async () => {
-  await seedInitialData();
-  // ensureSubjectsPerClass removed — subjects now use one-class-per-entry model
-});
-
 // Security & Body Middleware
 app.disable('x-powered-by');
 app.use((req, res, next) => {
@@ -253,7 +247,12 @@ app.use((err, req, res, next) => {
   });
 });
 
-// Start Express Server
-app.listen(PORT, () => {
-  console.log(`[REGISTERLY] Server running on http://localhost:${PORT}`);
-});
+// Start only when run directly, so tests can load the app without touching the configured database
+if (require.main === module) {
+  connectDB().then(seedInitialData);
+  app.listen(PORT, () => {
+    console.log(`[REGISTERLY] Server running on http://localhost:${PORT}`);
+  });
+}
+
+module.exports = app;

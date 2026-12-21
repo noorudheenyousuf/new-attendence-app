@@ -530,7 +530,11 @@ router.put('/:id', authMiddleware, async (req, res) => {
         : (typeof assignedSubjects === 'string' && assignedSubjects.trim() ? assignedSubjects.split(',').map(s => s.trim()).filter(Boolean) : []);
     }
 
-    if (phone !== undefined) {
+    if (phone !== undefined && String(phone).trim() !== (teacher.phone || '')) {
+      // The phone number receives password-reset codes
+      if (!isAdminActor && !isSelf) {
+        return res.status(403).json({ success: false, message: "Only administrators can change another teacher's phone number" });
+      }
       teacher.phone = String(phone).trim();
     }
 
@@ -570,7 +574,13 @@ router.put('/:id', authMiddleware, async (req, res) => {
 
     // Role changes are strictly Admin only
     if (role && (role === 'admin' || role === 'teacher')) {
-      if (isAdminActor) {
+      if (isAdminActor && role !== teacher.role) {
+        if (teacher.role === 'student') {
+          return res.status(400).json({ success: false, message: 'Student accounts cannot be given a staff role' });
+        }
+        if (teacher.role === 'admin' && await User.countDocuments({ role: 'admin' }) <= 1) {
+          return res.status(400).json({ success: false, message: 'Cannot remove admin rights from the only remaining admin' });
+        }
         teacher.role = role;
       }
     }

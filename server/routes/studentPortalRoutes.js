@@ -139,7 +139,7 @@ async function getStudentAttendanceData(studentDoc) {
   };
 }
 
-// Find student linked to user (either by userId or studentEmail or studentRef)
+// Find student linked to user (by studentRef or userId; by email only when Google has verified that email)
 async function findLinkedStudent(user) {
   if (!user) return null;
   const userEmail = (user.email || '').toLowerCase().trim();
@@ -151,7 +151,7 @@ async function findLinkedStudent(user) {
   if (!student && user._id) {
     student = await Student.findOne({ userId: user._id });
   }
-  if (!student && userEmail) {
+  if (!student && userEmail && user.googleId) {
     student = await Student.findOne({
       'personalDetails.studentEmail': userEmail,
       isPrivate: { $ne: true },

@@ -253,6 +253,13 @@ router.put(['/teachers/:id/toggle-admin', '/teachers/:id/make-admin'], async (re
       return res.status(404).json({ success: false, message: 'Account not found' });
     }
 
+    if (teacher.role === 'student') {
+      return res.status(400).json({ success: false, message: 'Student accounts cannot be given a staff role' });
+    }
+    if (teacher.role === 'admin' && await User.countDocuments({ role: 'admin' }) <= 1) {
+      return res.status(400).json({ success: false, message: 'Cannot remove admin rights from the only remaining admin' });
+    }
+
     // Toggle role: if admin, become teacher; if teacher, become admin
     const newRole = teacher.role === 'admin' ? 'teacher' : 'admin';
     teacher.role = newRole;

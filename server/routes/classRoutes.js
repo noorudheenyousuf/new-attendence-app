@@ -43,7 +43,11 @@ router.get('/', optionalAuth, async (req, res) => {
       }
     }
 
-    const classes = await Class.find(query).sort({ order: 1, createdAt: 1 });
+    // Visitors and students only need names; staff details stay with staff
+    const isStaff = Boolean(req.user && ['admin', 'teacher'].includes(req.user.role));
+    const classes = await Class.find(query)
+      .select(isStaff ? '' : 'name order assignedSubjects')
+      .sort({ order: 1, createdAt: 1 });
     res.json({ success: true, data: classes });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -113,6 +117,9 @@ router.post('/', authMiddleware, async (req, res) => {
         return res.status(400).json({ success: false, message: `Private class "${cleanName}" already exists in your workspace` });
       }
     } else {
+      if (!(await canModifyPublicResource(req.user))) {
+        return res.status(403).json({ success: false, message: 'Permission denied: Adding public classes is restricted by Administrator settings' });
+      }
       const existing = await Class.findOne({
         name: caseInsensitiveRegex(cleanName),
         isPrivate: { $ne: true }
@@ -139,13 +146,16 @@ router.post('/', authMiddleware, async (req, res) => {
     if (teacherUser) {
       resolvedClassTeacher = teacherUser.name;
       resolvedClassTeacherEmail = (teacherUser.email || '').toLowerCase().trim();
+    }
+    // User.classTeacherOf grants rights on the public class, so private classes never touch it
+    if (teacherUser && !isPrivateBool) {
       await User.updateMany({ _id: { $ne: teacherUser._id }, classTeacherOf: caseInsensitiveRegex(cleanName) }, { $set: { classTeacherOf: '' } });
       if (teacherUser.classTeacherOf && teacherUser.classTeacherOf.toLowerCase() !== cleanName.toLowerCase()) {
-        await Class.updateMany({ name: caseInsensitiveRegex(teacherUser.classTeacherOf), classTeacher: teacherUser.name }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
+        await Class.updateMany({ name: caseInsensitiveRegex(teacherUser.classTeacherOf), classTeacher: teacherUser.name, isPrivate: { $ne: true } }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
       }
       teacherUser.classTeacherOf = cleanName;
       await teacherUser.save();
-    } else if (!resolvedClassTeacher || resolvedClassTeacher === 'Not Assigned') {
+    } else if (!isPrivateBool && (!resolvedClassTeacher || resolvedClassTeacher === 'Not Assigned')) {
       await User.updateMany({ classTeacherOf: caseInsensitiveRegex(cleanName) }, { $set: { classTeacherOf: '' } });
       resolvedClassTeacherEmail = '';
     }
@@ -254,13 +264,15 @@ router.put('/:id', authMiddleware, async (req, res) => {
       if (teacherUser) {
         resolvedClassTeacher = teacherUser.name;
         resolvedClassTeacherEmail = (teacherUser.email || '').toLowerCase().trim();
+      }
+      if (teacherUser && !oldClass.isPrivate) {
         await User.updateMany({ _id: { $ne: teacherUser._id }, classTeacherOf: caseInsensitiveRegex(cleanName) }, { $set: { classTeacherOf: '' } });
         if (teacherUser.classTeacherOf && teacherUser.classTeacherOf.toLowerCase() !== cleanName.toLowerCase()) {
-          await Class.updateMany({ name: caseInsensitiveRegex(teacherUser.classTeacherOf), classTeacher: teacherUser.name }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
+          await Class.updateMany({ name: caseInsensitiveRegex(teacherUser.classTeacherOf), classTeacher: teacherUser.name, isPrivate: { $ne: true } }, { $set: { classTeacher: 'Not Assigned', classTeacherEmail: '' } });
         }
         teacherUser.classTeacherOf = cleanName;
         await teacherUser.save();
-      } else if (!resolvedClassTeacher || resolvedClassTeacher === 'Not Assigned') {
+      } else if (!oldClass.isPrivate && (!resolvedClassTeacher || resolvedClassTeacher === 'Not Assigned')) {
         await User.updateMany({ classTeacherOf: caseInsensitiveRegex(cleanName) }, { $set: { classTeacherOf: '' } });
         resolvedClassTeacherEmail = '';
       }
