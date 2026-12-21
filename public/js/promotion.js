@@ -176,7 +176,7 @@
                 <div class="text-xs font-bold text-[var(--text-main)] truncate flex items-center gap-1.5">
                   ${b.mode === 'reorder' ? `${ICON.award}<span>Roll Reorder</span>` : `${ICON.grad}<span>${esc(b.fromAcademicYear)} → ${esc(b.toAcademicYear)}</span>`}
                 </div>
-                <div class="text-[10px] text-[var(--text-sub)] truncate">
+                <div class="text-[11px] text-[var(--text-sub)] truncate">
                   ${b.summary ? `${b.summary.promoted || 0} Promoted · ${b.summary.retained || 0} Retained · ${b.summary.graduated || 0} Alumni · ${b.summary.tc || 0} TC` : ''}
                 </div>
               </div>
@@ -230,7 +230,7 @@
         <div class="bg-[var(--card-bg)] w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-[var(--border-color)] space-y-4">
           <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
             <div>
-              <span class="text-[10px] font-black uppercase tracking-wider text-teal-600 dark:text-teal-400">Active Session</span>
+              <span class="text-[11px] font-black uppercase tracking-wider text-teal-600 dark:text-teal-400">Active Session</span>
               <h3 class="text-base font-black text-[var(--text-main)]">Academic Year ${esc(yr)}</h3>
             </div>
             <button type="button" onclick="closePromotionModal('modal-academic-year-quick')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--text-sub)] font-bold flex items-center justify-center">✕</button>
@@ -296,9 +296,9 @@
             <div class="min-w-0">
               <div class="flex items-center gap-2">
                 <h3 class="text-sm sm:text-base font-black text-[var(--text-main)] truncate">Student Promotion Wizard</h3>
-                <span id="promo-year-pill" class="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300">Loading...</span>
+                <span id="promo-year-pill" class="text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300">Loading...</span>
               </div>
-              <p class="text-[10px] text-[var(--text-sub)]">Smart 3-Tier Rank Roll Numbers · 1-Click Undo Safe</p>
+              <p class="text-[11px] text-[var(--text-sub)]">Smart 3-Tier Rank Roll Numbers · 1-Click Undo Safe</p>
             </div>
             <button type="button" onclick="closePromotionModal('modal-promotion-wizard')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--text-sub)] font-bold flex items-center justify-center flex-shrink-0">✕</button>
           </div>
@@ -425,7 +425,7 @@
           const primaryLabel = isLastOrAlumni ? 'Graduate' : 'Promote';
           const rollArrow = (act === 'graduate' || act === 'tc')
             ? `<span class="text-[11px] font-bold text-amber-600 dark:text-amber-400 inline-flex items-center gap-1">Roll #${esc(st.currentRoll)} → ${act === 'graduate' ? `${ICON.grad} Alumni` : `${ICON.file} TC / Left`}</span>`
-            : `<span class="text-[11px] font-bold text-teal-700 dark:text-teal-300">Roll #${esc(st.currentRoll)} → New #${esc(st.newRoll)}</span> <span class="text-[10px] text-[var(--text-sub)]">(${esc(st.newClass)})</span>`;
+            : `<span class="text-[11px] font-bold text-teal-700 dark:text-teal-300">Roll #${esc(st.currentRoll)} → New #${esc(st.newRoll)}</span> <span class="text-[11px] text-[var(--text-sub)]">(${esc(st.newClass)})</span>`;
 
           return `
             <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2">
@@ -433,15 +433,15 @@
               <div class="flex items-center justify-between gap-2">
                 <div class="font-extrabold text-xs text-[var(--text-main)] truncate">${esc(st.name)}</div>
                 ${st.parsedRank !== null
-                  ? `<span class="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">${ICON.award} Rank ${st.parsedRank}</span>`
-                  : `<span class="flex-shrink-0 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[var(--text-sub)]">ID ${esc(st.studentId)}</span>`
+                  ? `<span class="flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/25">${ICON.award} Rank ${st.parsedRank}</span>`
+                  : `<span class="flex-shrink-0 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-slate-200/70 dark:bg-slate-800 text-[var(--text-sub)]">ID ${esc(st.studentId)}</span>`
                 }
               </div>
 
               <!-- Row 2: Live Roll Preview -->
               <div class="flex items-center justify-between gap-2 flex-wrap">
                 <div>${rollArrow}</div>
-                <span class="text-[10px] text-[var(--text-sub)]">${esc(st.rollOrderReason || '')}</span>
+                <span class="text-[11px] text-[var(--text-sub)]">${esc(st.rollOrderReason || '')}</span>
               </div>
 
               <!-- Row 3: 3-Button Segmented Pill -->
@@ -478,7 +478,7 @@
               <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-2">
                 <div class="min-w-0">
                   <div class="text-xs font-extrabold text-[var(--text-main)] truncate">${esc(c.name)}</div>
-                  <div class="text-[10px] text-[var(--text-sub)]">${c.studentCount} students · ${c.rankedCount} ranked</div>
+                  <div class="text-[11px] text-[var(--text-sub)]">${c.studentCount} students · ${c.rankedCount} ranked</div>
                 </div>
                 <select onchange="setWholeSchoolMapping('${escJs(c.name)}', this.value)" class="touch-input bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text-main)] max-w-[52%]">
                   ${targetOptionsFor(mapped)}
@@ -505,11 +505,11 @@
       <div class="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2.5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div>
-            <label class="block text-[10px] font-bold text-[var(--text-sub)] mb-1">Next Academic Year</label>
+            <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Next Academic Year</label>
             <input type="text" value="${esc(PromoState.toAcademicYear)}" onchange="setPromotionNextYear(this.value)" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--text-main)]" placeholder="2027-28">
           </div>
           <div>
-            <label class="block text-[10px] font-bold text-[var(--text-sub)] mb-1">New Roll Number Order</label>
+            <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">New Roll Number Order</label>
             <select onchange="setPromotionRollMode(this.value)" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--text-main)]">
               <option value="rank" ${PromoState.rollOrderMode === 'rank' ? 'selected' : ''}>By Rank (Smart Auto)</option>
               <option value="previous" ${PromoState.rollOrderMode === 'previous' ? 'selected' : ''}>Keep Previous Roll</option>
@@ -521,13 +521,13 @@
         ${!isWhole ? `
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
             <div>
-              <label class="block text-[10px] font-bold text-[var(--text-sub)] mb-1">Source Class</label>
+              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Source Class</label>
               <select onchange="setPromotionSourceClass(this.value)" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--text-main)]">
                 ${classOptionsHtml}
               </select>
             </div>
             <div>
-              <label class="block text-[10px] font-bold text-[var(--text-sub)] mb-1">Promote To</label>
+              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Promote To</label>
               <select onchange="setWholeSchoolMapping('${escJs(PromoState.selectedClass)}', this.value)" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs font-bold text-[var(--text-main)]">
                 ${targetOptionsFor(destTarget)}
               </select>
@@ -535,12 +535,12 @@
           </div>
           ${selectedClsObj ? `
             <div class="flex items-center justify-between gap-2 pt-1 flex-wrap">
-              <span class="text-[10px] text-[var(--text-sub)] inline-flex items-center gap-1">
+              <span class="text-[11px] text-[var(--text-sub)] inline-flex items-center gap-1">
                 ${selectedClsObj.rankedCount > 0
                   ? `${ICON.award} ${selectedClsObj.rankedCount} ranked · ${selectedClsObj.unrankedCount} unranked`
                   : `${ICON.info} No ranks entered — will preserve Roll #1..N automatically`}
               </span>
-              <button type="button" onclick="reorderCurrentClassRollsByRank()" class="text-[10px] font-black text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
+              <button type="button" onclick="reorderCurrentClassRollsByRank()" class="text-[11px] font-black text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
                 ${ICON.award}<span>Re-order Existing Rolls by Rank Only</span>
               </button>
             </div>
@@ -592,22 +592,22 @@
         <div class="text-[11px] text-[var(--text-main)] font-semibold">
           Total: <b>${sum.total}</b> · Promote: <b>${sum.promoted}</b> · Retain: <b>${sum.retained}</b> · Graduate: <b>${sum.graduated}</b> · TC: <b>${sum.tc}</b>
         </div>
-        <div class="text-[10px] text-[var(--text-sub)]">A full undo snapshot will be saved automatically so you can revert with 1 click anytime.</div>
+        <div class="text-[11px] text-[var(--text-sub)]">A full undo snapshot will be saved automatically so you can revert with 1 click anytime.</div>
       </div>
 
       ${groups.map(g => `
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2">
           <div class="flex items-center justify-between">
             <div class="text-xs font-black text-[var(--text-main)]">Destination: ${esc(g.className)}</div>
-            <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300">${g.count} students · ${esc(g.appliedMode)}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300">${g.count} students · ${esc(g.appliedMode)}</span>
           </div>
           <div class="divide-y divide-[var(--border-color)] max-h-48 overflow-y-auto">
             ${g.students.map(s => `
               <div class="py-1.5 flex items-center justify-between gap-2 text-[11px]">
                 <div class="min-w-0 truncate">
                   <span class="font-bold text-[var(--text-main)]">${esc(s.name)}</span>
-                  ${s.parsedRank !== null ? `<span class="ml-1 inline-flex items-center gap-0.5 text-[10px] text-amber-600 dark:text-amber-400 font-bold">${ICON.award}R${s.parsedRank}</span>` : ''}
-                  ${s.action === 'retain' ? `<span class="ml-1 text-[10px] text-amber-600 font-bold">(Retained)</span>` : ''}
+                  ${s.parsedRank !== null ? `<span class="ml-1 inline-flex items-center gap-0.5 text-[11px] text-amber-600 dark:text-amber-400 font-bold">${ICON.award}R${s.parsedRank}</span>` : ''}
+                  ${s.action === 'retain' ? `<span class="ml-1 text-[11px] text-amber-600 font-bold">(Retained)</span>` : ''}
                 </div>
                 <span class="flex-shrink-0 font-bold text-teal-700 dark:text-teal-300">#${esc(s.currentRoll)} → #${esc(s.newRoll)}</span>
               </div>
@@ -623,7 +623,7 @@
             ${exitItems.map(s => `
               <div class="py-1.5 flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-bold text-[var(--text-main)] truncate">${esc(s.name)} (${esc(s.currentClass)})</span>
-                <span class="flex-shrink-0 inline-flex items-center gap-1 text-[10px] font-black px-2 py-0.5 rounded-full ${s.action === 'graduate' ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}">
+                <span class="flex-shrink-0 inline-flex items-center gap-1 text-[11px] font-black px-2 py-0.5 rounded-full ${s.action === 'graduate' ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300' : 'bg-rose-500/15 text-rose-700 dark:text-rose-300'}">
                   ${s.action === 'graduate' ? `${ICON.grad} Alumni` : `${ICON.file} TC${s.tcNumber ? ` #${esc(s.tcNumber)}` : ''}`}
                 </span>
               </div>
@@ -755,7 +755,7 @@
           <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-color)] flex-shrink-0">
             <div>
               <h3 class="text-sm sm:text-base font-black text-[var(--text-main)] flex items-center gap-1.5">${ICON.grad}<span>Alumni & TC Directory</span></h3>
-              <p class="text-[10px] text-[var(--text-sub)]">Graduated & transferred students separated from active classes</p>
+              <p class="text-[11px] text-[var(--text-sub)]">Graduated & transferred students separated from active classes</p>
             </div>
             <button type="button" onclick="closePromotionModal('modal-alumni-directory')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--text-sub)] font-bold flex items-center justify-center">✕</button>
           </div>
@@ -845,10 +845,10 @@
                 <div class="text-[11px] text-[var(--text-sub)]">
                   ID: ${esc(s.studentId)} · Last Class: <b>${esc(ex.lastClass || s.class)}</b> (Roll #${esc(ex.lastRoll || s.roll)})
                 </div>
-                ${ex.tcNumber ? `<div class="text-[10px] font-bold text-rose-600 dark:text-rose-400 mt-0.5">TC No: ${esc(ex.tcNumber)}${ex.reason ? ` · ${esc(ex.reason)}` : ''}</div>` : ''}
-                ${s.familyDetails && s.familyDetails.fatherName ? `<div class="text-[10px] text-[var(--text-sub)] mt-0.5">Father: ${esc(s.familyDetails.fatherName)} ${s.familyDetails.fatherMobile ? `(${esc(s.familyDetails.fatherMobile)})` : ''}</div>` : ''}
+                ${ex.tcNumber ? `<div class="text-[11px] font-bold text-rose-600 dark:text-rose-400 mt-0.5">TC No: ${esc(ex.tcNumber)}${ex.reason ? ` · ${esc(ex.reason)}` : ''}</div>` : ''}
+                ${s.familyDetails && s.familyDetails.fatherName ? `<div class="text-[11px] text-[var(--text-sub)] mt-0.5">Father: ${esc(s.familyDetails.fatherName)} ${s.familyDetails.fatherMobile ? `(${esc(s.familyDetails.fatherMobile)})` : ''}</div>` : ''}
               </div>
-              <span class="flex-shrink-0 text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300">
+              <span class="flex-shrink-0 text-[11px] font-black px-2 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300">
                 ${esc(ex.exitYear || 'Archived')}
               </span>
             </div>
@@ -872,7 +872,7 @@
   }
 
   async function handleReadmitStudent(id, name, defaultClass) {
-    const targetClass = window.prompt(`Re-admit "${name}" into which Class?`, defaultClass || '');
+    const targetClass = await showCustomPrompt({ title: 'Re-admit Student', badge: 'Alumni & TC', message: `Re-admit "${name}" into which class?`, defaultValue: defaultClass || '' });
     if (!targetClass || !targetClass.trim()) return;
 
     try {
@@ -979,7 +979,7 @@
               ${ICON.folder}
               <div class="min-w-0">
                 <div class="text-xs font-black truncate" id="archive-viewer-title">Offline JSON Archive Viewer (Read-Only)</div>
-                <div class="text-[10px] opacity-90 truncate" id="archive-viewer-subtitle">Zero Server/DB load — opens directly from your device</div>
+                <div class="text-[11px] opacity-90 truncate" id="archive-viewer-subtitle">Zero Server/DB load — opens directly from your device</div>
               </div>
             </div>
             <button type="button" onclick="closePromotionModal('modal-offline-archive-viewer')" class="w-8 h-8 rounded-full bg-black/15 hover:bg-black/25 font-bold flex items-center justify-center flex-shrink-0">✕</button>
@@ -1069,15 +1069,15 @@
       <div class="grid grid-cols-3 gap-2">
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
           <div class="text-base font-black text-[var(--text-main)]">${allStudents.length}</div>
-          <div class="text-[10px] font-bold text-[var(--text-sub)]">Students</div>
+          <div class="text-[11px] font-bold text-[var(--text-sub)]">Students</div>
         </div>
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
           <div class="text-base font-black text-[var(--text-main)]">${(data.classes || []).length}</div>
-          <div class="text-[10px] font-bold text-[var(--text-sub)]">Classes</div>
+          <div class="text-[11px] font-bold text-[var(--text-sub)]">Classes</div>
         </div>
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
           <div class="text-base font-black text-[var(--text-main)]">${(data.attendance || []).length}</div>
-          <div class="text-[10px] font-bold text-[var(--text-sub)]">Att. Sessions</div>
+          <div class="text-[11px] font-bold text-[var(--text-sub)]">Att. Sessions</div>
         </div>
       </div>
 
@@ -1104,7 +1104,7 @@
 
       <!-- Archived Students List -->
       <div class="space-y-2">
-        <div class="text-[10px] font-bold text-[var(--text-sub)]">Showing ${filtered.length} of ${allStudents.length} archived students</div>
+        <div class="text-[11px] font-bold text-[var(--text-sub)]">Showing ${filtered.length} of ${allStudents.length} archived students</div>
         ${filtered.slice(0, 150).map((s, idx) => {
           const attPct = s.attendancePercentage !== null && s.attendancePercentage !== undefined ? `${s.attendancePercentage}%` : '—';
           const rank = s.academicStatus && s.academicStatus.rank ? s.academicStatus.rank : '';
@@ -1113,9 +1113,9 @@
               <div class="min-w-0">
                 <div class="text-xs font-extrabold text-[var(--text-main)] truncate flex items-center gap-1">
                   <span class="truncate">${esc(s.name)}</span>
-                  ${rank ? `<span class="inline-flex items-center gap-0.5 text-[10px] text-amber-600 dark:text-amber-400 flex-shrink-0">${ICON.award}${esc(rank)}</span>` : ''}
+                  ${rank ? `<span class="inline-flex items-center gap-0.5 text-[11px] text-amber-600 dark:text-amber-400 flex-shrink-0">${ICON.award}${esc(rank)}</span>` : ''}
                 </div>
-                <div class="text-[10px] text-[var(--text-sub)]">
+                <div class="text-[11px] text-[var(--text-sub)]">
                   ${esc(s.class)} · Roll #${esc(s.roll)} · ID: ${esc(s.studentId)} · Attendance: <b>${esc(attPct)}</b>
                 </div>
               </div>

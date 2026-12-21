@@ -40,15 +40,26 @@ const API = {
         headers
       });
 
-      const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.message || 'API request failed');
-      }
-      return data;
+      return await this.readResponse(response, endpoint);
     } catch (error) {
+      if (error instanceof TypeError) error.message = 'Could not reach the server. Check your internet connection and try again.';
       console.error(`[API Error] ${endpoint}:`, error);
       throw error;
     }
+  },
+
+  // Returns the JSON body, or throws an Error with a readable message and the HTTP status
+  async readResponse(response, endpoint) {
+    const data = await response.json().catch(() => null);
+    if (response.ok && data) return data;
+    const error = new Error((data && data.message) || (response.status === 413
+      ? 'This file is too large.'
+      : 'The server is not responding properly. Please try again in a moment.'));
+    error.status = response.status;
+    if (response.status === 401 && !endpoint.startsWith('/auth/')) {
+      window.dispatchEvent(new Event('registerly:session-expired'));
+    }
+    throw error;
   },
 
   // Auth Endpoints
@@ -133,7 +144,7 @@ const API = {
       headers,
       body: formData
     });
-    return res.json();
+    return this.readResponse(res, '/upload/photo');
   },
 
   async getUploadStatus() {

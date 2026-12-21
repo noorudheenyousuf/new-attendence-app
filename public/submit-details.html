@@ -2,35 +2,21 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>
+    // iPhones zoom in on every small input when it gets focus; this stops that and still allows pinch zoom there
+    if (/iPhone|iPad|iPod/.test(navigator.userAgent)) document.querySelector('meta[name="viewport"]').content += ', maximum-scale=1';
+  </script>
   <title>Student Registration — MAMBA HAJAR APP</title>
   <link rel="icon" type="image/png" href="/icons/mamba-logo.png">
   <meta name="theme-color" content="#245b70">
   <link rel="stylesheet" href="/css/style.css">
   <style>.hidden { display: none !important; }</style>
-  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <link rel="stylesheet" href="/css/tailwind.css">
   <script>
     (function () {
       const savedTheme = localStorage.getItem('registerly_theme');
       if (savedTheme === 'dark') document.documentElement.classList.add('dark');
-      if (!window.tailwind) {
-        try {
-          if ('serviceWorker' in navigator && !sessionStorage.getItem('registerly_sw_healed_v12')) {
-            sessionStorage.setItem('registerly_sw_healed_v12', '1');
-            navigator.serviceWorker.getRegistrations().then(function(regs) {
-              if (regs && regs.length > 0) {
-                Promise.all(regs.map(function(r) { return r.unregister(); })).then(function() {
-                  window.location.reload();
-                });
-                return;
-              }
-            }).catch(function() {});
-          }
-          var fb = document.createElement('script');
-          fb.src = 'https://cdn.tailwindcss.com';
-          document.head.appendChild(fb);
-        } catch (_) {}
-      }
     })();
   </script>
 </head>
@@ -48,7 +34,7 @@
           <div id="pub-school-name" class="text-[11px] text-white/80 font-medium truncate">Student Details Submission</div>
         </div>
       </div>
-      <span id="pub-year-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[10px] font-bold flex-shrink-0">
+      <span id="pub-year-pill" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/25 text-[11px] font-bold flex-shrink-0">
         <span class="w-1.5 h-1.5 rounded-full bg-emerald-300"></span>
         <span>2026-27</span>
       </span>
@@ -72,15 +58,15 @@
 
         <div id="pub-status-summary" class="bg-[var(--bg-page)] rounded-2xl p-4 border border-[var(--border-color)] grid grid-cols-2 sm:grid-cols-3 gap-3 text-left text-xs">
           <div>
-            <div class="text-[10px] font-bold uppercase text-[var(--text-sub)]">Student Name</div>
+            <div class="text-[11px] font-bold uppercase text-[var(--text-sub)]">Student Name</div>
             <div id="pub-sum-name" class="font-extrabold text-[var(--text-main)] mt-0.5 truncate">-</div>
           </div>
           <div>
-            <div class="text-[10px] font-bold uppercase text-[var(--text-sub)]">Class</div>
+            <div class="text-[11px] font-bold uppercase text-[var(--text-sub)]">Class</div>
             <div id="pub-sum-class" class="font-extrabold text-[var(--text-main)] mt-0.5 truncate">-</div>
           </div>
           <div class="col-span-2 sm:col-span-1">
-            <div class="text-[10px] font-bold uppercase text-[var(--text-sub)]">Roll No.</div>
+            <div class="text-[11px] font-bold uppercase text-[var(--text-sub)]">Roll No.</div>
             <div id="pub-sum-roll" class="font-extrabold text-[#245b70] dark:text-cyan-400 mt-0.5">-</div>
           </div>
         </div>
@@ -139,21 +125,21 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Full Name <span class="text-rose-500">*</span></label>
+            <label for="pub-name" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Full Name <span class="text-rose-500">*</span></label>
             <input type="text" id="pub-name" required oninput="handlePublicNameChange()" placeholder="Enter your full name" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Class <span class="text-rose-500">*</span></label>
+              <label for="pub-class" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Class <span class="text-rose-500">*</span></label>
               <select id="pub-class" required onchange="handlePublicClassChange()" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
                 <option value="">Loading classes...</option>
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1 flex items-center justify-between">
+              <label for="pub-roll" class="block text-[11px] font-bold text-[var(--text-main)] mb-1 flex items-center justify-between">
                 <span>Roll No.</span>
-                <span class="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--text-sub)]">
+                <span class="inline-flex items-center gap-1 text-[11px] font-bold text-[var(--text-sub)]">
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
                   <span>Auto-assigned</span>
                 </span>
@@ -163,7 +149,7 @@
           </div>
 
           <div id="pub-wrap-stream" class="hidden">
-            <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Stream <span class="text-[10px] text-[#245b70] dark:text-cyan-400">(Plus One / Plus Two)</span></label>
+            <label for="pub-stream" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Stream <span class="text-[11px] text-[#245b70] dark:text-cyan-400">(Plus One / Plus Two)</span></label>
             <input type="text" id="pub-stream" list="pub-streams-datalist" placeholder="e.g. Science, Commerce, Humanities" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             <datalist id="pub-streams-datalist">
               <option value="Science"></option>
@@ -173,7 +159,7 @@
           </div>
 
           <div id="pub-wrap-degreeYear" class="hidden">
-            <label class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Year <span class="text-[10px] text-[#245b70] dark:text-cyan-400">(Degree)</span></label>
+            <label for="pub-degreeYear" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Year <span class="text-[11px] text-[#245b70] dark:text-cyan-400">(Degree)</span></label>
             <select id="pub-degreeYear" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
               <option value="">Select</option>
               <option value="1st Year">1st Year</option>
@@ -194,11 +180,11 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Date of Birth</label>
+              <label for="pub-dob" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Date of Birth</label>
               <input type="date" id="pub-dob" onchange="handlePublicDobChange()" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Age</label>
+              <label for="pub-age" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Age</label>
               <input type="text" id="pub-age" readonly placeholder="Auto-calculated" class="touch-input w-full bg-slate-100 dark:bg-slate-800/70 border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-sub)] cursor-not-allowed">
             </div>
           </div>
@@ -219,7 +205,7 @@
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Blood Group</label>
+              <label for="pub-bloodGroup" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Blood Group</label>
               <select id="pub-bloodGroup" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
                 <option value="">Select</option>
                 <option value="A+">A+</option>
@@ -233,13 +219,13 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Student Email ID</label>
+              <label for="pub-studentEmail" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Student Email ID</label>
               <input type="email" id="pub-studentEmail" placeholder="student@email.com" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Student Phone Number</label>
+            <label for="pub-studentPhone" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Student Phone Number</label>
             <input type="tel" id="pub-studentPhone" maxlength="10" inputmode="numeric" placeholder="10-digit student mobile (Optional)" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
           </div>
         </div>
@@ -252,28 +238,28 @@
           </div>
 
           <div>
-            <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Full Address</label>
+            <label for="pub-fullAddress" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Full Address</label>
             <input type="text" id="pub-fullAddress" placeholder="House name, street, locality" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Place</label>
+              <label for="pub-place" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Place</label>
               <input type="text" id="pub-place" placeholder="Place" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">District</label>
+              <label for="pub-district" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">District</label>
               <input type="text" id="pub-district" placeholder="District" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">State</label>
+              <label for="pub-state" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">State</label>
               <input type="text" id="pub-state" placeholder="State" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">PIN Code</label>
+              <label for="pub-pinCode" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">PIN Code</label>
               <input type="text" id="pub-pinCode" inputmode="numeric" maxlength="6" placeholder="6 digits" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
@@ -288,29 +274,29 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Father's Name</label>
+              <label for="pub-fatherName" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Father's Name</label>
               <input type="text" id="pub-fatherName" placeholder="Father's name" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Mother's Name</label>
+              <label for="pub-motherName" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Mother's Name</label>
               <input type="text" id="pub-motherName" placeholder="Mother's name" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Father's Mobile</label>
+              <label for="pub-fatherMobile" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Father's Mobile</label>
               <input type="tel" id="pub-fatherMobile" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Mother's Number</label>
+              <label for="pub-motherNumber" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Mother's Number</label>
               <input type="tel" id="pub-motherNumber" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian</label>
+              <label for="pub-guardian" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian</label>
               <select id="pub-guardian" onchange="handlePublicGuardianChange()" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
                 <option value="">Select</option>
                 <option value="Father">Father</option>
@@ -319,7 +305,7 @@
               </select>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian Occupation</label>
+              <label for="pub-guardianOccupation" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian Occupation</label>
               <input type="text" id="pub-guardianOccupation" placeholder="e.g. Business" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
@@ -327,16 +313,16 @@
           <div id="pub-guardian-other-box" class="hidden p-3 rounded-2xl border border-dashed border-[#245b70]/40 bg-[var(--bg-page)] space-y-2.5">
             <div class="grid grid-cols-2 gap-2.5">
               <div>
-                <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian Name</label>
+                <label for="pub-guardianName" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian Name</label>
                 <input type="text" id="pub-guardianName" placeholder="Full name" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian Number</label>
+                <label for="pub-guardianNumber" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Guardian Number</label>
                 <input type="tel" id="pub-guardianNumber" inputmode="numeric" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
               </div>
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Relationship to Student</label>
+              <label for="pub-guardianRelation" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Relationship to Student</label>
               <input type="text" id="pub-guardianRelation" placeholder="e.g. Uncle" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
@@ -351,22 +337,22 @@
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Admission No.</label>
+              <label for="pub-admissionNo" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Admission No.</label>
               <input type="text" id="pub-admissionNo" placeholder="e.g. ADM-2026-001" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Admission Date</label>
+              <label for="pub-admissionDate" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Admission Date</label>
               <input type="date" id="pub-admissionDate" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Previous Rank</label>
+              <label for="pub-rank" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Previous Rank</label>
               <input type="text" id="pub-rank" placeholder="e.g. 1st / A+" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
             <div>
-              <label class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Previous Institution</label>
+              <label for="pub-previousCollege" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1">Previous Institution</label>
               <input type="text" id="pub-previousCollege" placeholder="Previous school / college" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-semibold text-[var(--text-main)]">
             </div>
           </div>

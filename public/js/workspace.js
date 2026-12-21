@@ -131,7 +131,7 @@ function renderWorkspaceHub() {
       <div class="px-4 pt-4 pb-3">
         <div class="flex items-center gap-2 mb-0.5">
           <svg class="w-4 h-4 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-          <span class="text-[10px] font-black uppercase tracking-widest text-pink-500">Personal Workspace</span>
+          <span class="text-[11px] font-black uppercase tracking-widest text-pink-500">Personal Workspace</span>
         </div>
         <h2 class="text-lg font-black text-pink-800 dark:text-pink-200 leading-tight">Add your own classes,<br>subjects, students</h2>
         <p class="text-[11px] text-pink-500 dark:text-pink-400 mt-0.5">Your private corner — only visible to you</p>
@@ -141,15 +141,15 @@ function renderWorkspaceHub() {
       <div class="grid grid-cols-3 gap-2 px-4 mb-3">
         <div class="bg-white/70 dark:bg-pink-950/40 rounded-2xl p-2.5 border border-pink-200 dark:border-pink-800 text-center">
           <div class="text-xl font-black text-pink-700 dark:text-pink-300">${pwClassesList.length}</div>
-          <div class="text-[10px] font-bold text-pink-500">Classes</div>
+          <div class="text-[11px] font-bold text-pink-500">Classes</div>
         </div>
         <div class="bg-white/70 dark:bg-pink-950/40 rounded-2xl p-2.5 border border-pink-200 dark:border-pink-800 text-center">
           <div class="text-xl font-black text-pink-700 dark:text-pink-300">${pwSubjectsList.length}</div>
-          <div class="text-[10px] font-bold text-pink-500">Subjects</div>
+          <div class="text-[11px] font-bold text-pink-500">Subjects</div>
         </div>
         <div class="bg-white/70 dark:bg-pink-950/40 rounded-2xl p-2.5 border border-pink-200 dark:border-pink-800 text-center">
           <div class="text-xl font-black text-pink-700 dark:text-pink-300">${pwStudentsList.length}</div>
-          <div class="text-[10px] font-bold text-pink-500">Students</div>
+          <div class="text-[11px] font-bold text-pink-500">Students</div>
         </div>
       </div>
 
@@ -164,7 +164,7 @@ function renderWorkspaceHub() {
             </div>
             <div>
               <div class="text-sm font-black text-pink-800 dark:text-pink-200">Class</div>
-              <div class="text-[10px] text-pink-500">${pwClassesList.length} added</div>
+              <div class="text-[11px] text-pink-500">${pwClassesList.length} added</div>
             </div>
           </button>
 
@@ -175,7 +175,7 @@ function renderWorkspaceHub() {
             </div>
             <div>
               <div class="text-sm font-black text-pink-800 dark:text-pink-200">Subject</div>
-              <div class="text-[10px] text-pink-500">${pwSubjectsList.length} added</div>
+              <div class="text-[11px] text-pink-500">${pwSubjectsList.length} added</div>
             </div>
           </button>
         </div>
@@ -188,7 +188,7 @@ function renderWorkspaceHub() {
             </div>
             <div class="text-left">
               <div class="text-sm font-black text-pink-800 dark:text-pink-200">Students</div>
-              <div class="text-[10px] text-pink-500">${pwStudentsList.length} private students enrolled</div>
+              <div class="text-[11px] text-pink-500">${pwStudentsList.length} private students enrolled</div>
             </div>
           </div>
           <svg class="w-5 h-5 text-pink-400 group-hover:translate-x-0.5 transition flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
@@ -203,7 +203,7 @@ function renderWorkspaceHub() {
             </div>
             <div>
               <div class="text-sm font-black text-pink-800 dark:text-pink-200">Attendance</div>
-              <div class="text-[10px] text-pink-500">Take & Record</div>
+              <div class="text-[11px] text-pink-500">Take & Record</div>
             </div>
           </button>
 
@@ -214,7 +214,7 @@ function renderWorkspaceHub() {
             </div>
             <div>
               <div class="text-sm font-black text-pink-800 dark:text-pink-200">Print Report</div>
-              <div class="text-[10px] text-pink-500">Records & Data</div>
+              <div class="text-[11px] text-pink-500">Records & Data</div>
             </div>
           </button>
         </div>
@@ -335,7 +335,7 @@ function renderPWClassesView() {
                   </div>
                   <div class="min-w-0">
                     <div class="text-white font-bold text-lg truncate">${escapeHtml(cls.name)}</div>
-                    <div class="text-[10px] text-pink-200 dark:text-pink-400 flex items-center gap-1 mt-0.5">
+                    <div class="text-[11px] text-pink-200 dark:text-pink-400 flex items-center gap-1 mt-0.5">
                       <svg class="w-3 h-3 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                       <span class="truncate">${escapeHtml(cls.classTeacher || 'No Teacher Assigned')}</span>
                     </div>
@@ -352,14 +352,14 @@ function renderPWClassesView() {
               </div>
               <!-- Body: subject pills -->
               <div class="p-3 space-y-2 bg-gradient-to-b from-pink-50 to-white dark:from-pink-950/20 dark:to-[#2d1020]">
-                <div class="text-[9px] font-black uppercase tracking-widest text-pink-500 dark:text-pink-400 flex items-center gap-1">
+                <div class="text-[11px] font-black uppercase tracking-widest text-pink-500 dark:text-pink-400 flex items-center gap-1">
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                   Assigned Subjects
                 </div>
                 <div class="flex flex-wrap gap-1.5">
                   ${subs.length > 0
-                    ? subs.map(sub => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-pink-100 dark:bg-pink-900/50 text-pink-700 dark:text-pink-300 border border-pink-300 dark:border-pink-700 text-[10px] font-bold shadow-xs">${escapeHtml(sub)}</span>`).join('')
-                    : `<span class="text-[10px] text-pink-300 dark:text-pink-600 italic">No subjects assigned yet</span>`}
+                    ? subs.map(sub => `<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-pink-100 dark:bg-pink-900/50 text-pink-700 dark:text-pink-300 border border-pink-300 dark:border-pink-700 text-[11px] font-bold shadow-xs">${escapeHtml(sub)}</span>`).join('')
+                    : `<span class="text-[11px] text-pink-300 dark:text-pink-600 italic">No subjects assigned yet</span>`}
                 </div>
               </div>
             </div>`;
@@ -414,7 +414,7 @@ function renderPWSubjectsView() {
                 ${lockSVG()}
                 <div class="min-w-0">
                   <div class="text-sm font-black text-pink-800 dark:text-pink-200 truncate">${escapeHtml(sub.name)}</div>
-                  <div class="text-[10px] text-pink-500">Code: ${escapeHtml(sub.subjectCode || '-')} • Classes: ${(sub.assignedClasses || []).map(c => escapeHtml(c)).join(', ') || 'None'}</div>
+                  <div class="text-[11px] text-pink-500">Code: ${escapeHtml(sub.subjectCode || '-')} • Classes: ${(sub.assignedClasses || []).map(c => escapeHtml(c)).join(', ') || 'None'}</div>
                 </div>
               </div>
               <div class="flex items-center gap-1.5 flex-shrink-0">
@@ -510,7 +510,7 @@ function renderPWStudentsView(filterClass = 'all', searchText = '') {
                 <div class="flex items-center gap-1 flex-wrap">
                   ${lockSVG('12')}
                   <span class="text-sm font-black text-pink-800 dark:text-pink-200 truncate">${escapeHtml(st.name)}</span>
-                  <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-pink-100 dark:bg-pink-900/50 text-pink-600 dark:text-pink-300 font-bold flex-shrink-0">${lockSVG('10')}${escapeHtml(String(st.studentId))}</span>
+                  <span class="text-[11px] px-1.5 py-0.5 rounded-md bg-pink-100 dark:bg-pink-900/50 text-pink-600 dark:text-pink-300 font-bold flex-shrink-0">${lockSVG('10')}${escapeHtml(String(st.studentId))}</span>
                 </div>
                 <div class="text-[11px] text-pink-500 mt-0.5">${escapeHtml(st.class)} • Roll #${escapeHtml(String(st.roll ?? ''))}</div>
               </div>

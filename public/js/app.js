@@ -1065,18 +1065,27 @@ function showToast(message, isError = false) {
 
   const translated = (typeof tPhrase === 'function') ? tPhrase(message) : message;
   toastText.innerText = translated;
+  const icon = toast.querySelector('svg');
+  if (icon) {
+    icon.innerHTML = isError
+      ? '<circle cx="12" cy="12" r="10"></circle><line x1="12" y1="7" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line>'
+      : '<polyline points="20 6 9 17 4 12"></polyline>';
+    icon.style.color = isError ? '#fb7185' : '';
+  }
   toast.classList.remove('-translate-y-20', 'opacity-0');
   toast.classList.add('translate-y-0', 'opacity-100');
-  setTimeout(() => {
+  clearTimeout(showToast.timer);
+  showToast.timer = setTimeout(() => {
     toast.classList.remove('translate-y-0', 'opacity-100');
     toast.classList.add('-translate-y-20', 'opacity-0');
-  }, 2800);
+  }, isError ? 4500 : 2800);
 }
 
 // ================= USER & AUTHENTICATION =================
 async function loadCurrentUser() {
   const hasSession = typeof API.hasSession === 'function' ? API.hasSession() : Boolean(API.getToken());
-  if (hasSession) {
+  let serverUnavailable = false;
+  for (let attempt = 0; hasSession && attempt < 3; attempt++) {
     try {
       const res = await API.getMe();
       if (res.success && res.user) {
@@ -1087,9 +1096,17 @@ async function loadCurrentUser() {
         if (authModal) authModal.classList.add('hidden');
         return;
       }
+      break;
     } catch (error) {
-      console.log('[Auth Token Expired or Invalid]', error);
-      API.setToken(null);
+      console.log('[Auth Check Failed]', error);
+      if (error.status === 401) {
+        API.setToken(null);
+        serverUnavailable = false;
+        break;
+      }
+      // The session may still be valid when only the server or the connection is down
+      serverUnavailable = true;
+      if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 2000));
     }
   }
 
@@ -1098,7 +1115,18 @@ async function loadCurrentUser() {
   currentRole = null;
   updateUserUI();
   openAuthModal();
+  if (serverUnavailable) showAuthAlert('Could not reach the server. Check your internet connection and reload the app.');
 }
+
+window.addEventListener('registerly:session-expired', () => {
+  if (!currentUser) return;
+  currentUser = null;
+  currentRole = null;
+  API.setToken(null);
+  updateUserUI();
+  openAuthModal();
+  showAuthAlert('Your session has expired. Please sign in again.');
+});
 
 function updateHeaderAvatar() {
   const headerAvatar = document.getElementById('user-avatar-img');
@@ -1133,7 +1161,7 @@ function updateUserUI() {
     if (settingsMemberSince) settingsMemberSince.innerText = '';
     if (settingsRole) {
       settingsRole.innerText = 'Guest Mode';
-      settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide uppercase bg-slate-500/10 text-slate-500 border border-slate-300 dark:border-slate-700 mx-auto sm:mx-0";
+      settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-slate-500/10 text-slate-500 border border-slate-300 dark:border-slate-700 mx-auto sm:mx-0";
       settingsRole.classList.remove('hidden');
     }
     if (settingsAvatar) settingsAvatar.src = DEFAULT_AVATAR;
@@ -1207,7 +1235,7 @@ function updateUserUI() {
       // Admin: show administrator badge ABOVE the class teacher badge, very very small with distinct purple/indigo styling
       if (settingsRole) {
         settingsRole.innerText = 'Administrator';
-        settingsRole.className = "inline-flex items-center px-1.5 py-0.2 rounded text-[8px] font-black tracking-widest uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shadow-2xs";
+        settingsRole.className = "inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-black tracking-widest uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shadow-2xs";
         settingsRole.classList.remove('hidden');
       }
     } else {
@@ -1222,9 +1250,9 @@ function updateUserUI() {
     if (settingsRole) {
       settingsRole.innerText = isAdmin ? 'Administrator' : 'Teacher';
       if (isAdmin) {
-        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide uppercase bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30";
+        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30";
       } else {
-        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-black tracking-wide uppercase bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/20";
+        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/20";
       }
       settingsRole.classList.remove('hidden');
     }
@@ -2178,7 +2206,7 @@ async function renderClassesList() {
           </div>
           <div class="min-w-0">
             <h3 class="text-sm sm:text-base font-black text-white truncate">${c.isPrivate ? '<svg style=\"display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"></rect><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"></path></svg>' : ''}${escapeHtml(c.name)}</h3>
-            <div class="text-[10px] sm:text-xs text-teal-100 dark:text-teal-200 flex items-center gap-1 mt-0.5 truncate select-none">
+            <div class="text-[11px] sm:text-xs text-teal-100 dark:text-teal-200 flex items-center gap-1 mt-0.5 truncate select-none">
               <svg class="w-3.5 h-3.5 opacity-80 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               <span class="truncate">${c.classTeacher ? 'Teacher: ' + escapeHtml(c.classTeacher) : '<span class="text-teal-200/60 font-normal italic">No Teacher Assigned</span>'}</span>
             </div>
@@ -2203,7 +2231,7 @@ async function renderClassesList() {
 
         <!-- Assigned Subjects Div -->
         <div class="pt-2 border-t border-[var(--border-color)]/70 space-y-1.5">
-          <div class="text-[10px] font-black uppercase tracking-wider text-[var(--text-sub)] select-none flex items-center gap-1">
+          <div class="text-[11px] font-black uppercase tracking-wider text-[var(--text-sub)] select-none flex items-center gap-1">
             <svg class="w-3 h-3 text-[var(--text-sub)] opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>
             <span>ASSIGNED SUBJECTS</span>
           </div>
@@ -2818,7 +2846,7 @@ function _generateSubjectCardHtml(s, index, categoryContext = '') {
       <div>
         <div class="flex items-center gap-2">
           <h3 class="font-bold text-[var(--text-main)] text-sm select-none">${s.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(s.name)}</h3>
-          <span class="text-[10px] font-black px-1.5 py-0.2 rounded bg-[#245b70]/10 text-[#245b70] dark:bg-cyan-400/10 dark:text-cyan-400 select-none">${escapeHtml(s.subjectCode)}</span>
+          <span class="text-[11px] font-black px-1.5 py-0.2 rounded bg-[#245b70]/10 text-[#245b70] dark:bg-cyan-400/10 dark:text-cyan-400 select-none">${escapeHtml(s.subjectCode)}</span>
         </div>
         ${s.teacher ? `<p class="text-xs text-[var(--text-sub)] mt-0.5 select-none">Teacher: ${escapeHtml(s.teacher)}</p>` : ''}
       </div>
@@ -3156,6 +3184,27 @@ function _toggleReportControls(show) {
   }
 }
 
+let attendanceDirty = false;      // Marks changed since the last load or save
+let attendanceLoadedFor = null;   // The date, class and subject shown in the list
+let attendanceLoadToken = 0;
+let attendanceSaving = false;
+
+const isSameSession = (a, b) => Boolean(a && b && a.date === b.date && a.class === b.class && a.subject === b.subject);
+
+// Puts the date and dropdowns back to the session shown in the list
+function restoreAttendanceSelection() {
+  const { date, class: className, subject } = attendanceLoadedFor;
+  currentDateStr = date;
+  currentClass = className;
+  const selClassEl = document.getElementById('sel-class');
+  if (selClassEl) selClassEl.value = className;
+  updateAttendanceSubjectsDropdown(className, subject);
+  currentSubject = subject;
+  const selSubEl = document.getElementById('sel-subject');
+  if (selSubEl) selSubEl.value = subject;
+  updateDateDisplay();
+}
+
 async function loadAttendanceRoster() {
   if (!attendanceReadyToLoad) {
     renderAttendancePlaceholder();
@@ -3167,15 +3216,39 @@ async function loadAttendanceRoster() {
   if (selClassEl) currentClass = selClassEl.value;
   if (selSubEl) currentSubject = selSubEl.value;
 
+  const session = { date: currentDateStr, class: currentClass, subject: currentSubject };
+  if (attendanceDirty && !isSameSession(session, attendanceLoadedFor)) {
+    const discard = await showCustomConfirm({
+      title: 'Unsaved Attendance',
+      badge: 'Attendance',
+      message: `Attendance for ${attendanceLoadedFor.class} on ${attendanceLoadedFor.date} is not saved. Leave without saving?`,
+      confirmText: 'Leave',
+      cancelText: 'Stay',
+      isDanger: true
+    });
+    if (!discard) {
+      restoreAttendanceSelection();
+      return;
+    }
+    attendanceDirty = false;
+  }
+
+  // Only the newest request may fill the list, so a slow answer cannot show another day's marks
+  const token = ++attendanceLoadToken;
+  const saveBtn = document.getElementById('btn-save-attendance');
+  if (saveBtn) saveBtn.disabled = true;
+
   try {
-    // 1. Fetch students for this class
-    const studentsRes = await API.getStudents(currentClass);
+    const [studentsRes, attRes] = await Promise.all([
+      API.getStudents(session.class),
+      API.getAttendance(session.date, session.class, session.subject)
+    ]);
+    if (token !== attendanceLoadToken) return;
+    const unsavedMarks = attendanceDirty ? attendanceRecords : [];
     if (studentsRes.success) {
       studentsList = studentsRes.data;
     }
 
-    // 2. Fetch existing attendance for this date & class
-    const attRes = await API.getAttendance(currentDateStr, currentClass, currentSubject);
     attendanceRecords = [];
     const saveBtnText = document.getElementById('btn-save-attendance-text');
 
@@ -3184,18 +3257,36 @@ async function loadAttendanceRoster() {
       if (saveBtnText) saveBtnText.innerText = 'Update Attendance';
     } else {
       // Default to Present
-      attendanceRecords = studentsList.map(st => ({
-        studentId: st.studentId,
-        status: 'P',
-        note: ''
-      }));
       if (saveBtnText) saveBtnText.innerText = 'Save Attendance';
     }
+    // Students without a mark yet (all of them in a new session, or anyone who joined later) start as Present
+    const marked = new Set(attendanceRecords.map(r => String(r.studentId)));
+    for (const st of studentsList) {
+      if (!marked.has(String(st.studentId))) attendanceRecords.push({ studentId: st.studentId, status: 'P', note: '' });
+    }
+    for (const mark of unsavedMarks) {
+      const record = attendanceRecords.find(r => String(r.studentId) === String(mark.studentId));
+      if (record) record.status = mark.status;
+    }
 
+    attendanceLoadedFor = session;
     renderAttendanceList();
     renderStudentsDirectory();
+    if (saveBtn) saveBtn.disabled = attendanceSaving;
   } catch (error) {
     console.log('[Attendance Load]', error);
+    if (token !== attendanceLoadToken) return;
+    if (!isSameSession(session, attendanceLoadedFor)) {
+      studentsList = [];
+      attendanceRecords = [];
+      attendanceLoadedFor = null;
+      _toggleAttendanceControls(false);
+      const container = document.getElementById('attendance-list');
+      if (container) container.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-sub)]">${escapeHtml(error.message)}</div>`;
+    } else if (saveBtn) {
+      saveBtn.disabled = attendanceSaving;
+    }
+    showToast(error.message, true);
   }
 }
 
@@ -3225,7 +3316,7 @@ function renderAttendanceList() {
         <div class="flex items-center gap-3 min-w-0">
           <div class="relative flex-shrink-0 cursor-pointer group" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view student details">
             <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] group-hover:scale-105 transition shadow-sm">
-            <span class="absolute -bottom-1 -right-1 text-[9px] font-black px-1.5 py-0.2 rounded-md ${
+            <span class="absolute -bottom-1 -right-1 text-[11px] font-black px-1.5 py-0.2 rounded-md ${
               isP ? 'bg-emerald-600 text-white' : isA ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
             }">${escapeHtml(record.status)}</span>
           </div>
@@ -3257,6 +3348,7 @@ function renderAttendanceList() {
 
 function setStudentStatus(studentId, status) {
   triggerNavHaptic('light');
+  attendanceDirty = true;
   let record = attendanceRecords.find(r => String(r.studentId) === String(studentId));
   if (!record) {
     record = { studentId, status, note: '' };
@@ -3269,20 +3361,23 @@ function setStudentStatus(studentId, status) {
 
 function bulkMark(status) {
   triggerNavHaptic('medium');
-  attendanceRecords = studentsList.map(st => ({
-    studentId: st.studentId,
-    status,
-    note: ''
-  }));
+  attendanceDirty = true;
+  const listed = new Set(studentsList.map(st => String(st.studentId)));
+  for (const record of attendanceRecords) {
+    if (listed.has(String(record.studentId))) record.status = status;
+  }
   renderAttendanceList();
   showToast(`Marked all as ${status === 'P' ? 'Present' : 'Absent'}`);
 }
 
 function updateAttendanceStats() {
   const total = studentsList.length;
-  const present = attendanceRecords.filter(r => r.status === 'P').length;
-  const absent = attendanceRecords.filter(r => r.status === 'A').length;
-  const late = attendanceRecords.filter(r => r.status === 'L').length;
+  // Count only the students in the list, not those who have since left the class
+  const listed = new Set(studentsList.map(st => String(st.studentId)));
+  const count = status => attendanceRecords.filter(r => r.status === status && listed.has(String(r.studentId))).length;
+  const present = count('P');
+  const absent = count('A');
+  const late = count('L');
 
   const totalEl = document.getElementById('stat-total');
   const presentEl = document.getElementById('stat-present');
@@ -3296,27 +3391,38 @@ function updateAttendanceStats() {
 }
 
 async function saveAttendance() {
+  if (attendanceSaving || !attendanceLoadedFor) return;
   triggerNavHaptic('strong');
+  attendanceSaving = true;
+  const saveBtn = document.getElementById('btn-save-attendance');
+  if (saveBtn) saveBtn.disabled = true;
   try {
     const payload = {
-      date: currentDateStr,
-      class: currentClass,
-      subject: currentSubject,
+      ...attendanceLoadedFor,
       records: attendanceRecords
     };
+    attendanceDirty = false;
     const res = await API.saveAttendance(payload);
     if (res.success) {
       showToast('Attendance saved & updated successfully!');
       const saveBtnText = document.getElementById('btn-save-attendance-text');
       if (saveBtnText) saveBtnText.innerText = 'Update Attendance';
       updateProfileDashboardKPIs();
-      await loadActivityLogs();
-      await loadReport();
+      loadActivityLogs();
+      loadReport();
     }
   } catch (error) {
+    attendanceDirty = true;
     showToast(error.message, true);
+  } finally {
+    attendanceSaving = false;
+    if (saveBtn) saveBtn.disabled = false;
   }
 }
+
+window.addEventListener('beforeunload', (event) => {
+  if (attendanceDirty) event.preventDefault();
+});
 
 async function deleteCurrentAttendance() {
   const promptMsg = `Are you sure you want to delete the recorded attendance for ${currentClass} on ${currentDateStr}${currentSubject ? ' (' + currentSubject + ')' : ''}?`;
@@ -3340,6 +3446,7 @@ async function deleteCurrentAttendance() {
       subject: currentSubject
     });
     if (res.success) {
+      attendanceDirty = false;
       showToast('Attendance record deleted!');
       updateProfileDashboardKPIs();
       await loadAttendanceRoster();
@@ -3548,11 +3655,11 @@ async function openStudentLogModal(studentId, name, roll) {
             <div class="min-w-0 pr-2">
               <div class="font-bold text-[var(--text-main)] flex items-center gap-2 flex-wrap">
                 <span>${escapeHtml(log.date)}</span>
-                <span class="text-[10px] font-black px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:bg-[#245b70]/30 dark:text-cyan-300">
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:bg-[#245b70]/30 dark:text-cyan-300">
                   ${escapeHtml(subjectName)}
                 </span>
               </div>
-              ${log.note ? `<div class="text-[10px] text-[var(--text-sub)] mt-0.5">Note: ${escapeHtml(log.note)}</div>` : ''}
+              ${log.note ? `<div class="text-[11px] text-[var(--text-sub)] mt-0.5">Note: ${escapeHtml(log.note)}</div>` : ''}
             </div>
             <span class="px-2.5 py-0.5 rounded-md font-black text-xs flex-shrink-0 ${
               log.status === 'P' ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300' :
@@ -3703,7 +3810,7 @@ async function renderStudentsDirectory() {
             <div class="truncate">
               <div class="flex items-center gap-1.5">
                 <span class="font-extrabold text-[var(--text-main)] text-sm truncate">${st.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(st.name)}</span>
-                <span class="text-[10px] font-black bg-[#245b70]/10 text-[#245b70] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${escapeHtml(String(st.studentId))}</span>
+                <span class="text-[11px] font-black bg-[#245b70]/10 text-[#245b70] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${escapeHtml(String(st.studentId))}</span>
               </div>
               <p class="text-xs text-[var(--text-sub)] truncate">${escapeHtml(st.class)} · Roll: ${escapeHtml(String(st.roll ?? ''))}</p>
             </div>
@@ -3954,7 +4061,7 @@ async function openProfileEditPage(targetUserId = null) {
     }
     if (emailBadge) {
       emailBadge.textContent = 'Admin Editable';
-      emailBadge.className = 'text-[10px] font-bold text-amber-600 dark:text-amber-400';
+      emailBadge.className = 'text-[11px] font-bold text-amber-600 dark:text-amber-400';
     }
     if (phoneInput) phoneInput.value = teacher.phone || '';
 
@@ -3994,13 +4101,13 @@ async function openProfileEditPage(targetUserId = null) {
         emailInput.className = "touch-input w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] focus:border-transparent transition";
         if (emailBadge) {
           emailBadge.textContent = 'Admin Editable';
-          emailBadge.className = 'text-[10px] font-bold text-amber-600 dark:text-amber-400';
+          emailBadge.className = 'text-[11px] font-bold text-amber-600 dark:text-amber-400';
         }
       } else {
         emailInput.className = "w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-page)]/60 border border-[var(--border-color)] text-xs font-medium text-[var(--text-sub)] cursor-not-allowed select-none";
         if (emailBadge) {
           emailBadge.textContent = 'Read-only';
-          emailBadge.className = 'text-[10px] font-bold text-slate-400';
+          emailBadge.className = 'text-[11px] font-bold text-slate-400';
         }
       }
     }
@@ -4319,17 +4426,17 @@ function renderDynamicStudentInputs(prefix = 'new', student = null) {
           <div class="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-[var(--border-color)]">
             <div class="flex items-center gap-1.5 cursor-grab active:cursor-grabbing text-[#245b70] dark:text-cyan-400">
               <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
-              <span class="text-[10px] font-black uppercase tracking-wider">Drag to Move</span>
+              <span class="text-[11px] font-black uppercase tracking-wider">Drag to Move</span>
             </div>
 
             <div class="flex items-center gap-1">
               <!-- 1-Click Size Toggle -->
-              <button type="button" onclick="toggleAdminStudentFieldSize(${idx})" class="px-2 py-0.5 rounded-lg text-[10px] font-black border transition ${field.size === 'full' ? 'bg-[#245b70] text-white border-[#245b70]' : 'bg-[var(--bg-page)] text-[var(--text-main)] border-[var(--border-color)]'}" title="Click to toggle Half / Full width">
+              <button type="button" onclick="toggleAdminStudentFieldSize(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black border transition ${field.size === 'full' ? 'bg-[#245b70] text-white border-[#245b70]' : 'bg-[var(--bg-page)] text-[var(--text-main)] border-[var(--border-color)]'}" title="Click to toggle Half / Full width">
                 ${field.size === 'full' ? 'Full (100%)' : 'Half (50%)'}
               </button>
 
               <!-- Edit Key / Button -->
-              <button type="button" onclick="openFieldEditModal(${idx})" class="px-2 py-0.5 rounded-lg text-[10px] font-black bg-teal-500/10 hover:bg-[#245b70] text-[#245b70] hover:text-white transition flex items-center gap-1" title="Click or press 'E' key to edit label & properties">
+              <button type="button" onclick="openFieldEditModal(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-teal-500/10 hover:bg-[#245b70] text-[#245b70] hover:text-white transition flex items-center gap-1" title="Click or press 'E' key to edit label & properties">
                 <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                 <span>Edit</span>
               </button>
@@ -4344,7 +4451,7 @@ function renderDynamicStudentInputs(prefix = 'new', student = null) {
           <div class="pointer-events-none">
             <div class="flex items-center justify-between mb-1">
               <span class="text-xs font-black text-[var(--text-main)]">${escapeHtml(field.label)}</span>
-              ${isHidden ? `<span class="text-[9px] font-bold text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded">Hidden</span>` : ''}
+              ${isHidden ? `<span class="text-[11px] font-bold text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded">Hidden</span>` : ''}
             </div>
             <div class="h-8 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] px-2.5 flex items-center text-xs font-medium text-[var(--text-sub)]">
               ${field.key === 'class' ? 'Class Dropdown' : (field.type === 'number' ? '123...' : 'Text input...')}
@@ -4402,7 +4509,7 @@ function renderDynamicStudentInputs(prefix = 'new', student = null) {
 
       html += `
         <div class="${spanClass}">
-          <label class="block text-[10px] font-bold text-[var(--text-main)] mb-1">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
+          <label for="${inputId}" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
           <select id="${inputId}" ${field.required ? 'required' : ''} ${prefix === 'new' ? 'onchange="updateModalStudentCounts()"' : ''} class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
             ${classOpts}
           </select>
@@ -4412,7 +4519,7 @@ function renderDynamicStudentInputs(prefix = 'new', student = null) {
       const inputType = field.type || 'text';
       html += `
         <div class="${spanClass}">
-          <label class="block text-[10px] font-bold text-[var(--text-main)] mb-1">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
+          <label for="${inputId}" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
           <input type="${inputType}" id="${inputId}" value="${escapeHtml(String(val))}" placeholder="${escapeHtml(field.label)}" ${field.required ? 'required' : ''} class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
         </div>
       `;
@@ -5652,8 +5759,8 @@ function renderStudentRemarksList(student, containerId) {
 
     const actionsHtml = canModify ? `
       <div class="flex items-center gap-1 ml-auto flex-shrink-0">
-        <button type="button" onclick="handleEditStudentRemark('${student._id}', '${rem._id}')" title="Edit Remark" class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[10px] font-bold text-[var(--text-main)] hover:bg-[#245b70] hover:text-white transition">Edit</button>
-        <button type="button" onclick="handleDeleteStudentRemark('${student._id}', '${rem._id}')" title="Delete Remark" class="px-1.5 py-0.5 rounded bg-rose-500/10 text-[10px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white transition">Delete</button>
+        <button type="button" onclick="handleEditStudentRemark('${student._id}', '${rem._id}')" title="Edit Remark" class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[11px] font-bold text-[var(--text-main)] hover:bg-[#245b70] hover:text-white transition">Edit</button>
+        <button type="button" onclick="handleDeleteStudentRemark('${student._id}', '${rem._id}')" title="Delete Remark" class="px-1.5 py-0.5 rounded bg-rose-500/10 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white transition">Delete</button>
       </div>
     ` : '';
 
@@ -5683,7 +5790,7 @@ function renderStudentRemarksList(student, containerId) {
             <h5 class="text-xs font-extrabold text-[var(--text-main)] truncate">${escapeHtml(tName)}</h5>
             ${actionsHtml}
           </div>
-          <p class="text-[10px] text-[var(--text-sub)] font-semibold">${dateStr ? escapeHtml(dateStr) : ''}</p>
+          <p class="text-[11px] text-[var(--text-sub)] font-semibold">${dateStr ? escapeHtml(dateStr) : ''}</p>
           <p class="text-xs text-[var(--text-main)] mt-1 leading-relaxed break-words">${escapeHtml(rem.text || '')}</p>
         </div>
       </div>
@@ -5995,7 +6102,7 @@ async function openStudentDetailsModal(studentId) {
     <section class="spm-sec" id="details-app-access-card">
       <div class="flex items-center justify-between gap-2 mb-2.5">
         <h2 style="margin-bottom:0"><span class="spm-ico">${linkSvg}</span>STUDENT APP ACCESS</h2>
-        <span id="details-app-access-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">Checking...</span>
+        <span id="details-app-access-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">Checking...</span>
       </div>
       <div id="details-app-access-body" class="space-y-2 text-xs">
         <p class="text-[11px] text-[var(--text-sub)]">Loading connection status...</p>
@@ -6003,11 +6110,11 @@ async function openStudentDetailsModal(studentId) {
       <div class="mt-3 pt-2.5 border-t border-[var(--spm-line)] flex items-center justify-between gap-2 flex-wrap">
         <div class="min-w-0">
           <div class="text-[11px] font-extrabold text-[var(--spm-ink)]">Student Form Fill Link</div>
-          <div class="text-[10px] text-[var(--spm-mute)]">Pre-filled with ${escapeHtml(student.name || 'student')}'s existing details</div>
+          <div class="text-[11px] text-[var(--spm-mute)]">Pre-filled with ${escapeHtml(student.name || 'student')}'s existing details</div>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[10px] transition active:scale-95">Copy Form Link</button>
-          <button type="button" onclick="sharePrefilledStudentFormWhatsApp('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition active:scale-95">WhatsApp</button>
+          <button type="button" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[11px] transition active:scale-95">Copy Form Link</button>
+          <button type="button" onclick="sharePrefilledStudentFormWhatsApp('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition active:scale-95">WhatsApp</button>
         </div>
       </div>
     </section>
@@ -6370,7 +6477,7 @@ function renderActivityLogsList() {
     const emptyHtml = `
       <div class="py-4 px-3 text-center text-[var(--text-sub)]">
         <p class="text-xs font-bold text-[var(--text-main)]">${currentActivityLogFilter === 'mine' ? 'No Actions Yet' : 'No Activity Logs'}</p>
-        <p class="text-[10px] mt-0.5">${currentActivityLogFilter === 'mine' ? 'Your attendance marks and updates will show here.' : 'Recent activity will appear here.'}</p>
+        <p class="text-[11px] mt-0.5">${currentActivityLogFilter === 'mine' ? 'Your attendance marks and updates will show here.' : 'Recent activity will appear here.'}</p>
       </div>
     `;
     containers.forEach(c => { c.innerHTML = emptyHtml; });
@@ -6432,12 +6539,12 @@ function renderActivityLogsList() {
           <div class="flex flex-col gap-0.5 min-w-0 flex-1">
             <div class="font-bold text-[var(--text-main)] text-xs leading-snug truncate">${escapeHtml(log.action)}</div>
             ${formattedDetails}
-            ${metaParts ? `<div class="text-[10.5px] text-[var(--text-sub)] leading-tight truncate">${metaParts}</div>` : ''}
+            ${metaParts ? `<div class="text-[11px] text-[var(--text-sub)] leading-tight truncate">${metaParts}</div>` : ''}
           </div>
         </div>
         <div class="flex items-center flex-shrink-0">
           ${log.isUndone ? `
-            <span class="text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[var(--text-sub)]">Reverted</span>
+            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[var(--text-sub)]">Reverted</span>
           ` : (isAdmin && log.canUndo ? `
             <button type="button" onclick="undoLog('${log._id}')" title="Undo action" class="w-7 h-7 rounded-lg text-[var(--text-sub)] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10 active:scale-90 transition flex items-center justify-center">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
@@ -6856,20 +6963,20 @@ async function loadAdminTeachersList() {
             <div class="min-w-0">
               <div class="font-bold text-[var(--text-main)] text-xs flex items-center gap-1.5 flex-wrap">
                 <span class="truncate">${escapeHtml(t.name)}</span>
-                ${isAdmin ? '<span class="text-[9px] font-black text-amber-800 bg-amber-100 dark:bg-amber-900/60 dark:text-amber-300 px-1.5 py-0.5 rounded">Admin</span>' : '<span class="text-[9px] font-bold text-blue-800 bg-blue-100 dark:bg-blue-900/60 dark:text-blue-300 px-1.5 py-0.5 rounded">Teacher</span>'}
+                ${isAdmin ? '<span class="text-[11px] font-black text-amber-800 bg-amber-100 dark:bg-amber-900/60 dark:text-amber-300 px-1.5 py-0.5 rounded">Admin</span>' : '<span class="text-[11px] font-bold text-blue-800 bg-blue-100 dark:bg-blue-900/60 dark:text-blue-300 px-1.5 py-0.5 rounded">Teacher</span>'}
               </div>
-              <div class="text-[10px] text-[var(--text-sub)] truncate">${escapeHtml(t.email || '')}</div>
+              <div class="text-[11px] text-[var(--text-sub)] truncate">${escapeHtml(t.email || '')}</div>
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button onclick="toggleTeacherAdminRole('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2.5 py-1 rounded-lg text-[10px] font-bold transition shadow-sm ${
+              <button onclick="toggleTeacherAdminRole('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-sm ${
                 isAdmin ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#245b70] hover:bg-[#1b4454] text-white'
               }">
                 ${isAdmin ? 'Remove Admin' : 'Make Admin'}
               </button>
-              <button onclick="deleteTeacherAccount('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:hover:bg-rose-900 dark:text-rose-300 transition" title="Delete account">
+              <button onclick="deleteTeacherAccount('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:hover:bg-rose-900 dark:text-rose-300 transition" title="Delete account">
                 Remove
               </button>
-              <button onclick="editTeacherName('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
+              <button onclick="editTeacherName('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
                 Edit
               </button>
             </div>
@@ -6987,7 +7094,7 @@ async function exportBackupData() {
     const a = document.createElement('a');
     a.style.display = 'none';
     a.href = downloadUrl;
-    const dateStr = new Date().toISOString().slice(0, 10);
+    const dateStr = formatLocalDate();
     a.download = `REGISTERLY_backup_${dateStr}.json`;
     document.body.appendChild(a);
     a.click();
@@ -7049,6 +7156,7 @@ async function handleClearDataPrompt() {
   try {
     const res = await API.clearData();
     if (res.success) {
+      attendanceDirty = false;
       showToast('All attendance records have been cleared!');
       await loadAttendanceRoster();
       await loadReport();
@@ -7080,6 +7188,7 @@ async function handleResetAppPrompt() {
   try {
     const res = await API.resetApp();
     if (res.success) {
+      attendanceDirty = false;
       showToast('App has been reset like brand new!');
       await loadAppSettings();
       await loadClasses();
@@ -7275,13 +7384,13 @@ function showUnassignedTimetableModal(warningData) {
                 <span class="text-amber-300 font-extrabold">${escapeHtml(dayStr + timeStr)}</span>
                 <span>:</span>
                 <span class="text-cyan-100">${escapeHtml(item.subject)}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-bold">[${escapeHtml(item.class)}]</span>
+                <span class="text-[11px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-bold">[${escapeHtml(item.class)}]</span>
               </div>
               <div class="text-[11px] text-rose-300 mt-1.5 space-y-0.5">
                 ${(item.reasons || []).map(r => `<div class="flex items-center gap-1.5"><span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>${escapeHtml(r)}</span></div>`).join('')}
               </div>
             </div>
-            <span class="text-[10px] px-2 py-0.5 rounded-lg bg-rose-500/25 text-rose-300 border border-rose-400/40 font-black whitespace-nowrap">
+            <span class="text-[11px] px-2 py-0.5 rounded-lg bg-rose-500/25 text-rose-300 border border-rose-400/40 font-black whitespace-nowrap">
               Not Assigned
             </span>
           </div>
@@ -7859,7 +7968,7 @@ async function loadDashboardTimetable() {
         <div class="text-center py-6 px-4 rounded-xl border border-dashed border-[#245b70]/30 bg-white/70 dark:bg-slate-900/50 shadow-xs">
           <svg class="w-8 h-8 mx-auto text-[#245b70]/60 dark:text-cyan-400/60 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           <div class="text-xs font-bold text-[var(--text-main)]">No classes scheduled for today</div>
-          <p class="text-[10px] text-[var(--text-sub)] mt-0.5">Enjoy your free time or prepare for upcoming classes</p>
+          <p class="text-[11px] text-[var(--text-sub)] mt-0.5">Enjoy your free time or prepare for upcoming classes</p>
         </div>`;
       return;
     }
@@ -7891,13 +8000,13 @@ async function loadDashboardTimetable() {
       let cardStyle = '';
 
       if (isLive) {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider bg-emerald-500 text-white shadow-sm animate-pulse"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Live Now</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500 text-white shadow-sm animate-pulse"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Live Now</span>`;
         cardStyle = `bg-white dark:bg-slate-900 border-2 border-[#245b70] dark:border-cyan-400 shadow-md ring-2 ring-[#245b70]/15`;
       } else if (isCompleted) {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>Completed</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>Completed</span>`;
         cardStyle = `bg-white/60 dark:bg-slate-900/40 border border-[#245b70]/15 opacity-75`;
       } else {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">Upcoming</span>`;
+        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">Upcoming</span>`;
         cardStyle = `bg-white/95 dark:bg-slate-900/85 border border-[#245b70]/20 hover:border-[#245b70]/50 shadow-xs`;
       }
 
@@ -9085,19 +9194,19 @@ async function renderTeachersList(skipFetch = false) {
       const canManage = canUserEditDelete();
       const isGoogleLinked = Boolean(t.googleConnected);
       const roleBadge = t.role === 'admin'
-        ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-[10px] border border-amber-500/20">Admin</span>`
-        : `<span class="px-2 py-0.5 rounded-lg bg-slate-500/10 text-[var(--text-sub)] font-bold text-[10px] border border-[var(--border-color)]">Teacher</span>`;
+        ? `<span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-700 dark:text-amber-400 font-bold text-[11px] border border-amber-500/20">Admin</span>`
+        : `<span class="px-2 py-0.5 rounded-lg bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px] border border-[var(--border-color)]">Teacher</span>`;
 
       const googleStatusBadge = isGoogleLinked
-        ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-md px-1.5 py-0.5" title="Profile connected with verified Google account">
+        ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-800 rounded-md px-1.5 py-0.5" title="Profile connected with verified Google account">
             <svg class="w-3 h-3 text-emerald-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>
             Google Linked
           </span>`
         : (t.email
-            ? `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 border border-[var(--border-color)] rounded-md px-1.5 py-0.5" title="Matches Google login email to connect profile">
+            ? `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-slate-500 bg-slate-100 dark:bg-slate-800 border border-[var(--border-color)] rounded-md px-1.5 py-0.5" title="Matches Google login email to connect profile">
                 Email Connected
               </span>`
-            : `<span class="inline-flex items-center gap-1 text-[10px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-md px-1.5 py-0.5" title="Edit teacher to link an email address">
+            : `<span class="inline-flex items-center gap-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-800 rounded-md px-1.5 py-0.5" title="Edit teacher to link an email address">
                 No Email
               </span>`);
 
@@ -9202,12 +9311,12 @@ async function renderTeachersList(skipFetch = false) {
 
           <!-- Classes strip -->
           <div class="border-t border-[var(--border-color)] bg-[var(--bg-page)] px-3 py-2 flex items-start gap-2">
-            <span class="text-[10px] font-bold text-[#245b70] dark:text-cyan-400 uppercase tracking-wide pt-0.5 flex-shrink-0">Classes</span>
+            <span class="text-[11px] font-bold text-[#245b70] dark:text-cyan-400 uppercase tracking-wide pt-0.5 flex-shrink-0">Classes</span>
             <div class="flex flex-wrap gap-1 flex-1">${classesPills}</div>
           </div>
           <!-- Subjects strip at bottom -->
           <div class="border-t border-[var(--border-color)] bg-[var(--bg-page)] px-3 py-2 flex items-start gap-2">
-            <span class="text-[10px] font-bold text-[var(--text-sub)] uppercase tracking-wide pt-0.5 flex-shrink-0">Subjects</span>
+            <span class="text-[11px] font-bold text-[var(--text-sub)] uppercase tracking-wide pt-0.5 flex-shrink-0">Subjects</span>
             <div class="flex flex-wrap gap-1 flex-1">${subjectsPills}</div>
           </div>
         </div>
@@ -9269,6 +9378,12 @@ async function handleSaveTeacher(e) {
 }
 
 
+
+function closeEditTeacherModal() {
+  const modal = document.getElementById('modal-edit-teacher');
+  if (modal) modal.classList.add('hidden');
+  activeEditTeacherId = null;
+}
 
 async function handleUpdateTeacher(e) {
   e.preventDefault();
@@ -9360,13 +9475,13 @@ async function openTeacherLogModal(teacherId) {
       if (statusEl) {
         if (teacher.googleConnected) {
           statusEl.innerText = 'Google Linked';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
+          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
         } else if (teacher.email) {
           statusEl.innerText = 'Email Connected';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-500/10 text-slate-500 border border-[var(--border-color)]';
+          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-500/10 text-slate-500 border border-[var(--border-color)]';
         } else {
           statusEl.innerText = 'No Email Linked';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[10px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
+          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
         }
       }
 
@@ -9783,14 +9898,14 @@ function renderMessagesStream() {
   const isAdmin = currentUser && currentUser.role === 'admin';
 
   container.innerHTML = messages.map(m => {
-    const isMine = String(m.senderId) === String(myId);
+    const isMine = Boolean(myId) && messageSenderId(m) === String(myId);
     const canManage = isMine || isAdmin;
     const avatar = m.senderAvatar || DEFAULT_AVATAR;
     const senderEmail = resolveSenderEmail(m);
     const senderName = m.senderName || 'Anonymous Teacher';
     const rolePill = m.senderRole === 'admin'
-      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35 shadow-2xs"><svg class="w-2.5 h-2.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Admin</span>`
-      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wide bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/25 shadow-2xs">Teacher</span>`;
+      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35 shadow-2xs"><svg class="w-2.5 h-2.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Admin</span>`
+      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/25 shadow-2xs">Teacher</span>`;
 
     return `
       <div class="message-announcement-card flex items-start gap-3 ${isMine ? 'flex-row-reverse' : ''} group transition-all duration-200">
@@ -9808,8 +9923,8 @@ function renderMessagesStream() {
           <div class="flex items-center gap-2 ${isMine ? 'flex-row-reverse' : ''} flex-wrap">
             <span class="font-black text-xs sm:text-sm text-[var(--text-main)] truncate">${escapeHtml(senderName)}</span>
             ${rolePill}
-            ${isMine ? '<span class="text-[9px] font-bold px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">You</span>' : ''}
-            <span class="text-[10px] font-medium text-[var(--text-sub)] flex items-center gap-1">
+            ${isMine ? '<span class="text-[11px] font-bold px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">You</span>' : ''}
+            <span class="text-[11px] font-medium text-[var(--text-sub)] flex items-center gap-1">
               <svg class="w-2.5 h-2.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
               ${_timeAgo(m.createdAt)}
             </span>
@@ -9842,7 +9957,7 @@ function renderMessagesStream() {
               ${escapeHtml(m.text)}
             </p>
 
-            ${m.isEdited ? `<span class="text-[9px] ${isMine ? 'text-teal-200/80' : 'text-[var(--text-sub)]'} italic block mt-1 pointer-events-none">(edited)</span>` : ''}
+            ${m.isEdited ? `<span class="text-[11px] ${isMine ? 'text-teal-200/80' : 'text-[var(--text-sub)]'} italic block mt-1 pointer-events-none">(edited)</span>` : ''}
           </div>
         </div>
       </div>
@@ -10672,7 +10787,7 @@ function _generateTimetableSlotsHtml(slots) {
     } else if (slot.day) {
       slotDays = slot.day.split(',').map(d => d.trim()).filter(Boolean);
     }
-    const dayBadgesHtml = slotDays.map(d => `<span class="px-1.5 py-0.5 rounded-md bg-teal-500/10 text-teal-800 dark:text-teal-300 font-bold text-[9px]">${escapeHtml(d)}</span>`).join('');
+    const dayBadgesHtml = slotDays.map(d => `<span class="px-1.5 py-0.5 rounded-md bg-teal-500/10 text-teal-800 dark:text-teal-300 font-bold text-[11px]">${escapeHtml(d)}</span>`).join('');
 
     // Feature 2: LIVE NOW and NEXT (in Xm) status indicators
     const isTodaySlot = slotDays.some(d => {
@@ -10688,7 +10803,7 @@ function _generateTimetableSlotsHtml(slots) {
         if (nowMin >= range.startMin && nowMin < range.endMin) {
           isLiveNow = true;
           liveBadgeHtml = `
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-[9px] animate-pulse border border-emerald-500/30">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-[11px] animate-pulse border border-emerald-500/30">
               <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
               LIVE NOW
             </span>
@@ -10696,7 +10811,7 @@ function _generateTimetableSlotsHtml(slots) {
         } else if (nowMin < range.startMin && (range.startMin - nowMin) <= 90) {
           const diff = range.startMin - nowMin;
           liveBadgeHtml = `
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold text-[9px] border border-amber-500/30">
+            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold text-[11px] border border-amber-500/30">
               <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
               NEXT (in ${diff}m)
             </span>
@@ -10740,9 +10855,9 @@ function _generateTimetableSlotsHtml(slots) {
               ${liveBadgeHtml}
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[10px]">${escapeHtml(slot.subject || '')}</span>
-              <span class="px-2 py-0.5 rounded-lg bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[10px]">${escapeHtml(slot.class || '')}</span>
-              ${slot.room ? `<span class="text-[10px] text-[var(--text-sub)]">· ${escapeHtml(slot.room)}</span>` : ''}
+              <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">${escapeHtml(slot.subject || '')}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(slot.class || '')}</span>
+              ${slot.room ? `<span class="text-[11px] text-[var(--text-sub)]">· ${escapeHtml(slot.room)}</span>` : ''}
             </div>
             ${dayBadgesHtml ? `
             <div class="flex items-center gap-1 flex-wrap pt-0.5">
@@ -10828,6 +10943,12 @@ function handleMsgContextMenu(e, msgId) {
   if (msg) openMessageActionsModal(msg);
 }
 
+// The API sends the sender as an object when that account still exists, otherwise as a plain id
+function messageSenderId(msg) {
+  const sender = msg && msg.senderId;
+  return String((sender && sender._id) || sender || '');
+}
+
 function canManageMessage(msg) {
   if (!msg) return false;
   if (!currentUser) return false;
@@ -10835,15 +10956,12 @@ function canManageMessage(msg) {
 
   const myId = String(currentUser._id || currentUser.id || '').trim();
   const myEmail = String(currentUser.email || '').trim().toLowerCase();
-  const myName = String(currentUser.name || '').trim().toLowerCase();
 
-  const sId = String(msg.senderId || '').trim();
+  const sId = messageSenderId(msg);
   const sEmail = String(msg.senderEmail || '').trim().toLowerCase();
-  const sName = String(msg.senderName || '').trim().toLowerCase();
 
   if (myId && sId && myId === sId) return true;
   if (myEmail && sEmail && myEmail === sEmail) return true;
-  if (myName && sName && myName === sName) return true;
   return false;
 }
 
@@ -12104,7 +12222,7 @@ async function executeStudentExportCSV() {
     const downloadAnchor = document.createElement('a');
     const classNameTag = classFilter === 'all' ? 'All_Classes' : classFilter.replace(/\s+/g, '_');
     downloadAnchor.setAttribute("href", csvContent);
-    downloadAnchor.setAttribute("download", `Students_${classNameTag}_${new Date().toISOString().slice(0, 10)}.csv`);
+    downloadAnchor.setAttribute("download", `Students_${classNameTag}_${formatLocalDate()}.csv`);
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -12374,7 +12492,7 @@ async function executeAttendanceExportCSV() {
     const downloadAnchor = document.createElement('a');
     const classTag = classVal === 'all' ? 'All_Classes' : classVal.replace(/\s+/g, '_');
     const subTag = subjectVal === 'whole' ? 'All_Subjects' : subjectVal.replace(/\s+/g, '_');
-    const dateTag = new Date().toISOString().slice(0, 10);
+    const dateTag = formatLocalDate();
     downloadAnchor.setAttribute("href", csvContent);
     downloadAnchor.setAttribute("download", `Attendance_${classTag}_${subTag}_${dateTag}.csv`);
     document.body.appendChild(downloadAnchor);
@@ -12745,7 +12863,7 @@ function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions) {
 
   const csvContent = "data:text/csv;charset=utf-8," + encodeURIComponent(csvRows.join("\n"));
   const downloadAnchor = document.createElement('a');
-  const dateTag = new Date().toISOString().slice(0, 10);
+  const dateTag = formatLocalDate();
   downloadAnchor.setAttribute("href", csvContent);
   downloadAnchor.setAttribute("download", `Teacher_Activity_${teacherName.replace(/\s+/g, '_')}_${dateTag}.csv`);
   document.body.appendChild(downloadAnchor);
@@ -12980,9 +13098,9 @@ function renderBubbleTimetableModal(dayName, slots, isTimetableNotSet = false) {
                 <span class="text-amber-300 font-extrabold">${escapeHtml(timeStr)}</span>
                 <span>:</span>
                 <span class="text-cyan-100 group-hover:text-cyan-200 transition">${escapeHtml(slot.subject)}</span>
-                <span class="text-[10px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-bold">[${escapeHtml(slot.class)}]</span>
+                <span class="text-[11px] px-1.5 py-0.5 rounded-md bg-white/20 text-white font-bold">[${escapeHtml(slot.class)}]</span>
               </div>
-              ${slot.room ? `<div class="text-[10px] text-cyan-200/80 mt-0.5">Room: ${escapeHtml(slot.room)}</div>` : ''}
+              ${slot.room ? `<div class="text-[11px] text-cyan-200/80 mt-0.5">Room: ${escapeHtml(slot.room)}</div>` : ''}
             </div>
             <div class="w-7 h-7 rounded-lg bg-white/15 flex items-center justify-center flex-shrink-0 text-cyan-200 group-hover:bg-cyan-500/30 transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
@@ -13406,8 +13524,8 @@ async function openTodayScheduleModal() {
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-black text-amber-300">${escapeHtml(timeStr)}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-lg bg-white/20 text-white font-extrabold uppercase tracking-wider">${escapeHtml(s.class || '')}</span>
-              ${s.room ? `<span class="text-[10px] text-cyan-200/80">Room: ${escapeHtml(s.room)}</span>` : ''}
+              <span class="text-[11px] px-2 py-0.5 rounded-lg bg-white/20 text-white font-extrabold uppercase tracking-wider">${escapeHtml(s.class || '')}</span>
+              ${s.room ? `<span class="text-[11px] text-cyan-200/80">Room: ${escapeHtml(s.room)}</span>` : ''}
             </div>
             <div class="text-sm font-black text-white mt-1 truncate group-hover:text-cyan-200 transition">
               ${escapeHtml(s.subject || 'Class')}
@@ -13547,8 +13665,8 @@ async function openTodayMarkedModal() {
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-2 flex-wrap">
               <span class="text-xs font-black text-emerald-300">${escapeHtml(timeStr)}</span>
-              <span class="text-[10px] px-2 py-0.5 rounded-lg bg-white/20 text-white font-extrabold uppercase tracking-wider">${escapeHtml(att.class || '')}</span>
-              ${att.markedBy ? `<span class="text-[10px] text-cyan-200/70">By: ${escapeHtml(att.markedBy)}</span>` : ''}
+              <span class="text-[11px] px-2 py-0.5 rounded-lg bg-white/20 text-white font-extrabold uppercase tracking-wider">${escapeHtml(att.class || '')}</span>
+              ${att.markedBy ? `<span class="text-[11px] text-cyan-200/70">By: ${escapeHtml(att.markedBy)}</span>` : ''}
             </div>
             <div class="text-sm font-black text-white mt-1 truncate group-hover:text-emerald-200 transition">
               ${escapeHtml(att.subject || 'All Subjects')}
@@ -13871,22 +13989,22 @@ async function initStudentPortal() {
                     : 'Your details are with your teacher for verification. Once approved, you will be enrolled in your class automatically.'}
                 </p>
               </div>
-              <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider flex-shrink-0 ${isRejected ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'}">${isRejected ? 'Action Needed' : 'Step 2 of 3'}</span>
+              <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider flex-shrink-0 ${isRejected ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'}">${isRejected ? 'Action Needed' : 'Step 2 of 3'}</span>
             </div>
 
             <!-- 3-Step Visual Progress Bar -->
             <div class="grid grid-cols-3 gap-2 pt-1 relative">
               <div class="flex flex-col items-center text-center gap-1.5">
                 <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">${checkSvg}</div>
-                <span class="text-[10px] font-extrabold leading-tight">1. Submitted</span>
+                <span class="text-[11px] font-extrabold leading-tight">1. Submitted</span>
               </div>
               <div class="flex flex-col items-center text-center gap-1.5">
                 ${step2Dot}
-                <span class="text-[10px] font-extrabold leading-tight">${isRejected ? '2. Not Approved' : '2. Teacher Review'}</span>
+                <span class="text-[11px] font-extrabold leading-tight">${isRejected ? '2. Not Approved' : '2. Teacher Review'}</span>
               </div>
               <div class="flex flex-col items-center text-center gap-1.5 opacity-45">
                 <div class="w-7 h-7 rounded-full bg-slate-300 dark:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center text-[11px] font-black">3</div>
-                <span class="text-[10px] font-bold leading-tight">3. Enrolled</span>
+                <span class="text-[11px] font-bold leading-tight">3. Enrolled</span>
               </div>
             </div>
           `;
@@ -13904,12 +14022,12 @@ async function initStudentPortal() {
                   <span class="w-5 h-5 rounded-full bg-emerald-500 text-white flex items-center justify-center flex-shrink-0">${checkSvg}</span>
                   <span>Enrolled in ${escapeHtml(student.class || 'Class')} (Roll #${student.roll ?? '-'})</span>
                 </div>
-                <span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[9px] font-black uppercase tracking-wider">Verified</span>
+                <span class="px-2 py-0.5 rounded-full bg-emerald-500 text-white text-[11px] font-black uppercase tracking-wider">Verified</span>
               </div>
               <div class="grid grid-cols-3 gap-2">
-                <div class="flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">${checkSvg}<span>Submitted</span></div>
-                <div class="flex items-center justify-center gap-1 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">${checkSvg}<span>Verified</span></div>
-                <div class="flex items-center justify-center gap-1 text-[10px] font-black text-emerald-700 dark:text-emerald-300">${checkSvg}<span>Enrolled</span></div>
+                <div class="flex items-center justify-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${checkSvg}<span>Submitted</span></div>
+                <div class="flex items-center justify-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">${checkSvg}<span>Verified</span></div>
+                <div class="flex items-center justify-center gap-1 text-[11px] font-black text-emerald-700 dark:text-emerald-300">${checkSvg}<span>Enrolled</span></div>
               </div>
             `;
             unregBanner.dataset.hasProgress = 'true';
@@ -13943,7 +14061,7 @@ async function initStudentPortal() {
       const photoUrlInput = document.getElementById('spf-photo-url');
       if (photoUrlInput) photoUrlInput.value = '';
       const admDateInput = document.getElementById('spf-admission-date');
-      if (admDateInput && !admDateInput.value) admDateInput.value = new Date().toISOString().split('T')[0];
+      if (admDateInput && !admDateInput.value) admDateInput.value = formatLocalDate();
 
       // Auto-claim pending ?connect=CODE if student opened a teacher's 1-tap connect link
       const pendingCode = sessionStorage.getItem('registerly_pending_connect_code');
@@ -14471,9 +14589,9 @@ async function loadStudentHomeDashboard() {
                 <div class="min-w-0">
                   <div class="flex items-center gap-2 flex-wrap">
                     <h4 class="text-xs font-black text-[var(--text-main)] truncate">${escapeHtml(s.subject || 'Subject')}</h4>
-                    ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[9px]">Room: ${escapeHtml(s.room)}</span>` : ''}
+                    ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px]">Room: ${escapeHtml(s.room)}</span>` : ''}
                   </div>
-                  <p class="text-[10px] text-[var(--text-sub)] font-medium truncate">Teacher: <b>${escapeHtml(s.teacherName || 'Faculty')}</b></p>
+                  <p class="text-[11px] text-[var(--text-sub)] font-medium truncate">Teacher: <b>${escapeHtml(s.teacherName || 'Faculty')}</b></p>
                 </div>
               </div>
               <div class="text-right flex-shrink-0">
@@ -14505,10 +14623,10 @@ async function loadStudentHomeDashboard() {
             <div onclick="openStudentNoticeModal('${escapeQuotes(String(n._id))}', 'announcement')" class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition active:scale-98 cursor-pointer space-y-1 shadow-2xs">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
-                  ${isImp ? '<span class="px-1.5 py-0.2 rounded bg-amber-500 text-white font-black text-[9px] uppercase">Alert</span>' : '<span class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)] font-bold text-[9px]">Circular</span>'}
+                  ${isImp ? '<span class="px-1.5 py-0.2 rounded bg-amber-500 text-white font-black text-[11px] uppercase">Alert</span>' : '<span class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)] font-bold text-[11px]">Circular</span>'}
                   <h4 class="text-xs font-black text-[var(--text-main)] truncate">${escapeHtml(n.title || '')}</h4>
                 </div>
-                <span class="text-[10px] text-[var(--text-sub)] font-medium flex-shrink-0">${escapeHtml(dateStr)}</span>
+                <span class="text-[11px] text-[var(--text-sub)] font-medium flex-shrink-0">${escapeHtml(dateStr)}</span>
               </div>
               <p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${escapeHtml(n.description || '')}</p>
             </div>
@@ -14626,8 +14744,8 @@ function renderStudentTimetableSlots(slots) {
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'Subject')}</h4>
-              <span class="px-2 py-0.2 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[10px]">${escapeHtml(daysLabel)}</span>
-              ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[10px]">Room: ${escapeHtml(s.room)}</span>` : ''}
+              <span class="px-2 py-0.2 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(daysLabel)}</span>
+              ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px]">Room: ${escapeHtml(s.room)}</span>` : ''}
             </div>
             <p class="text-[11px] text-[var(--text-sub)] font-medium mt-0.5">Teacher: <b>${escapeHtml(s.teacherName || s.teacherEmail || 'Teacher')}</b></p>
           </div>
@@ -14675,15 +14793,15 @@ async function loadStudentSubjects() {
               </div>
               <div class="min-w-0">
                 <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)] truncate">${escapeHtml(s.name || '')}</h4>
-                <p class="text-[10px] text-[var(--text-sub)] font-medium truncate">Faculty: <b>${escapeHtml(s.teacher || 'Assigned')}</b></p>
+                <p class="text-[11px] text-[var(--text-sub)] font-medium truncate">Faculty: <b>${escapeHtml(s.teacher || 'Assigned')}</b></p>
               </div>
             </div>
-            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-mono text-[9px] font-bold flex-shrink-0">${escapeHtml(s.subjectCode)}</span>` : ''}
+            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-mono text-[11px] font-bold flex-shrink-0">${escapeHtml(s.subjectCode)}</span>` : ''}
           </div>
 
           <!-- Subject Attendance Bar -->
           <div class="space-y-1">
-            <div class="flex items-center justify-between text-[10px]">
+            <div class="flex items-center justify-between text-[11px]">
               <span class="text-[var(--text-sub)] font-semibold">Subject Attendance</span>
               <span class="font-extrabold text-[#245b70] dark:text-cyan-400">${pctStr}</span>
             </div>
@@ -14693,7 +14811,7 @@ async function loadStudentSubjects() {
           </div>
 
           <div class="pt-1 flex items-center justify-between border-t border-[var(--border-color)]">
-            <span class="text-[10px] text-[var(--text-sub)]">${att.present || 0} / ${att.totalSessions || 0} Sessions</span>
+            <span class="text-[11px] text-[var(--text-sub)]">${att.present || 0} / ${att.totalSessions || 0} Sessions</span>
             <button type="button" onclick="openStudentSubjectModal('${s._id}')" class="text-xs font-bold text-[#245b70] dark:text-cyan-400 hover:underline flex items-center gap-1">
               <span>Details</span>
               <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
@@ -14885,7 +15003,7 @@ function selectStudentCalendarDate(dayNum) {
 
   if (!dayData || !dayData.sessions || dayData.sessions.length === 0) {
     if (badgeEl) {
-      badgeEl.className = "px-2 py-0.5 rounded-lg text-[10px] font-bold bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]";
+      badgeEl.className = "px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]";
       badgeEl.textContent = 'No Sessions Recorded';
     }
     if (sessionsEl) {
@@ -14905,7 +15023,7 @@ function selectStudentCalendarDate(dayNum) {
   }
 
   if (badgeEl) {
-    badgeEl.className = `px-2 py-0.5 rounded-lg text-[10px] font-black ${badgeColor}`;
+    badgeEl.className = `px-2 py-0.5 rounded-lg text-[11px] font-black ${badgeColor}`;
     badgeEl.textContent = statusText;
   }
 
@@ -14920,8 +15038,8 @@ function selectStudentCalendarDate(dayNum) {
         <div class="p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] flex items-center justify-between gap-2 shadow-2xs">
           <div>
             <h5 class="text-xs font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'General Attendance')}</h5>
-            <p class="text-[10px] text-[var(--text-sub)] font-medium">${s.period ? `Period: ${escapeHtml(s.period)} • ` : ''}Marked by: ${escapeHtml(s.markedBy || 'Administration')}</p>
-            ${s.note ? `<p class="text-[10px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">Note: ${escapeHtml(s.note)}</p>` : ''}
+            <p class="text-[11px] text-[var(--text-sub)] font-medium">${s.period ? `Period: ${escapeHtml(s.period)} • ` : ''}Marked by: ${escapeHtml(s.markedBy || 'Administration')}</p>
+            ${s.note ? `<p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">Note: ${escapeHtml(s.note)}</p>` : ''}
           </div>
           <span class="text-xs font-black ${sColor}">${sText}</span>
         </div>
@@ -14955,7 +15073,7 @@ async function loadSubjectAttendanceBreakdown() {
           <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
             <div class="h-full bg-teal-600 rounded-full" style="width: ${Number(pct) || 0}%"></div>
           </div>
-          <div class="flex items-center justify-between text-[10px] text-[var(--text-sub)]">
+          <div class="flex items-center justify-between text-[11px] text-[var(--text-sub)]">
             <span>Faculty: ${escapeHtml(s.teacher || 'Assigned')}</span>
             <span>${att.present || 0} / ${att.totalSessions || 0} attended</span>
           </div>
@@ -14973,9 +15091,9 @@ function filterStudentAttendanceSessions(status) {
     const btn = document.getElementById(`sp-afilt-${st}`);
     if (btn) {
       if (st === status) {
-        btn.className = "px-2 py-1 rounded-lg text-[10px] font-bold bg-[#245b70] text-white";
+        btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[#245b70] text-white";
       } else {
-        btn.className = "px-2 py-1 rounded-lg text-[10px] font-bold bg-[var(--bg-page)] text-[var(--text-sub)]";
+        btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[var(--bg-page)] text-[var(--text-sub)]";
       }
     }
   });
@@ -15015,7 +15133,7 @@ function renderStudentAttendanceSessions(sessions, filter = 'all') {
           <span class="w-2.5 h-2.5 rounded-full ${s.status === 'P' ? 'bg-teal-500' : (s.status === 'A' ? 'bg-rose-500' : 'bg-amber-500')}"></span>
           <div>
             <h5 class="text-xs font-black text-[var(--text-main)]">${escapeHtml(s.date || 'Date')}</h5>
-            <p class="text-[10px] text-[var(--text-sub)] font-medium">${s.subject ? `Subject: ${escapeHtml(s.subject)}` : `Class: ${escapeHtml(s.class || '')}`} ${s.period ? `• Period ${escapeHtml(s.period)}` : ''}</p>
+            <p class="text-[11px] text-[var(--text-sub)] font-medium">${s.subject ? `Subject: ${escapeHtml(s.subject)}` : `Class: ${escapeHtml(s.class || '')}`} ${s.period ? `• Period ${escapeHtml(s.period)}` : ''}</p>
           </div>
         </div>
         <span class="px-2.5 py-1 rounded-xl text-xs font-black border ${badgeColor}">
@@ -15125,17 +15243,17 @@ function renderFilteredStudentUpdates() {
               <div class="absolute -top-6 -right-6 w-20 h-20 rounded-full bg-white/50 dark:bg-white/5 pointer-events-none"></div>
               <div class="relative flex items-start gap-3">
                 <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${theme.badge} text-white flex flex-col items-center justify-center shadow-sm flex-shrink-0">
-                  <span class="text-[9px] font-black tracking-wider opacity-90 leading-none">${monStr}</span>
+                  <span class="text-[11px] font-black tracking-wider opacity-90 leading-none">${monStr}</span>
                   <span class="text-base font-black leading-tight">${dayNum}</span>
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center justify-between gap-1.5">
-                    <span class="px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-800/90 ${theme.accent} font-black text-[9px] uppercase tracking-wider shadow-2xs">${escapeHtml(ev.status || 'Upcoming')}</span>
-                    <span class="text-[10px] font-bold text-[var(--text-sub)]">${escapeHtml(ev.date || '')}</span>
+                    <span class="px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-800/90 ${theme.accent} font-black text-[11px] uppercase tracking-wider shadow-2xs">${escapeHtml(ev.status || 'Upcoming')}</span>
+                    <span class="text-[11px] font-bold text-[var(--text-sub)]">${escapeHtml(ev.date || '')}</span>
                   </div>
                   <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(ev.name || '')}</h5>
                   ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${escapeHtml(ev.description)}</p>` : ''}
-                  ${ev.location ? `<div class="inline-flex items-center gap-1 text-[10px] ${theme.accent} font-bold pt-0.5"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>${escapeHtml(ev.location)}</span></div>` : ''}
+                  ${ev.location ? `<div class="inline-flex items-center gap-1 text-[11px] ${theme.accent} font-bold pt-0.5"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>${escapeHtml(ev.location)}</span></div>` : ''}
                 </div>
               </div>
             </div>
@@ -15174,14 +15292,14 @@ function renderFilteredStudentUpdates() {
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded-full ${isImp ? 'bg-amber-500 text-white' : 'bg-white/90 dark:bg-slate-800 text-[#245b70] dark:text-cyan-300 border border-slate-200/80 dark:border-slate-700'} font-black text-[9px] uppercase tracking-wider">${isImp ? 'Important' : 'Announcement'}</span>
-                    <span class="text-[10px] text-[var(--text-sub)] font-bold flex-shrink-0">${dateStr}</span>
+                    <span class="px-2 py-0.5 rounded-full ${isImp ? 'bg-amber-500 text-white' : 'bg-white/90 dark:bg-slate-800 text-[#245b70] dark:text-cyan-300 border border-slate-200/80 dark:border-slate-700'} font-black text-[11px] uppercase tracking-wider">${isImp ? 'Important' : 'Announcement'}</span>
+                    <span class="text-[11px] text-[var(--text-sub)] font-bold flex-shrink-0">${dateStr}</span>
                   </div>
                   <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(n.title || '')}</h5>
                   <p class="text-xs text-[var(--text-main)] opacity-85 leading-relaxed whitespace-pre-line line-clamp-3">${escapeHtml(n.description || '')}</p>
                 </div>
               </div>
-              <div class="text-[10px] text-[var(--text-sub)] font-semibold pt-2 border-t border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between">
+              <div class="text-[11px] text-[var(--text-sub)] font-semibold pt-2 border-t border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between">
                 <span class="inline-flex items-center gap-1">
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                   <b>${escapeHtml(n.createdByName || 'Administration')}</b>
@@ -15224,7 +15342,7 @@ function openStudentNoticeModal(id, type) {
     if (titleEl) titleEl.textContent = item.name;
     if (dateEl) dateEl.textContent = `${item.date || ''} ${item.time || ''}`;
     if (badgeEl) {
-      badgeEl.className = "px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider bg-cyan-500 text-white";
+      badgeEl.className = "px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider bg-cyan-500 text-white";
       badgeEl.textContent = item.status || 'Event';
     }
     if (contentEl) {
@@ -15239,7 +15357,7 @@ function openStudentNoticeModal(id, type) {
     if (dateEl) dateEl.textContent = item.publishedAt ? new Date(item.publishedAt).toLocaleDateString(undefined, { month: 'long', day: 'numeric', year: 'numeric' }) : '';
     if (badgeEl) {
       const isImp = item.priority === 'important';
-      badgeEl.className = `px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`;
+      badgeEl.className = `px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-200'}`;
       badgeEl.textContent = isImp ? 'Important Circular' : 'General Notice';
     }
     if (contentEl) contentEl.textContent = item.description || '';
@@ -15707,10 +15825,10 @@ function renderOutcomers(list) {
       : (isRejected ? 'border-rose-500/35' : 'border-[var(--border-color)]');
 
     const statusBadge = isPending
-      ? '<span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-[10px] uppercase tracking-wide whitespace-nowrap">Pending</span>'
+      ? '<span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-[11px] uppercase tracking-wide whitespace-nowrap">Pending</span>'
       : (isRejected
-          ? '<span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-black text-[10px] uppercase tracking-wide whitespace-nowrap">Not Approved</span>'
-          : '<span class="px-2 py-0.5 rounded-lg bg-teal-600 text-white font-black text-[10px] uppercase tracking-wide whitespace-nowrap">Enrolled</span>');
+          ? '<span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-black text-[11px] uppercase tracking-wide whitespace-nowrap">Not Approved</span>'
+          : '<span class="px-2 py-0.5 rounded-lg bg-teal-600 text-white font-black text-[11px] uppercase tracking-wide whitespace-nowrap">Enrolled</span>');
 
     return `
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border ${borderClass} shadow-sm transition-all">
@@ -15784,10 +15902,10 @@ function openOutcomerDetailsPage(id) {
     : '-';
 
   const statusBadge = isPending
-    ? '<span class="px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[10px] uppercase tracking-wider">Pending Verification</span>'
+    ? '<span class="px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[11px] uppercase tracking-wider">Pending Verification</span>'
     : (isRejected
-        ? '<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white font-black text-[10px] uppercase tracking-wider">Not Approved</span>'
-        : '<span class="px-2.5 py-1 rounded-full bg-teal-600 text-white font-black text-[10px] uppercase tracking-wider">Enrolled</span>');
+        ? '<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white font-black text-[11px] uppercase tracking-wider">Not Approved</span>'
+        : '<span class="px-2.5 py-1 rounded-full bg-teal-600 text-white font-black text-[11px] uppercase tracking-wider">Enrolled</span>');
 
   const actionsEl = document.getElementById('outcomer-details-actions');
   if (actionsEl) {
@@ -15825,7 +15943,7 @@ function openOutcomerDetailsPage(id) {
 
   const fieldCard = (label, valueHtml) => `
     <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)]">
-      <div class="text-[10px] font-bold text-[var(--text-sub)] uppercase tracking-wider">${label}</div>
+      <div class="text-[11px] font-bold text-[var(--text-sub)] uppercase tracking-wider">${label}</div>
       <div class="text-xs font-extrabold text-[var(--text-main)] mt-1 break-words">${valueHtml || '-'}</div>
     </div>
   `;
@@ -16065,7 +16183,7 @@ async function triggerRejectOutcomer(id, permanent = false) {
   const msg = permanent
     ? `Permanently delete the rejected submission for ${sName}?`
     : `Mark the registration for ${sName} as Not Approved? The student will see a message to verify their details and submit again.`;
-  if (!confirm(msg)) {
+  if (!(await showCustomConfirm({ title: permanent ? 'Delete Submission' : 'Not Approved', badge: 'Outcomers', message: msg, isDanger: true }))) {
     return;
   }
 
@@ -16155,9 +16273,9 @@ function renderAdminAnnouncementsList() {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-[#245b70]/12 text-[#245b70] dark:text-cyan-300'}">${isImp ? 'Important' : 'Normal'}</span>
-              ${!isPub ? '<span class="px-2 py-0.5 rounded-md text-[9px] font-bold uppercase bg-slate-500/15 text-[var(--text-sub)]">Draft</span>' : ''}
-              <span class="text-[10px] text-[var(--text-sub)] font-semibold">${escapeHtml(dateStr)}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-[#245b70]/12 text-[#245b70] dark:text-cyan-300'}">${isImp ? 'Important' : 'Normal'}</span>
+              ${!isPub ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-slate-500/15 text-[var(--text-sub)]">Draft</span>' : ''}
+              <span class="text-[11px] text-[var(--text-sub)] font-semibold">${escapeHtml(dateStr)}</span>
             </div>
             <h4 class="text-xs font-black text-[var(--text-main)] mt-1 leading-snug">${escapeHtml(a.title)}</h4>
             <p class="text-[11px] text-[var(--text-sub)] mt-0.5 line-clamp-2">${escapeHtml(a.description || '')}</p>
@@ -16240,7 +16358,7 @@ async function handleSaveAdminAnnouncement(e) {
 }
 
 async function deleteAdminAnnouncement(id) {
-  if (!confirm('Delete this announcement?')) return;
+  if (!(await showCustomConfirm({ title: 'Delete Announcement', badge: 'Announcements', message: 'Delete this announcement?', confirmText: 'Delete', isDanger: true }))) return;
   try {
     const res = await API.deleteAnnouncement(id);
     if (res && res.success) {
@@ -16277,11 +16395,11 @@ function renderAdminEventsList() {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md text-[9px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
-              <span class="text-[10px] font-bold text-[#245b70] dark:text-cyan-300">${escapeHtml(ev.date || '')}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
+              <span class="text-[11px] font-bold text-[#245b70] dark:text-cyan-300">${escapeHtml(ev.date || '')}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}</span>
             </div>
             <h4 class="text-xs font-black text-[var(--text-main)] mt-1 leading-snug">${escapeHtml(ev.name)}</h4>
-            ${ev.location ? `<p class="text-[10px] text-[var(--text-sub)] font-semibold mt-0.5">Location: ${escapeHtml(ev.location)}</p>` : ''}
+            ${ev.location ? `<p class="text-[11px] text-[var(--text-sub)] font-semibold mt-0.5">Location: ${escapeHtml(ev.location)}</p>` : ''}
             ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] mt-0.5 line-clamp-2">${escapeHtml(ev.description)}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
@@ -16368,7 +16486,7 @@ async function handleSaveAdminEvent(e) {
 }
 
 async function deleteAdminEvent(id) {
-  if (!confirm('Delete this event?')) return;
+  if (!(await showCustomConfirm({ title: 'Delete Event', badge: 'Events', message: 'Delete this event?', confirmText: 'Delete', isDanger: true }))) return;
   try {
     const res = await API.deleteEvent(id);
     if (res && res.success) {
@@ -16492,12 +16610,12 @@ function renderTeacherAnnouncementsBoard() {
               <div class="relative z-10 space-y-2">
                 <div class="flex items-center justify-between gap-2 flex-wrap">
                   <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider ${
                       isImp ? 'bg-amber-500 text-white shadow-xs' : 'bg-[#245b70] text-white'
                     }">${isImp ? 'Important Notice' : 'Announcement'}</span>
                     <span class="text-[11px] font-bold text-[var(--text-sub)]">${escapeHtml(dateStr)}</span>
                   </div>
-                  <span class="text-[10px] font-bold text-[var(--text-sub)]">By ${escapeHtml(a.createdByName || 'Administration')}</span>
+                  <span class="text-[11px] font-bold text-[var(--text-sub)]">By ${escapeHtml(a.createdByName || 'Administration')}</span>
                 </div>
                 <h4 class="text-sm sm:text-base font-black text-[var(--text-main)] leading-snug">${escapeHtml(a.title)}</h4>
                 <p class="text-xs text-[var(--text-sub)] leading-relaxed whitespace-pre-line">${escapeHtml(a.description || '')}</p>
@@ -16534,13 +16652,13 @@ function renderTeacherAnnouncementsBoard() {
             return `
               <div class="relative overflow-hidden rounded-3xl p-4 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-[var(--card-bg)] border border-emerald-500/25 shadow-sm flex items-start gap-3.5">
                 <div class="w-13 h-14 rounded-2xl bg-gradient-to-b from-[#245b70] to-[#163d4d] text-white flex flex-col items-center justify-center flex-shrink-0 shadow-md px-2.5 py-1.5 text-center">
-                  <span class="text-[9px] font-black uppercase tracking-widest text-cyan-200 leading-none">${escapeHtml(monthStr)}</span>
+                  <span class="text-[11px] font-black uppercase tracking-widest text-cyan-200 leading-none">${escapeHtml(monthStr)}</span>
                   <span class="text-lg font-black leading-tight mt-0.5">${escapeHtml(dayStr)}</span>
                 </div>
                 <div class="min-w-0 flex-1 space-y-1.5">
                   <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
-                    ${ev.time ? `<span class="text-[10px] font-bold text-[#245b70] dark:text-cyan-300">${escapeHtml(ev.time)}</span>` : ''}
+                    <span class="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
+                    ${ev.time ? `<span class="text-[11px] font-bold text-[#245b70] dark:text-cyan-300">${escapeHtml(ev.time)}</span>` : ''}
                   </div>
                   <h4 class="text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(ev.name)}</h4>
                   ${ev.location ? `<p class="text-[11px] font-bold text-[var(--text-sub)] flex items-center gap-1"><svg class="w-3 h-3 text-emerald-600 dark:text-emerald-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span class="truncate">${escapeHtml(ev.location)}</span></p>` : ''}
@@ -16709,7 +16827,7 @@ async function loadStudentAppAccessCard(student) {
     return;
   }
   card.classList.remove('hidden');
-  badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]';
+  badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]';
   badge.textContent = 'Loading...';
   body.innerHTML = '<p class="text-[11px] text-[var(--text-sub)]">Checking Student App link...</p>';
 
@@ -16727,13 +16845,13 @@ async function loadStudentAppAccessCard(student) {
 
     if (d.linked && d.linkedUser) {
       const loginId = d.linkedUser.email || d.linkedUser.username || d.linkedUser.name;
-      badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-emerald-500/15 text-emerald-700 dark:text-emerald-300';
       badge.textContent = 'Connected';
       body.innerHTML = `
         <div class="flex items-center justify-between gap-2 flex-wrap">
           <div class="min-w-0">
             <div class="text-[11px] font-bold text-[var(--text-main)] truncate">Login: ${escapeHtml(loginId)}</div>
-            <div class="text-[10px] text-[var(--text-sub)]">Student can access their ID card, timetable & attendance</div>
+            <div class="text-[11px] text-[var(--text-sub)]">Student can access their ID card, timetable & attendance</div>
           </div>
           <button type="button" onclick="handleUnlinkStudentUser('${sObjId}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
             Unlink Login
@@ -16741,19 +16859,19 @@ async function loadStudentAppAccessCard(student) {
         </div>
       `;
     } else {
-      badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300';
+      badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-black bg-amber-500/15 text-amber-700 dark:text-amber-300';
       badge.textContent = 'Not Connected';
 
       const codeHtml = d.connectCode
         ? `
           <div class="p-2.5 rounded-xl bg-[var(--card-bg)] border border-[#245b70]/25 flex items-center justify-between gap-2 flex-wrap">
             <div>
-              <div class="text-[10px] font-bold text-[var(--text-sub)] uppercase">Active Connect Code</div>
+              <div class="text-[11px] font-bold text-[var(--text-sub)] uppercase">Active Connect Code</div>
               <div class="text-sm font-black tracking-widest text-[#245b70] dark:text-cyan-300">${escapeHtml(d.connectCode)}</div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="copyStudentConnectLink('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[10px] transition active:scale-95">Copy Link</button>
-              <button type="button" onclick="shareStudentConnectWhatsApp('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[10px] transition active:scale-95">WhatsApp</button>
+              <button type="button" onclick="copyStudentConnectLink('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[11px] transition active:scale-95">Copy Link</button>
+              <button type="button" onclick="shareStudentConnectWhatsApp('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition active:scale-95">WhatsApp</button>
             </div>
           </div>
         `
@@ -16762,7 +16880,7 @@ async function loadStudentAppAccessCard(student) {
       const unlinkedOpts = (d.unlinkedUsers || []).length > 0
         ? `
           <div class="pt-1.5 border-t border-[var(--border-color)] space-y-1.5">
-            <div class="text-[10px] font-bold text-[var(--text-sub)]">Or connect an unlinked Student App login directly:</div>
+            <div class="text-[11px] font-bold text-[var(--text-sub)]">Or connect an unlinked Student App login directly:</div>
             <div class="flex items-center gap-1.5">
               <select id="details-manual-link-user-select" class="flex-1 bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2 py-1.5 text-[11px] font-bold text-[var(--text-main)]">
                 <option value="">-- Select Student Login --</option>
@@ -16843,7 +16961,13 @@ async function handleManualLinkStudentUser(studentObjId) {
 }
 
 async function handleUnlinkStudentUser(studentObjId, studentName) {
-  if (!confirm(`Unlink the Student App login from ${studentName}? They will be able to connect a new login while keeping all attendance records.`)) {
+  if (!(await showCustomConfirm({
+    title: 'Unlink Student Login',
+    badge: 'Student App',
+    message: `Unlink the Student App login from ${studentName}? They will be able to connect a new login while keeping all attendance records.`,
+    confirmText: 'Unlink',
+    isDanger: true
+  }))) {
     return;
   }
   try {
@@ -16869,7 +16993,12 @@ async function handleMergeOutcomerToExisting() {
     showToast('Please select an existing enrolled student first', true);
     return;
   }
-  if (!confirm('Link this Student App login to the selected existing student and remove this duplicate pending submission?')) {
+  if (!(await showCustomConfirm({
+    title: 'Link to Existing Student',
+    badge: 'Outcomers',
+    message: 'Link this Student App login to the selected existing student and remove this duplicate pending submission?',
+    confirmText: 'Link'
+  }))) {
     return;
   }
   try {

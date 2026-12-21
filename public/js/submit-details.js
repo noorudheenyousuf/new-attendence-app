@@ -81,15 +81,15 @@
         <div class="grid grid-cols-3 gap-2">
           <div class="flex flex-col items-center text-center gap-1.5">
             <div class="w-7 h-7 rounded-full bg-emerald-500 text-white flex items-center justify-center shadow-xs">${checkSvg}</div>
-            <span class="text-[10px] font-extrabold text-[var(--text-main)] leading-tight">1. Submitted</span>
+            <span class="text-[11px] font-extrabold text-[var(--text-main)] leading-tight">1. Submitted</span>
           </div>
           <div class="flex flex-col items-center text-center gap-1.5">
             ${s2Dot}
-            <span class="text-[10px] font-extrabold text-[var(--text-main)] leading-tight">${status === 'rejected' ? '2. Not Approved' : (status === 'approved' ? '2. Verified' : '2. Teacher Review')}</span>
+            <span class="text-[11px] font-extrabold text-[var(--text-main)] leading-tight">${status === 'rejected' ? '2. Not Approved' : (status === 'approved' ? '2. Verified' : '2. Teacher Review')}</span>
           </div>
           <div class="flex flex-col items-center text-center gap-1.5 ${status === 'approved' ? '' : 'opacity-45'}">
             ${s3Dot}
-            <span class="text-[10px] font-extrabold text-[var(--text-main)] leading-tight">3. Enrolled</span>
+            <span class="text-[11px] font-extrabold text-[var(--text-main)] leading-tight">3. Enrolled</span>
           </div>
         </div>
       `;
