@@ -13,6 +13,7 @@ const staffMiddleware = require('../middleware/staff');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const { getJwtSecret } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
+const { normalizeStudentId, studentIdVariants, moveStudentRecords } = require('../utils/studentId');
 
 async function canModifyPublicStudent(user) {
   if (user && user.role === 'admin') return true;
@@ -626,7 +627,16 @@ router.put('/outcomers/:id/approve', authMiddleware, async (req, res) => {
     }
 
     if (isAdmin && studentId) {
-      student.studentId = studentId;
+      const cleanId = normalizeStudentId(studentId);
+      const duplicate = await Student.findOne({
+        _id: { $ne: student._id },
+        studentId: { $in: studentIdVariants(cleanId) },
+        isPrivate: { $ne: true }
+      }).select('name').lean();
+      if (duplicate) {
+        return res.status(400).json({ success: false, message: `Student ID "${cleanId}" already exists for student "${duplicate.name}". Please choose a unique ID.` });
+      }
+      student.studentId = cleanId;
     } else if (!student.studentId || isNaN(Number(student.studentId))) {
       student.studentId = await Student.getNextStudentId();
     }
@@ -679,6 +689,7 @@ router.delete('/outcomers/:id/reject', authMiddleware, async (req, res) => {
 
     if (permanent) {
       await Student.findByIdAndDelete(req.params.id);
+      await Student.retireStudentId(student);
     } else {
       student.registrationStatus = 'rejected';
       student.academicStatus = {
@@ -757,6 +768,7 @@ router.post('/outcomers/:id/merge-into/:targetStudentId', authMiddleware, async 
     await loginUser.save();
 
     await Student.findByIdAndDelete(outcomer._id);
+    await Student.retireStudentId(outcomer);
 
     await ActivityLog.create({
       action: `Outcomer Linked to Existing Student: ${target.name}`,
@@ -968,7 +980,7 @@ router.get('/next-id', authMiddleware, async (req, res) => {
       const nextId = await Student.getNextPrivateStudentId(req.user.email);
       return res.json({ success: true, nextId });
     }
-    const nextId = await Student.getNextStudentId();
+    const nextId = await Student.peekNextStudentId();
     res.json({ success: true, nextId });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -1066,9 +1078,9 @@ router.post('/', authMiddleware, async (req, res) => {
       }
     } else {
       if (req.user && req.user.role === 'admin' && customStudentId && String(customStudentId).trim()) {
-        const cleanCustom = String(customStudentId).trim();
+        const cleanCustom = normalizeStudentId(customStudentId);
         const existing = await Student.findOne({
-          studentId: cleanCustom,
+          studentId: { $in: studentIdVariants(cleanCustom) },
           isPrivate: { $ne: true }
         });
         if (existing) {
@@ -1353,10 +1365,11 @@ router.put('/:id', authMiddleware, async (req, res) => {
         }
         updatePayload.studentId = cleanNewId;
       } else if (req.user && req.user.role === 'admin') {
+        const publicId = normalizeStudentId(cleanNewId);
         if (String(cleanNewId).toLowerCase() !== String(oldStudent.studentId).toLowerCase()) {
           const duplicate = await Student.findOne({
             _id: { $ne: req.params.id },
-            studentId: cleanNewId,
+            studentId: { $in: studentIdVariants(publicId) },
             isPrivate: { $ne: true }
           });
           if (duplicate) {
@@ -1366,7 +1379,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
             });
           }
         }
-        updatePayload.studentId = cleanNewId;
+        updatePayload.studentId = publicId;
       }
     }
 
@@ -1378,6 +1391,10 @@ router.put('/:id', authMiddleware, async (req, res) => {
       mongoUpdate,
       { new: true }
     );
+    if (String(updated.studentId) !== String(oldStudent.studentId)) {
+      await moveStudentRecords(updated, oldStudent.studentId, updated.studentId);
+      await Student.retireStudentId(oldStudent);
+    }
 
     await ActivityLog.create({
       action: `${oldStudent.isPrivate ? 'Private Student Updated' : 'Student Updated'}: ${updated.name} (ID: ${updated.studentId})`,
@@ -1623,6 +1640,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     }
 
     await Student.findByIdAndDelete(req.params.id);
+    await Student.retireStudentId(student);
 
     await ActivityLog.create({
       action: `${student.isPrivate ? 'Private Student Deleted' : 'Student Deleted'}: ${student.name} (ID: ${student.studentId})`,

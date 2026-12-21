@@ -41,7 +41,11 @@ const authMiddleware = async (req, res, next) => {
     req.user = user;
     next();
   } catch (error) {
-    return res.status(401).json({ success: false, message: 'Invalid or expired token' });
+    if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError', 'CastError'].includes(error.name)) {
+      return res.status(401).json({ success: false, message: 'Invalid or expired token' });
+    }
+    console.error('[Auth Error]', error);
+    return res.status(503).json({ success: false, message: 'Service temporarily unavailable. Please try again.' });
   }
 };
 

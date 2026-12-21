@@ -1,4 +1,5 @@
 const mongoose = require('mongoose');
+const Counter = require('./Counter');
 
 const studentSchema = new mongoose.Schema({
   studentId: {
@@ -154,18 +155,43 @@ const studentSchema = new mongoose.Schema({
 
 studentSchema.index({ studentId: 1, ownerEmail: 1, isPrivate: 1 });
 
-// Helper static method to get next auto-increment student ID for regular institution students starting at 2000
-studentSchema.statics.getNextStudentId = async function() {
-  const publicStudents = await this.find({
-    isPrivate: { $ne: true },
-    studentId: { $type: 'number' }
-  }).sort({ studentId: -1 }).limit(1).select('studentId');
+const ID_SEQUENCE = 'studentId';
 
-  const highest = publicStudents[0];
-  if (!highest || !highest.studentId || Number(highest.studentId) < 2000) {
-    return 2000;
+// Highest numeric public id in use, including ids that older versions stored as text
+studentSchema.statics.highestStudentId = async function() {
+  const [row] = await this.aggregate([
+    { $match: { isPrivate: { $ne: true } } },
+    { $group: { _id: null, max: { $max: { $convert: { input: '$studentId', to: 'double', onError: null, onNull: null } } } } }
+  ]);
+  return Math.max(1999, Math.floor((row && row.max) || 0));
+};
+
+// The id the next student would get, without reserving it
+studentSchema.statics.peekNextStudentId = async function() {
+  const [highest, counter] = await Promise.all([this.highestStudentId(), Counter.findById(ID_SEQUENCE).lean()]);
+  return Math.max(highest, counter ? counter.seq : 0) + 1;
+};
+
+// Reserves the next id for a regular student (starting at 2000); an id is never handed out twice
+studentSchema.statics.getNextStudentId = async function() {
+  const highest = await this.highestStudentId();
+  const next = { $add: [{ $max: [{ $ifNull: ['$seq', 0] }, highest] }, 1] };
+  const reserve = () => Counter.findOneAndUpdate({ _id: ID_SEQUENCE }, [{ $set: { seq: next } }], { upsert: true, new: true });
+  try {
+    return (await reserve()).seq;
+  } catch (error) {
+    // Two first-ever reservations can race to create the counter
+    if (error.code === 11000) return (await reserve()).seq;
+    throw error;
   }
-  return Number(highest.studentId) + 1;
+};
+
+// Keeps the id of a deleted student from being given to someone else
+studentSchema.statics.retireStudentId = async function(student) {
+  if (!student || student.isPrivate) return;
+  const id = Number(student.studentId);
+  if (!Number.isSafeInteger(id)) return;
+  await Counter.updateOne({ _id: ID_SEQUENCE }, { $max: { seq: id } }, { upsert: true });
 };
 
 // Helper static method to get next auto-increment student ID for private workspace students (starting at P-101)

@@ -17,6 +17,7 @@ const authMiddleware = require('../middleware/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const { getJwtSecret, setAuthCookie } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
+const { todayIso, weekdayName, isIsoDate } = require('../utils/dateHelper');
 
 const linkExistingRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -490,7 +491,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
     const cleanYear = (year !== undefined ? String(year).trim() : '') || (academicStatus?.degreeYear ? String(academicStatus.degreeYear).trim() : '') || (academicStatus?.year ? String(academicStatus.year).trim() : '');
     const mergedAcademic = {
       admissionNo: academicStatus?.admissionNo ? String(academicStatus.admissionNo).trim() : '',
-      admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : new Date().toISOString().split('T')[0],
+      admissionDate: academicStatus?.admissionDate ? String(academicStatus.admissionDate).trim() : todayIso(),
       yearJoined: academicStatus?.yearJoined ? String(academicStatus.yearJoined).trim() : String(new Date().getFullYear()),
       admissionStatus: 'Pending Verification',
       rank: academicStatus?.rank ? String(academicStatus.rank).trim() : '',
@@ -638,7 +639,7 @@ router.get('/announcements', authMiddleware, async (req, res) => {
       .limit(50)
       .lean();
 
-    const events = await Event.find({ status: { $ne: 'cancelled' } })
+    const events = await Event.find({ status: { $ne: 'cancelled' }, date: { $gte: todayIso() } })
       .sort({ date: 1 })
       .limit(20)
       .lean();
@@ -716,7 +717,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
     });
 
     // Today's schedule slots
-    const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
+    const todayName = weekdayName();
     const slots = await Timetable.find({
       class: caseInsensitiveRegex(student.class),
       $or: [
@@ -749,7 +750,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
       .limit(4)
       .lean();
 
-    const upcomingEvents = await Event.find({ status: { $ne: 'cancelled' } })
+    const upcomingEvents = await Event.find({ status: { $ne: 'cancelled' }, date: { $gte: todayIso() } })
       .sort({ date: 1 })
       .limit(3)
       .lean();
@@ -970,6 +971,10 @@ router.post('/leave-requests', authMiddleware, async (req, res) => {
     const { fromDate, toDate, reason } = req.body;
     if (!fromDate || !toDate || !reason || !String(reason).trim()) {
       return res.status(400).json({ success: false, message: 'From Date, To Date, and Reason are required' });
+    }
+
+    if (!isIsoDate(fromDate) || !isIsoDate(toDate) || fromDate > toDate) {
+      return res.status(400).json({ success: false, message: 'Please choose valid leave dates. The end date cannot be before the start date.' });
     }
 
     const leave = await LeaveRequest.create({

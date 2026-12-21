@@ -89,6 +89,11 @@ const promotionBatchSchema = new mongoose.Schema({
     graduated: { type: Number, default: 0 },
     tc: { type: Number, default: 0 }
   },
+  // The school's academic year before this batch changed it; empty when the batch left it alone
+  previousAcademicYear: {
+    type: String,
+    default: ''
+  },
   snapshots: [snapshotSchema],
   performedBy: {
     type: String,

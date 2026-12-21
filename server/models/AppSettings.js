@@ -18,7 +18,7 @@ const appSettingsSchema = new mongoose.Schema({
   },
   headerActionButton: {
     type: String,
-    enum: ['guide', 'theme'],
+    enum: ['guide', 'theme', 'language'],
     default: 'theme'
   },
   allowNonAdminEditDelete: {

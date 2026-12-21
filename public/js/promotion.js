@@ -358,10 +358,12 @@
 
     try {
       const res = await API.previewPromotion({
+        fromAcademicYear: ov.currentAcademicYear,
+        toAcademicYear: PromoState.toAcademicYear,
         scope: PromoState.scope,
         mode: PromoState.mode,
         sourceClasses,
-        classMappings: PromoState.classMappings,
+        classMappings: Object.entries(PromoState.classMappings).map(([from, to]) => ({ from, to })),
         rollOrderMode: PromoState.rollOrderMode,
         overrides: PromoState.overrides
       });
@@ -664,7 +666,7 @@
         updateAcademicYear: PromoState.updateAcademicYear,
         clearRanksAfterPromotion: PromoState.clearRanksAfterPromotion,
         sourceClasses,
-        classMappings: PromoState.classMappings,
+        classMappings: Object.entries(PromoState.classMappings).map(([from, to]) => ({ from, to })),
         rollOrderMode: PromoState.rollOrderMode,
         overrides: PromoState.overrides
       });

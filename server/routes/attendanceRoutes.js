@@ -2,12 +2,14 @@ const express = require('express');
 const router = express.Router();
 const Attendance = require('../models/Attendance');
 const Class = require('../models/Class');
+const Student = require('../models/Student');
 const Subject = require('../models/Subject');
 const AppSettings = require('../models/AppSettings');
 const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { normalizeStudentId } = require('../utils/studentId');
 
 const DATE_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -45,6 +47,52 @@ async function isTeacherAssignedToSession(user, classDoc, cleanClass, targetSubj
 
   const hasAssignedClass = (user.assignedClasses || []).some(c => String(c).trim().toLowerCase() === cleanClass.toLowerCase());
   return Boolean(isClassTeacher || userCTOf || subjectDoc || hasAssignedClass);
+}
+
+// A teacher's private class can share its name with a public one. The public class wins whenever the user may take
+// its attendance; otherwise the private one is meant.
+async function resolveSessionClass(user, cleanClass, targetSubject) {
+  const userEmail = (user.email || '').toLowerCase().trim();
+  const name = caseInsensitiveRegex(cleanClass);
+  const [publicClass, privateClass] = await Promise.all([
+    Class.findOne({ name, isPrivate: { $ne: true } }),
+    userEmail ? Class.findOne({ name, isPrivate: true, ownerEmail: userEmail }) : null
+  ]);
+  if (!publicClass || !privateClass) return publicClass || privateClass;
+  if (user.role === 'admin' || await isTeacherAssignedToSession(user, publicClass, cleanClass, targetSubject)) return publicClass;
+  return privateClass;
+}
+
+// Returns clean records, or an error message. Students who have since left the class stay valid
+// when the session being updated already contains them.
+async function cleanSessionRecords(records, { cleanClass, isPrivate, userEmail, previousDoc }) {
+  const byId = new Map();
+  for (const rec of records) {
+    if (!rec || !['P', 'A', 'L'].includes(rec.status)) return { error: 'Each student must be marked P, A or L' };
+    byId.set(String(rec.studentId), rec);
+  }
+  if (byId.size === 0) return { error: 'There are no students to record attendance for' };
+
+  const classStudents = await Student.find({
+    class: caseInsensitiveRegex(cleanClass),
+    registrationStatus: { $nin: ['pending', 'rejected'] },
+    lifecycleStatus: { $nin: ['alumni', 'tc'] },
+    ...(isPrivate ? { isPrivate: true, ownerEmail: userEmail } : { isPrivate: { $ne: true } })
+  }).select('studentId').lean();
+  const allowed = new Set([
+    ...classStudents.map(s => String(s.studentId)),
+    ...(previousDoc ? previousDoc.records.map(r => String(r.studentId)) : [])
+  ]);
+  if ([...byId.keys()].some(id => !allowed.has(id))) {
+    return { error: `The list includes a student who is not in ${cleanClass}. Reload the page and try again.` };
+  }
+  return {
+    records: [...byId].map(([id, rec]) => ({
+      studentId: isPrivate ? rec.studentId : normalizeStudentId(id),
+      status: rec.status,
+      note: typeof rec.note === 'string' ? rec.note.trim().slice(0, 300) : ''
+    }))
+  };
 }
 
 // @route   GET /api/attendance
@@ -88,10 +136,7 @@ router.get('/', async (req, res) => {
     const targetSubject = (typeof subject === 'string' && subject && subject !== 'undefined' && subject !== 'null') ? subject.trim() : 'all';
 
     // Check if this class is private
-    const classDoc = await Class.findOne({
-      name: caseInsensitiveRegex(cleanClassName),
-      ...(userEmail ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] } : { isPrivate: { $ne: true } })
-    });
+    const classDoc = await resolveSessionClass(req.user, cleanClassName, targetSubject);
 
     let query = {
       date: cleanDate,
@@ -102,7 +147,7 @@ router.get('/', async (req, res) => {
     if (classDoc && classDoc.isPrivate) {
       query.isPrivate = true;
       if (userEmail) query.ownerEmail = userEmail;
-    } else if (req.user?.role !== 'admin') {
+    } else if (classDoc || req.user?.role !== 'admin') {
       query.isPrivate = { $ne: true };
     }
 
@@ -117,9 +162,9 @@ router.get('/', async (req, res) => {
 // @desc    Save or update attendance session
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const { date, class: className, subject, records } = req.body;
+    const { date, class: className, subject, records: submittedRecords } = req.body;
     const cleanDate = typeof date === 'string' ? date.trim() : '';
-    if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate) || typeof className !== 'string' || !className.trim() || !records || !Array.isArray(records)) {
+    if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate) || typeof className !== 'string' || !className.trim() || !Array.isArray(submittedRecords)) {
       return res.status(400).json({ success: false, message: 'Invalid attendance submission payload' });
     }
 
@@ -130,10 +175,7 @@ router.post('/', authMiddleware, async (req, res) => {
     const markedByEmail = userEmail;
 
     // Check if class is private
-    const classDoc = await Class.findOne({
-      name: caseInsensitiveRegex(cleanClass),
-      $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }]
-    });
+    const classDoc = await resolveSessionClass(req.user, cleanClass, targetSubject);
     const isPrivate = Boolean(classDoc && classDoc.isPrivate);
 
     // Permission check: teachers can only mark attendance for their assigned classes/subjects
@@ -146,15 +188,6 @@ router.post('/', authMiddleware, async (req, res) => {
         });
       }
     }
-
-    // Calculate counts
-    const total = records.length;
-    const present = records.filter(r => r.status === 'P').length;
-    const absent = records.filter(r => r.status === 'A').length;
-    const leave = records.filter(r => r.status === 'L').length;
-    const percentage = total > 0 ? Number(((present / total) * 100).toFixed(1)) : 0;
-
-    const summary = { total, present, absent, leave, late: leave, percentage };
 
     let findQuery = {
       date: cleanDate,
@@ -170,6 +203,20 @@ router.post('/', authMiddleware, async (req, res) => {
 
     const previousDoc = await Attendance.findOne(findQuery);
     const previousSnapshot = previousDoc ? previousDoc.toObject() : null;
+
+    const { records, error: recordsError } = await cleanSessionRecords(submittedRecords, { cleanClass, isPrivate, userEmail, previousDoc });
+    if (recordsError) {
+      return res.status(400).json({ success: false, message: recordsError });
+    }
+
+    // Calculate counts
+    const total = records.length;
+    const present = records.filter(r => r.status === 'P').length;
+    const absent = records.filter(r => r.status === 'A').length;
+    const leave = records.filter(r => r.status === 'L').length;
+    const percentage = total > 0 ? Number(((present / total) * 100).toFixed(1)) : 0;
+
+    const summary = { total, present, absent, leave, late: leave, percentage };
 
     let updatedAttendance;
     if (previousDoc) {
@@ -231,10 +278,7 @@ router.delete('/', authMiddleware, async (req, res) => {
     const targetSubject = (typeof subject === 'string' && subject.trim()) ? subject.trim() : 'all';
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
 
-    const classDoc = await Class.findOne({
-      name: caseInsensitiveRegex(cleanClass),
-      $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }]
-    });
+    const classDoc = await resolveSessionClass(req.user, cleanClass, targetSubject);
     const isPrivate = Boolean(classDoc && classDoc.isPrivate);
 
     if (!isPrivate && req.user && req.user.role !== 'admin') {

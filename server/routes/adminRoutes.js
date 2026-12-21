@@ -9,6 +9,12 @@ const Subject = require('../models/Subject');
 const Class = require('../models/Class');
 const Message = require('../models/Message');
 const Timetable = require('../models/Timetable');
+const Enrollment = require('../models/Enrollment');
+const PromotionBatch = require('../models/PromotionBatch');
+const Announcement = require('../models/Announcement');
+const Event = require('../models/Event');
+const LeaveRequest = require('../models/LeaveRequest');
+const Counter = require('../models/Counter');
 const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const adminMiddleware = require('../middleware/admin');
@@ -394,14 +400,23 @@ router.post('/reset-app', async (req, res) => {
     await Message.deleteMany({});
     await Timetable.deleteMany({});
     await ActivityLog.deleteMany({});
-    // Remove teacher accounts (preserve admin accounts)
-    await User.deleteMany({ role: 'teacher' });
+    await Enrollment.deleteMany({});
+    await PromotionBatch.deleteMany({});
+    await Announcement.deleteMany({});
+    await Event.deleteMany({});
+    await LeaveRequest.deleteMany({});
+    await Counter.deleteMany({});
+    // Remove teacher and student accounts (preserve admin accounts)
+    await User.deleteMany({ role: { $ne: 'admin' } });
+    await User.updateMany({}, { $set: { classTeacherOf: '', assignedClasses: [], assignedSubjects: [] } });
 
     let settings = await AppSettings.findOne();
     if (settings) {
-      settings.appName = 'REGISTERLY';
+      settings.appName = 'MAMBA HAJAR APP';
       settings.schoolName = '';
-      settings.appLogo = '';
+      settings.appLogo = '/icons/mamba-logo.png';
+      settings.lastYearBackupAt = null;
+      settings.lastYearBackupYear = '';
       settings.allowNonAdminEditDelete = false;
       settings.showTeachersTabToAll = true;
       settings.allowStudentDetailsPrint = true;
@@ -410,7 +425,7 @@ router.post('/reset-app', async (req, res) => {
 
     await ActivityLog.create({
       action: 'Application Reset Like New',
-      details: 'All data (students, teachers, classes, subjects, attendance, messages, timetable) cleared like brand new by Admin',
+      details: 'All data (students, teachers, student logins, classes, subjects, attendance, messages, timetable, events, announcements) cleared like brand new by Admin',
       performedBy: req.user.name,
       performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
       role: 'admin',

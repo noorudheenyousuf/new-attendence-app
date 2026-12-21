@@ -1,0 +1,177 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const mongoose = require('mongoose');
+const { useDatabase, makeUser } = require('./helpers');
+const Student = require('../server/models/Student');
+const Class = require('../server/models/Class');
+const Subject = require('../server/models/Subject');
+const User = require('../server/models/User');
+const Attendance = require('../server/models/Attendance');
+const AppSettings = require('../server/models/AppSettings');
+const Enrollment = require('../server/models/Enrollment');
+const PromotionBatch = require('../server/models/PromotionBatch');
+const Announcement = require('../server/models/Announcement');
+const Event = require('../server/models/Event');
+const LeaveRequest = require('../server/models/LeaveRequest');
+
+useDatabase();
+
+const student = (studentId, extra = {}) => Student.create({ studentId, name: `S${studentId}`, class: 'Class 9', roll: 1, ...extra });
+const classes = (...names) => Class.create(names.map((name, order) => ({ name, order })));
+const years = { fromAcademicYear: '2026-27', toAcademicYear: '2027-28' };
+
+test('promotion continues roll numbers after students already in the target class', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  await classes('Class 9', 'Class 10');
+  await student(2000, { class: 'Class 10', roll: 4 });
+  const a = await student(2001);
+  const rejected = await student(2002, { registrationStatus: 'rejected', roll: 2 });
+  await admin.as.post('/api/promotion/execute').send({ ...years, sourceClasses: ['Class 9'] }).expect(200);
+  const moved = await Student.findById(a._id);
+  assert.equal(moved.class, 'Class 10');
+  assert.equal(moved.roll, 5);
+  assert.equal((await Student.findById(rejected._id)).class, 'Class 9');
+});
+
+test('whole-school promotion starts rolls at 1', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  await classes('Class 9', 'Class 10');
+  const a = await student(2000);
+  const b = await student(2001, { class: 'Class 10', roll: 7 });
+  await admin.as.post('/api/promotion/execute').send({ ...years, mode: 'whole-school' }).expect(200);
+  assert.equal((await Student.findById(a._id)).roll, 1);
+  assert.equal((await Student.findById(b._id)).lifecycleStatus, 'alumni');
+});
+
+test('class names with a dot keep their mapping', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  await classes('B.Com 1', 'Other', 'B.Com 2');
+  await student(2000, { class: 'B.Com 1' });
+  const { body } = await admin.as.post('/api/promotion/preview')
+    .send({ sourceClasses: ['B.Com 1'], classMappings: [{ from: 'B.Com 1', to: 'B.Com 2' }] }).expect(200);
+  assert.equal(body.data.items[0].newClass, 'B.Com 2');
+  const old = await admin.as.post('/api/promotion/preview').send({ sourceClasses: ['Other'], classMappings: { Other: 'B.Com 1' } }).expect(200);
+  assert.equal(old.body.data.items.length, 0);
+});
+
+test('running the same promotion twice moves students once', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  await classes('Class 8', 'Class 9', 'Class 10');
+  const s = await student(2000, { class: 'Class 8' });
+  const run = () => admin.as.post('/api/promotion/execute').send({ ...years, mode: 'whole-school' });
+  const results = await Promise.all([run(), run()]);
+  assert.deepEqual(results.map(r => r.status).sort(), [200, 400]);
+  assert.equal((await Student.findById(s._id)).class, 'Class 9');
+  assert.equal(await PromotionBatch.countDocuments(), 1);
+  assert.equal(await Enrollment.countDocuments(), 1);
+});
+
+test('a failure part-way through promotion changes nothing', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  await classes('Class 9', 'Class 10');
+  await student(2000);
+  const original = Enrollment.insertMany;
+  Enrollment.insertMany = () => Promise.reject(new Error('boom'));
+  try {
+    await admin.as.post('/api/promotion/execute').send({ ...years, sourceClasses: ['Class 9'] }).expect(500);
+  } finally {
+    Enrollment.insertMany = original;
+  }
+  assert.equal((await Student.findOne()).class, 'Class 9');
+  assert.equal(await PromotionBatch.countDocuments(), 0);
+});
+
+test('undoing a promotion restores the students and the academic year, newest first', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  await AppSettings.create({ currentAcademicYear: '2026-27' });
+  await classes('Class 9', 'Class 10', 'Class 11');
+  const s = await student(2000);
+  const first = await admin.as.post('/api/promotion/execute').send({ ...years, mode: 'whole-school' }).expect(200);
+  assert.equal((await AppSettings.findOne()).currentAcademicYear, '2027-28');
+  const second = await admin.as.post('/api/promotion/execute')
+    .send({ fromAcademicYear: '2027-28', toAcademicYear: '2028-29', mode: 'whole-school' }).expect(200);
+  await admin.as.post(`/api/promotion/undo/${first.body.data.batchId}`).expect(409);
+  await admin.as.post(`/api/promotion/undo/${second.body.data.batchId}`).expect(200);
+  assert.equal((await AppSettings.findOne()).currentAcademicYear, '2027-28');
+  await admin.as.post(`/api/promotion/undo/${first.body.data.batchId}`).expect(200);
+  assert.equal((await AppSettings.findOne()).currentAcademicYear, '2026-27');
+  assert.equal((await Student.findById(s._id)).class, 'Class 9');
+});
+
+async function fillEverything() {
+  const admin = await makeUser('admin', 'Admin');
+  const login = await makeUser('student', 'Login', { password: 'hash' });
+  await classes('Class 9', 'Class 10');
+  await Subject.create([
+    { name: 'Maths', subjectCode: 'MATH101', assignedClasses: ['Class 9'] },
+    { name: 'Maths', subjectCode: 'MATH101', assignedClasses: ['Class 10'] }
+  ]);
+  const s = await student(2000, { userId: login.user._id });
+  await User.updateOne({ _id: login.user._id }, { studentRef: s._id });
+  await Attendance.create({ date: '2026-01-05', class: 'Class 9', records: [{ studentId: 2000, status: 'P' }] });
+  await Announcement.create({ title: 'T', description: 'D' });
+  await Event.create({ name: 'E', date: '2026-02-01' });
+  await LeaveRequest.create({ studentId: 2000, studentRef: s._id, userId: login.user._id, studentName: 'S', class: 'Class 9', fromDate: '2026-01-01', toDate: '2026-01-02', reason: 'r' });
+  await Enrollment.create({ studentRef: s._id, studentId: 2000, academicYear: '2026-27', className: 'Class 9', roll: 1 });
+  return { admin, login, s };
+}
+
+test('a backup restored into a new database keeps every record and link', async () => {
+  const { admin, s } = await fillEverything();
+  const backup = JSON.parse((await admin.as.get('/api/backup/export').expect(200)).text);
+  await Promise.all(Object.values(mongoose.connection.collections).map(c => c.deleteMany({})));
+  // The new database has its own admin and its own copy of the login under a different _id
+  const fresh = await makeUser('admin', 'Admin');
+  await fresh.as.post('/api/backup/import').send(backup).expect(200);
+  const restored = await Student.findOne({ studentId: 2000 });
+  assert.equal(String(restored._id), String(s._id));
+  const login = await User.findById(restored.userId);
+  assert.equal(login.name, 'Login');
+  assert.equal(String(login.studentRef), String(restored._id));
+  assert.equal(await Subject.countDocuments(), 2);
+  assert.equal(await User.countDocuments({ role: 'admin' }), 1);
+  for (const M of [Announcement, Event, LeaveRequest, Enrollment, Attendance]) assert.equal(await M.countDocuments(), 1, M.modelName);
+  await fresh.as.post('/api/backup/import').send(backup).expect(200);
+  assert.equal(await Student.countDocuments(), 1);
+  assert.equal(await Subject.countDocuments(), 2);
+});
+
+test('restore remaps links when the login already exists under another id', async () => {
+  const { admin, login } = await fillEverything();
+  const backup = JSON.parse((await admin.as.get('/api/backup/export')).text);
+  await Student.deleteMany({});
+  await User.deleteOne({ _id: login.user._id });
+  const other = await makeUser('student', 'Login', { password: 'keep-me' });
+  await admin.as.post('/api/backup/import').send(backup).expect(200);
+  const restored = await Student.findOne({ studentId: 2000 });
+  assert.equal(String(restored.userId), String(other.user._id));
+  assert.equal((await User.findById(other.user._id).select('+password')).password, 'keep-me');
+});
+
+test('a damaged backup is refused and changes nothing', async () => {
+  const { admin } = await fillEverything();
+  const backup = JSON.parse((await admin.as.get('/api/backup/export')).text);
+  backup.students[0].name = 'Changed';
+  backup.attendance[0].records = 'broken';
+  await admin.as.post('/api/backup/import').send(backup).expect(400);
+  assert.equal((await Student.findOne()).name, 'S2000');
+  await admin.as.post('/api/backup/import').send({ students: 'x' }).expect(400);
+});
+
+test('year cleanup keeps attendance recorded after the archive', async () => {
+  const { admin } = await fillEverything();
+  await admin.as.get('/api/backup/year-archive').expect(200);
+  await new Promise(r => setTimeout(r, 20));
+  await Attendance.create({ date: '2026-01-06', class: 'Class 9', records: [] });
+  await admin.as.post('/api/backup/cleanup-year').send({}).expect(200);
+  assert.deepEqual((await Attendance.find()).map(a => a.date), ['2026-01-06']);
+});
+
+test('reset clears all school data and keeps only admins', async () => {
+  const { admin } = await fillEverything();
+  await admin.as.post('/api/admin/reset-app').expect(200);
+  for (const M of [Student, Class, Subject, Attendance, Announcement, Event, LeaveRequest, Enrollment, PromotionBatch]) {
+    assert.equal(await M.countDocuments(), 0, M.modelName);
+  }
+  assert.deepEqual((await User.find()).map(u => u.role), ['admin']);
+});

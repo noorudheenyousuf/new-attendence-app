@@ -188,16 +188,20 @@ router.post('/login', authRateLimit, async (req, res) => {
 
     const trimmedInput = email.trim();
     const lowerInput = trimmedInput.toLowerCase();
-    // Search by email, username, or case-insensitive name (allow 'admin' alias only for default seeded admin@school.internal)
+    // Search by email or username (allow 'admin' alias only for default seeded admin@school.internal)
     const query = [
       { email: lowerInput },
-      { username: lowerInput },
-      { name: new RegExp(`^${trimmedInput.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') }
+      { username: lowerInput }
     ];
     if (lowerInput === 'admin') {
       query.push({ role: 'admin', email: 'admin@school.internal' });
     }
-    const user = await User.findOne({ $or: query }).select('+password');
+    let user = await User.findOne({ $or: query }).select('+password');
+    if (!user) {
+      // A display name is accepted only when exactly one account has it
+      const sameName = await User.find({ name: caseInsensitiveRegex(trimmedInput) }).limit(2).select('+password');
+      if (sameName.length === 1) user = sameName[0];
+    }
 
     if (!user || !user.password) {
       return res.status(401).json({ success: false, message: 'Invalid username/email or password' });

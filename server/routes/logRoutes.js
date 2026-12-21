@@ -10,6 +10,9 @@ const Timetable = require('../models/Timetable');
 const AppSettings = require('../models/AppSettings');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
+const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { studentIdVariants, moveStudentRecords } = require('../utils/studentId');
+const { renameClassReferences, renameSubjectReferences } = require('../utils/renameHelper');
 
 router.use(authMiddleware, staffMiddleware);
 
@@ -114,8 +117,17 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
         const cleaned = cleanState(log.previousState);
         if (hasValidEntityId) {
           const existing = await Student.findById(log.entityId);
+          const idTaken = await Student.exists({
+            _id: { $ne: log.entityId },
+            studentId: { $in: studentIdVariants(cleaned.studentId) },
+            ...(cleaned.isPrivate ? { isPrivate: true, ownerEmail: cleaned.ownerEmail } : { isPrivate: { $ne: true } })
+          });
+          if (idTaken) {
+            return res.status(409).json({ success: false, message: `Cannot undo: Student ID "${cleaned.studentId}" now belongs to another student` });
+          }
           if (existing) {
             await Student.findByIdAndUpdate(log.entityId, { $set: cleaned });
+            await moveStudentRecords(existing, existing.studentId, cleaned.studentId);
           } else {
             await Student.create({ ...cleaned, _id: log.entityId });
           }
@@ -127,7 +139,7 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
           );
         }
       } else if (hasValidEntityId) {
-        await Student.findByIdAndDelete(log.entityId);
+        await Student.retireStudentId(await Student.findByIdAndDelete(log.entityId));
       }
     } else if (log.entityType === 'subject') {
       if (log.previousState) {
@@ -136,6 +148,14 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
           const existing = await Subject.findById(log.entityId);
           if (existing) {
             await Subject.findByIdAndUpdate(log.entityId, { $set: cleaned });
+            await renameSubjectReferences(existing, existing.name, cleaned.name);
+            await Class.updateMany(
+              {
+                name: { $in: existing.assignedClasses.map(caseInsensitiveRegex) },
+                ...(existing.isPrivate ? { isPrivate: true, ownerEmail: existing.ownerEmail } : { isPrivate: { $ne: true } })
+              },
+              { $pull: { assignedSubjects: existing.name } }
+            );
           } else {
             await Subject.create({ ...cleaned, _id: log.entityId });
           }
@@ -165,6 +185,7 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
           const existing = await Class.findById(log.entityId);
           if (existing) {
             await Class.findByIdAndUpdate(log.entityId, { $set: cleaned });
+            await renameClassReferences(existing, existing.name, cleaned.name);
           } else {
             await Class.create({ ...cleaned, _id: log.entityId });
           }
@@ -176,6 +197,13 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
           );
         }
       } else if (hasValidEntityId) {
+        const cls = await Class.findById(log.entityId);
+        if (cls && await Student.exists({
+          class: caseInsensitiveRegex(cls.name),
+          ...(cls.isPrivate ? { isPrivate: true, ownerEmail: cls.ownerEmail } : { isPrivate: { $ne: true } })
+        })) {
+          return res.status(409).json({ success: false, message: `Cannot undo: "${cls.name}" already has students` });
+        }
         await Class.findByIdAndDelete(log.entityId);
       }
     } else if (log.entityType === 'timetable') {

@@ -22,7 +22,7 @@ router.get('/class', authMiddleware, async (req, res) => {
     let scopeFilter;
     if (scope === 'private') {
       if (!userEmail && !isAdmin) {
-        return res.json({ success: true, data: [], summary: { totalStudents: 0, totalSessions: 0, classAverage: 100.0 } });
+        return res.json({ success: true, data: [], summary: { totalStudents: 0, totalSessions: 0, classAverage: null } });
       }
       scopeFilter = isAdmin && !userEmail ? { isPrivate: true } : { isPrivate: true, ownerEmail: userEmail };
     } else if (scope === 'public') {
@@ -66,32 +66,30 @@ router.get('/class', authMiddleware, async (req, res) => {
       attendanceFilter.date = { $regex: `^${yearPattern}-${monthPattern}-` };
     }
 
-    const attendanceDocs = await Attendance.find(attendanceFilter);
+    const attendanceDocs = await Attendance.find(attendanceFilter).lean();
 
     // 3. Compute student statistics (never cross-contaminate private vs public studentId)
+    const statsKey = (doc, studentId) =>
+      `${doc.isPrivate ? (doc.ownerEmail || '').toLowerCase() : ''}|${studentId}`;
+    const stats = new Map();
+    for (const att of attendanceDocs) {
+      for (const rec of att.records) {
+        const key = statsKey(att, rec.studentId);
+        if (!stats.has(key)) stats.set(key, { sessions: 0, P: 0, A: 0, L: 0 });
+        const entry = stats.get(key);
+        entry.sessions++;
+        entry[rec.status]++;
+      }
+    }
+
     const reportData = students.map(st => {
-      let sessions = 0;
-      let present = 0;
-      let absent = 0;
-      let leave = 0;
-      const stIdStr = String(st.studentId);
-
-      attendanceDocs.forEach(att => {
-        if (Boolean(att.isPrivate) !== Boolean(st.isPrivate)) return;
-        if (st.isPrivate && (att.ownerEmail || '').toLowerCase() !== (st.ownerEmail || '').toLowerCase()) return;
-        const studentRec = att.records.find(r => String(r.studentId) === stIdStr);
-        if (studentRec) {
-          sessions++;
-          if (studentRec.status === 'P') present++;
-          else if (studentRec.status === 'A') absent++;
-          else if (studentRec.status === 'L') leave++;
-        }
-      });
-
-      const percent = sessions > 0 ? Number(((present / sessions) * 100).toFixed(1)) : 100.0;
+      const { sessions, P: present, A: absent, L: leave } = stats.get(statsKey(st, st.studentId)) || { sessions: 0, P: 0, A: 0, L: 0 };
+      const percent = sessions > 0 ? Number(((present / sessions) * 100).toFixed(1)) : null;
 
       let status = 'Regular';
-      if (percent >= 90) {
+      if (percent === null) {
+        status = 'No data';
+      } else if (percent >= 90) {
         status = 'Excellent';
       } else if (percent >= 75) {
         status = 'Regular';
@@ -118,9 +116,10 @@ router.get('/class', authMiddleware, async (req, res) => {
     });
 
     const totalSessions = attendanceDocs.length;
-    const avgPercent = reportData.length > 0
-      ? (reportData.reduce((acc, cur) => acc + cur.percent, 0) / reportData.length).toFixed(1)
-      : 100.0;
+    const withSessions = reportData.filter(row => row.percent !== null);
+    const avgPercent = withSessions.length > 0
+      ? (withSessions.reduce((acc, cur) => acc + cur.percent, 0) / withSessions.length).toFixed(1)
+      : null;
 
     res.json({
       success: true,

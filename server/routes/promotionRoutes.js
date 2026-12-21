@@ -10,6 +10,8 @@ const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { todayIso } = require('../utils/dateHelper');
+const { withTransaction } = require('../utils/transaction');
 const { parseRank, computeNextAcademicYear, assignRollNumbers } = require('../utils/promotionHelper');
 
 router.use(authMiddleware, staffMiddleware);
@@ -38,6 +40,18 @@ function buildScopeFilter(scopeInfo) {
     return { isPrivate: true, ownerEmail: scopeInfo.userEmail };
   }
   return { isPrivate: { $ne: true } };
+}
+
+// Mappings arrive as [{ from, to }] because object keys with a dot ("B.Com 1") are stripped by the request sanitizer
+function readClassMappings(classMappings) {
+  const pairs = Array.isArray(classMappings)
+    ? classMappings.filter(m => m && m.from && m.to).map(m => [String(m.from), String(m.to)])
+    : Object.entries(classMappings || {});
+  return new Map(pairs);
+}
+
+function httpError(statusCode, message) {
+  return Object.assign(new Error(message), { statusCode });
 }
 
 async function computeAttendanceMap(studentsList, scopeInfo) {
@@ -76,19 +90,18 @@ async function computeAttendanceMap(studentsList, scopeInfo) {
 /**
  * Shared computation for Preview & Execute so both produce identical results.
  */
-async function buildPromotionPlan({ scopeInfo, mode, sourceClasses, classMappings, rollOrderMode, overrides }) {
+async function buildPromotionPlan({ scopeInfo, mode, sourceClasses, classMappings, rollOrderMode, overrides, fromYear, toYear }, session = null) {
   const scopeFilter = buildScopeFilter(scopeInfo);
-  const allClasses = await Class.find(scopeFilter).sort({ order: 1, name: 1 }).lean();
+  const allClasses = await Class.find(scopeFilter).sort({ order: 1, name: 1 }).session(session).lean();
 
   // Build auto-mapping from Class.order
-  const autoMap = {};
+  const effectiveMappings = new Map();
   for (let i = 0; i < allClasses.length; i++) {
     const cls = allClasses[i];
     const nextCls = allClasses[i + 1];
-    autoMap[cls.name] = nextCls ? nextCls.name : '__ALUMNI__';
+    effectiveMappings.set(cls.name, nextCls ? nextCls.name : '__ALUMNI__');
   }
-
-  const effectiveMappings = { ...autoMap, ...(classMappings || {}) };
+  for (const [from, to] of readClassMappings(classMappings)) effectiveMappings.set(from, to);
 
   const selectedClasses = mode === 'whole-school'
     ? allClasses.map(c => c.name)
@@ -104,12 +117,26 @@ async function buildPromotionPlan({ scopeInfo, mode, sourceClasses, classMapping
   }
 
   const classRegexes = selectedClasses.map(c => caseInsensitiveRegex(c));
-  const activeStudents = await Student.find({
+  const enrolledFilter = {
     ...scopeFilter,
-    registrationStatus: { $ne: 'pending' },
-    lifecycleStatus: { $nin: ['alumni', 'tc'] },
+    registrationStatus: { $nin: ['pending', 'rejected'] },
+    lifecycleStatus: { $nin: ['alumni', 'tc'] }
+  };
+  // Students already moved by this same year change must not move again
+  const doneBatches = fromYear && toYear
+    ? await PromotionBatch.find({
+        ...scopeFilter,
+        fromAcademicYear: fromYear,
+        toAcademicYear: toYear,
+        mode: { $ne: 'reorder' },
+        isUndone: { $ne: true }
+      }).select('snapshots.studentRef').session(session).lean()
+    : [];
+  const activeStudents = await Student.find({
+    ...enrolledFilter,
+    _id: { $nin: doneBatches.flatMap(b => b.snapshots.map(s => s.studentRef)) },
     class: { $in: classRegexes }
-  }).sort({ class: 1, roll: 1 }).lean();
+  }).sort({ class: 1, roll: 1 }).session(session).lean();
 
   // Normalize overrides into a lookup map by student _id
   const overrideMap = new Map();
@@ -131,7 +158,7 @@ async function buildPromotionPlan({ scopeInfo, mode, sourceClasses, classMapping
   for (const st of activeStudents) {
     const idStr = String(st._id);
     const ov = overrideMap.get(idStr) || {};
-    const mappedTarget = effectiveMappings[st.class] !== undefined ? effectiveMappings[st.class] : '__ALUMNI__';
+    const mappedTarget = effectiveMappings.get(st.class) || '__ALUMNI__';
 
     let action = ov.action;
     if (!action) {
@@ -187,9 +214,17 @@ async function buildPromotionPlan({ scopeInfo, mode, sourceClasses, classMapping
 
   const finalItems = [];
   const byTargetClass = {};
+  const movingIds = activeStudents.map(s => s._id);
 
   for (const [destClass, group] of targetGroups.entries()) {
     const result = assignRollNumbers(group, rollOrderMode || 'rank');
+    // Continue after the students who are already in the class and stay there
+    const lastStaying = await Student.findOne({
+      ...enrolledFilter,
+      _id: { $nin: movingIds },
+      class: caseInsensitiveRegex(destClass)
+    }).sort({ roll: -1 }).select('roll').session(session).lean();
+    const rollOffset = lastStaying ? Math.max(0, Number(lastStaying.roll) || 0) : 0;
     byTargetClass[destClass] = {
       className: destClass,
       count: result.students.length,
@@ -206,7 +241,7 @@ async function buildPromotionPlan({ scopeInfo, mode, sourceClasses, classMapping
         parsedRank: s.parsedRank,
         action: s.action,
         newClass: destClass,
-        newRoll: s.newRoll,
+        newRoll: s.newRoll + rollOffset,
         newLifecycleStatus: 'active',
         rollOrderReason: s.rollOrderReason
       }))
@@ -248,7 +283,7 @@ router.get('/overview', async (req, res) => {
     const classes = await Class.find(scopeFilter).sort({ order: 1, name: 1 }).lean();
     const activeStudents = await Student.find({
       ...scopeFilter,
-      registrationStatus: { $ne: 'pending' },
+      registrationStatus: { $nin: ['pending', 'rejected'] },
       lifecycleStatus: { $nin: ['alumni', 'tc'] }
     }, 'name class roll academicStatus.rank studentId photoUrl').lean();
 
@@ -320,10 +355,14 @@ router.post('/preview', async (req, res) => {
       sourceClasses = [],
       classMappings = {},
       rollOrderMode = 'rank',
-      overrides = {}
+      overrides = {},
+      fromAcademicYear,
+      toAcademicYear
     } = req.body;
 
     const plan = await buildPromotionPlan({
+      fromYear: fromAcademicYear ? String(fromAcademicYear).trim() : '',
+      toYear: toAcademicYear ? String(toAcademicYear).trim() : '',
       scopeInfo,
       mode,
       sourceClasses,
@@ -357,151 +396,161 @@ router.post('/execute', async (req, res) => {
       overrides = {}
     } = req.body;
 
-    let settings = await AppSettings.findOne();
-    if (!settings) settings = await AppSettings.create({});
+    if (!(await AppSettings.exists({}))) await AppSettings.create({});
 
-    const fromYear = (fromAcademicYear && String(fromAcademicYear).trim()) || settings.currentAcademicYear || '2026-27';
-    const toYear = (toAcademicYear && String(toAcademicYear).trim()) || computeNextAcademicYear(fromYear);
+    const data = await withTransaction(async (session) => {
+      const settings = await AppSettings.findOne().session(session);
 
-    const plan = await buildPromotionPlan({
-      scopeInfo,
-      mode,
-      sourceClasses,
-      classMappings,
-      rollOrderMode,
-      overrides
-    });
+      const fromYear = (fromAcademicYear && String(fromAcademicYear).trim()) || settings.currentAcademicYear || '2026-27';
+      const toYear = (toAcademicYear && String(toAcademicYear).trim()) || computeNextAcademicYear(fromYear);
 
-    if (plan.items.length === 0) {
-      return res.status(400).json({ success: false, message: 'No active students found to promote.' });
-    }
+      const plan = await buildPromotionPlan({
+        scopeInfo,
+        mode,
+        sourceClasses,
+        classMappings,
+        rollOrderMode,
+        overrides,
+        fromYear,
+        toYear
+      }, session);
 
-    const studentIds = plan.items.map(i => i.studentRef);
-    const studentDocs = await Student.find({ _id: { $in: studentIds } });
-    const studentDocMap = new Map(studentDocs.map(doc => [String(doc._id), doc]));
+      if (plan.items.length === 0) {
+        throw httpError(400, `No students left to promote from ${fromYear} to ${toYear}.`);
+      }
 
-    const attendanceMap = await computeAttendanceMap(studentDocs, scopeInfo);
-    const todayStr = new Date().toISOString().slice(0, 10);
+      const studentIds = plan.items.map(i => i.studentRef);
+      const studentDocs = await Student.find({ _id: { $in: studentIds } }).session(session);
+      const studentDocMap = new Map(studentDocs.map(doc => [String(doc._id), doc]));
 
-    const snapshots = [];
-    for (const item of plan.items) {
-      const doc = studentDocMap.get(String(item.studentRef));
-      if (!doc) continue;
+      const attendanceMap = await computeAttendanceMap(studentDocs, scopeInfo);
+      const todayStr = todayIso();
 
-      snapshots.push({
-        studentRef: doc._id,
-        studentId: doc.studentId,
-        name: doc.name,
-        previousClass: doc.class,
-        previousRoll: doc.roll,
-        previousLifecycleStatus: doc.lifecycleStatus || 'active',
-        previousRank: (doc.academicStatus && doc.academicStatus.rank) ? String(doc.academicStatus.rank) : '',
-        previousExitInfo: doc.exitInfo ? (doc.exitInfo.toObject ? doc.exitInfo.toObject() : { ...doc.exitInfo }) : null,
-        previousHistoryLength: Array.isArray(doc.academicHistory) ? doc.academicHistory.length : 0,
-        action: item.action,
-        newClass: item.newClass,
-        newRoll: item.newRoll,
-        newLifecycleStatus: item.newLifecycleStatus
-      });
-    }
+      const snapshots = [];
+      for (const item of plan.items) {
+        const doc = studentDocMap.get(String(item.studentRef));
+        if (!doc) continue;
 
-    const batch = await PromotionBatch.create({
-      fromAcademicYear: fromYear,
-      toAcademicYear: toYear,
-      mode: mode === 'whole-school' ? 'whole-school' : 'class',
-      rollOrderMode: ['rank', 'previous', 'alpha'].includes(rollOrderMode) ? rollOrderMode : 'rank',
-      sourceClasses: plan.selectedClasses,
-      summary: plan.summary,
-      snapshots,
-      performedBy: req.user.name || 'Admin',
-      performedByEmail: scopeInfo.userEmail,
-      isPrivate: scopeInfo.isPrivate,
-      ownerEmail: scopeInfo.isPrivate ? scopeInfo.userEmail : ''
-    });
-
-    const enrollmentsToCreate = [];
-
-    for (const item of plan.items) {
-      const doc = studentDocMap.get(String(item.studentRef));
-      if (!doc) continue;
-
-      const attStats = attendanceMap.get(String(doc.studentId)) || {
-        sessions: 0,
-        present: 0,
-        percentage: null
-      };
-
-      const oldClass = doc.class;
-      const oldRoll = doc.roll;
-      const oldRank = (doc.academicStatus && doc.academicStatus.rank) ? String(doc.academicStatus.rank) : '';
-
-      if (!Array.isArray(doc.academicHistory)) doc.academicHistory = [];
-      doc.academicHistory.push({
-        academicYear: fromYear,
-        className: oldClass,
-        roll: oldRoll,
-        rank: oldRank,
-        attendancePercentage: attStats.percentage,
-        attendanceSessions: attStats.sessions,
-        attendancePresent: attStats.present,
-        action: item.action
-      });
-
-      if (item.action === 'graduate') {
-        doc.lifecycleStatus = 'alumni';
-        doc.exitInfo = {
-          exitYear: fromYear,
-          lastClass: oldClass,
-          lastRoll: oldRoll,
-          tcNumber: '',
-          exitDate: todayStr,
-          reason: item.reason || 'Graduated'
-        };
-      } else if (item.action === 'tc') {
-        doc.lifecycleStatus = 'tc';
-        doc.exitInfo = {
-          exitYear: fromYear,
-          lastClass: oldClass,
-          lastRoll: oldRoll,
-          tcNumber: item.tcNumber || '',
-          exitDate: todayStr,
-          reason: item.reason || 'Transfer Certificate'
-        };
-      } else {
-        doc.lifecycleStatus = 'active';
-        doc.class = item.newClass;
-        doc.roll = item.newRoll;
-        if (clearRanksAfterPromotion && doc.academicStatus) {
-          doc.academicStatus.rank = '';
-        }
-
-        enrollmentsToCreate.push({
+        snapshots.push({
           studentRef: doc._id,
           studentId: doc.studentId,
-          academicYear: toYear,
-          className: item.newClass,
-          roll: item.newRoll,
-          previousRoll: oldRoll,
-          previousRank: oldRank,
-          action: item.action === 'retain' ? 'retained' : 'promoted',
-          promotionBatchId: batch._id,
-          isPrivate: scopeInfo.isPrivate,
-          ownerEmail: scopeInfo.isPrivate ? scopeInfo.userEmail : ''
+          name: doc.name,
+          previousClass: doc.class,
+          previousRoll: doc.roll,
+          previousLifecycleStatus: doc.lifecycleStatus || 'active',
+          previousRank: (doc.academicStatus && doc.academicStatus.rank) ? String(doc.academicStatus.rank) : '',
+          previousExitInfo: doc.exitInfo ? (doc.exitInfo.toObject ? doc.exitInfo.toObject() : { ...doc.exitInfo }) : null,
+          previousHistoryLength: Array.isArray(doc.academicHistory) ? doc.academicHistory.length : 0,
+          action: item.action,
+          newClass: item.newClass,
+          newRoll: item.newRoll,
+          newLifecycleStatus: item.newLifecycleStatus
         });
       }
 
-      await doc.save();
-    }
+      const changesYear = !scopeInfo.isPrivate && updateAcademicYear;
+      const [batch] = await PromotionBatch.create([{
+        fromAcademicYear: fromYear,
+        toAcademicYear: toYear,
+        previousAcademicYear: changesYear ? settings.currentAcademicYear : '',
+        mode: mode === 'whole-school' ? 'whole-school' : 'class',
+        rollOrderMode: ['rank', 'previous', 'alpha'].includes(rollOrderMode) ? rollOrderMode : 'rank',
+        sourceClasses: plan.selectedClasses,
+        summary: plan.summary,
+        snapshots,
+        performedBy: req.user.name || 'Admin',
+        performedByEmail: scopeInfo.userEmail,
+        isPrivate: scopeInfo.isPrivate,
+        ownerEmail: scopeInfo.isPrivate ? scopeInfo.userEmail : ''
+      }], { session });
 
-    if (enrollmentsToCreate.length > 0) {
-      await Enrollment.insertMany(enrollmentsToCreate, { ordered: false });
-    }
+      const enrollmentsToCreate = [];
 
-    if (!scopeInfo.isPrivate && updateAcademicYear) {
-      settings.currentAcademicYear = toYear;
-      settings.updatedAt = new Date();
-      await settings.save();
-    }
+      for (const item of plan.items) {
+        const doc = studentDocMap.get(String(item.studentRef));
+        if (!doc) continue;
+
+        const attStats = attendanceMap.get(String(doc.studentId)) || {
+          sessions: 0,
+          present: 0,
+          percentage: null
+        };
+
+        const oldClass = doc.class;
+        const oldRoll = doc.roll;
+        const oldRank = (doc.academicStatus && doc.academicStatus.rank) ? String(doc.academicStatus.rank) : '';
+
+        if (!Array.isArray(doc.academicHistory)) doc.academicHistory = [];
+        doc.academicHistory.push({
+          academicYear: fromYear,
+          className: oldClass,
+          roll: oldRoll,
+          rank: oldRank,
+          attendancePercentage: attStats.percentage,
+          attendanceSessions: attStats.sessions,
+          attendancePresent: attStats.present,
+          action: item.action
+        });
+
+        if (item.action === 'graduate') {
+          doc.lifecycleStatus = 'alumni';
+          doc.exitInfo = {
+            exitYear: fromYear,
+            lastClass: oldClass,
+            lastRoll: oldRoll,
+            tcNumber: '',
+            exitDate: todayStr,
+            reason: item.reason || 'Graduated'
+          };
+        } else if (item.action === 'tc') {
+          doc.lifecycleStatus = 'tc';
+          doc.exitInfo = {
+            exitYear: fromYear,
+            lastClass: oldClass,
+            lastRoll: oldRoll,
+            tcNumber: item.tcNumber || '',
+            exitDate: todayStr,
+            reason: item.reason || 'Transfer Certificate'
+          };
+        } else {
+          doc.lifecycleStatus = 'active';
+          doc.class = item.newClass;
+          doc.roll = item.newRoll;
+          if (clearRanksAfterPromotion && doc.academicStatus) {
+            doc.academicStatus.rank = '';
+          }
+
+          enrollmentsToCreate.push({
+            studentRef: doc._id,
+            studentId: doc.studentId,
+            academicYear: toYear,
+            className: item.newClass,
+            roll: item.newRoll,
+            previousRoll: oldRoll,
+            previousRank: oldRank,
+            action: item.action === 'retain' ? 'retained' : 'promoted',
+            promotionBatchId: batch._id,
+            isPrivate: scopeInfo.isPrivate,
+            ownerEmail: scopeInfo.isPrivate ? scopeInfo.userEmail : ''
+          });
+        }
+
+        await doc.save({ session });
+      }
+
+      if (enrollmentsToCreate.length > 0) {
+        await Enrollment.insertMany(enrollmentsToCreate, { session });
+      }
+
+      if (changesYear) {
+        settings.currentAcademicYear = toYear;
+        settings.updatedAt = new Date();
+        await settings.save({ session });
+      }
+
+      return { batch, plan, fromYear, toYear, currentAcademicYear: settings.currentAcademicYear };
+    });
+    const { batch, plan, fromYear, toYear, currentAcademicYear } = data;
 
     await ActivityLog.create({
       action: `Student Promotion Completed (${fromYear} → ${toYear})`,
@@ -524,11 +573,11 @@ router.post('/execute', async (req, res) => {
         fromAcademicYear: fromYear,
         toAcademicYear: toYear,
         summary: plan.summary,
-        currentAcademicYear: settings.currentAcademicYear
+        currentAcademicYear
       }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
   }
 });
 
@@ -553,37 +602,61 @@ router.post('/undo/:batchId', async (req, res) => {
       return res.status(403).json({ success: false, message: 'Admin privileges required to undo promotion.' });
     }
 
-    let restoredCount = 0;
-    for (const snap of batch.snapshots) {
-      const student = await Student.findById(snap.studentRef);
-      if (!student) continue;
-
-      student.class = snap.previousClass;
-      if (snap.previousRoll !== null && snap.previousRoll !== undefined) {
-        student.roll = snap.previousRoll;
-      }
-      student.lifecycleStatus = snap.previousLifecycleStatus || 'active';
-      if (!student.academicStatus) student.academicStatus = {};
-      student.academicStatus.rank = snap.previousRank || '';
-      if (snap.previousExitInfo) {
-        student.exitInfo = snap.previousExitInfo;
-      } else {
-        student.exitInfo = { exitYear: '', lastClass: '', lastRoll: null, tcNumber: '', exitDate: '', reason: '' };
-      }
-      if (Array.isArray(student.academicHistory) && typeof snap.previousHistoryLength === 'number') {
-        student.academicHistory = student.academicHistory.slice(0, snap.previousHistoryLength);
-      }
-
-      await student.save();
-      restoredCount++;
+    const newer = await PromotionBatch.findOne({
+      _id: { $ne: batch._id },
+      isUndone: { $ne: true },
+      createdAt: { $gt: batch.createdAt },
+      'snapshots.studentRef': { $in: batch.snapshots.map(s => s.studentRef) }
+    }).sort({ createdAt: -1 }).select('fromAcademicYear toAcademicYear mode').lean();
+    if (newer) {
+      return res.status(409).json({
+        success: false,
+        message: newer.mode === 'reorder'
+          ? 'These students had their roll numbers re-ordered later. Undo that change first.'
+          : `These students were promoted again later (${newer.fromAcademicYear} → ${newer.toAcademicYear}). Undo that promotion first.`
+      });
     }
 
-    await Enrollment.deleteMany({ promotionBatchId: batch._id });
+    const restoredCount = await withTransaction(async (session) => {
+      let restoredCount = 0;
+      for (const snap of batch.snapshots) {
+        const student = await Student.findById(snap.studentRef).session(session);
+        if (!student) continue;
 
-    batch.isUndone = true;
-    batch.undoneAt = new Date();
-    batch.undoneBy = req.user.name || 'Admin';
-    await batch.save();
+        student.class = snap.previousClass;
+        if (snap.previousRoll !== null && snap.previousRoll !== undefined) {
+          student.roll = snap.previousRoll;
+        }
+        student.lifecycleStatus = snap.previousLifecycleStatus || 'active';
+        if (!student.academicStatus) student.academicStatus = {};
+        student.academicStatus.rank = snap.previousRank || '';
+        if (snap.previousExitInfo) {
+          student.exitInfo = snap.previousExitInfo;
+        } else {
+          student.exitInfo = { exitYear: '', lastClass: '', lastRoll: null, tcNumber: '', exitDate: '', reason: '' };
+        }
+        if (Array.isArray(student.academicHistory) && typeof snap.previousHistoryLength === 'number') {
+          student.academicHistory = student.academicHistory.slice(0, snap.previousHistoryLength);
+        }
+
+        await student.save({ session });
+        restoredCount++;
+      }
+
+      await Enrollment.deleteMany({ promotionBatchId: batch._id }).session(session);
+      if (batch.previousAcademicYear) {
+        await AppSettings.updateOne(
+          { currentAcademicYear: batch.toAcademicYear },
+          { $set: { currentAcademicYear: batch.previousAcademicYear } }
+        ).session(session);
+      }
+      const claimed = await PromotionBatch.updateOne(
+        { _id: batch._id, isUndone: { $ne: true } },
+        { $set: { isUndone: true, undoneAt: new Date(), undoneBy: req.user.name || 'Admin' } }
+      ).session(session);
+      if (claimed.modifiedCount === 0) throw httpError(400, 'This promotion batch has already been undone.');
+      return restoredCount;
+    });
 
     await ActivityLog.create({
       action: `Promotion Undone (${batch.fromAcademicYear} → ${batch.toAcademicYear})`,
@@ -604,7 +677,7 @@ router.post('/undo/:batchId', async (req, res) => {
       data: { restoredCount, batchId: batch._id }
     });
   } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
+    res.status(error.statusCode || 500).json({ success: false, message: error.message });
   }
 });
 
@@ -623,7 +696,7 @@ router.post('/reorder-rolls', async (req, res) => {
     const scopeFilter = buildScopeFilter(scopeInfo);
     const students = await Student.find({
       ...scopeFilter,
-      registrationStatus: { $ne: 'pending' },
+      registrationStatus: { $nin: ['pending', 'rejected'] },
       lifecycleStatus: { $nin: ['alumni', 'tc'] },
       class: caseInsensitiveRegex(className)
     }).sort({ roll: 1 });

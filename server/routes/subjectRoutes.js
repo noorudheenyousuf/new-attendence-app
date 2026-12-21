@@ -9,6 +9,7 @@ const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const optionalAuth = require('../middleware/optionalAuth');
 const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { renameSubjectReferences } = require('../utils/renameHelper');
 
 async function canModifyPublicResource(user) {
   if (user && user.role === 'admin') return true;
@@ -268,7 +269,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
 
     // Each subject doc represents one subject-class entry independently
     // Dropdown enforces max one class — just update this single doc
-    const newClasses = Array.isArray(assignedClasses)
+    const newClasses = assignedClasses === undefined ? [...oldSubject.assignedClasses] : Array.isArray(assignedClasses)
       ? assignedClasses.map(c => String(c).trim()).filter(Boolean).slice(0, 1)
       : (assignedClasses ? [String(assignedClasses).trim()].filter(Boolean) : []);
 
@@ -305,6 +306,8 @@ router.put('/:id', authMiddleware, async (req, res) => {
       name: updatedName, subjectCode: updatedCode,
       teacher: updatedTeacher, teacherEmail: updatedTeacherEmail, assignedClasses: newClasses
     });
+
+    await renameSubjectReferences(oldSubject, oldSubject.name, updatedName);
 
     const finalDoc = await Subject.findById(req.params.id);
 

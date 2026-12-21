@@ -3454,7 +3454,7 @@ function renderReportTable(data, summary) {
   const tbody = document.getElementById('report-table-body');
   const avgEl = document.getElementById('report-class-avg');
   if (avgEl && summary) {
-    avgEl.innerText = `Class Avg: ${summary.classAverage}%`;
+    avgEl.innerText = summary.classAverage === null ? 'Class Avg: No data' : `Class Avg: ${summary.classAverage}%`;
   }
   if (!tbody) return;
 
@@ -3466,6 +3466,7 @@ function renderReportTable(data, summary) {
   tbody.innerHTML = data.map(row => {
     const effStatus = row.status || (row.percent >= 90 ? 'Excellent' : row.percent >= 75 ? 'Regular' : row.percent >= 60 ? 'Warning' : 'Critical');
     const badgeClass =
+      effStatus === 'No data' ? 'bg-slate-500/15 text-[var(--text-sub)]' :
       effStatus === 'Excellent' ? 'status-excellent' :
       effStatus === 'Regular' ? 'status-regular' :
       effStatus === 'Warning' ? 'status-warning' : 'status-critical';
@@ -3488,8 +3489,8 @@ function renderReportTable(data, summary) {
       <td class="py-2.5 px-1.5 text-center font-bold text-emerald-600">${row.present}</td>
       <td class="py-2.5 px-1.5 text-center font-bold text-rose-600">${row.absent}</td>
       <td class="py-2.5 px-1.5 text-center font-bold text-amber-600">${row.late}</td>
-      <td class="py-2.5 px-1.5 text-center font-black ${row.percent >= 75 ? 'text-emerald-600' : 'text-rose-600'}">
-        ${row.percent}%
+      <td class="py-2.5 px-1.5 text-center font-black ${row.percent === null ? 'text-[var(--text-sub)]' : row.percent >= 75 ? 'text-emerald-600' : 'text-rose-600'}">
+        ${row.percent === null ? '-' : `${row.percent}%`}
       </td>
       <td class="py-2.5 px-1.5 text-center">
         <!-- Status: Excellent, Regular, Warning, Critical -->
@@ -12363,7 +12364,7 @@ async function executeAttendanceExportCSV() {
         csvSafe(row.present !== undefined ? row.present : 0),
         csvSafe(row.absent !== undefined ? row.absent : 0),
         csvSafe(row.leave !== undefined ? row.leave : (row.late !== undefined ? row.late : 0)),
-        csvSafe(`${row.percent !== undefined ? row.percent : 100}%`),
+        csvSafe(row.percent === null ? '' : `${row.percent}%`),
         csvSafe(effStatus)
       ];
       csvRows.push(csvRow.join(','));
@@ -12417,9 +12418,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
 
     const totalStudents = data.length;
     const totalSessions = data[0]?.sessions || (res.summary?.totalSessions || 0);
-    const avgPercent = res.summary?.classAverage !== undefined
-      ? res.summary.classAverage
-      : Math.round(data.reduce((acc, r) => acc + (r.percent || 0), 0) / (totalStudents || 1));
+    const avgPercent = res.summary.classAverage;
 
     const totalPresent = data.reduce((acc, r) => acc + (r.present || 0), 0);
     const totalAbsent = data.reduce((acc, r) => acc + (r.absent || 0), 0);
@@ -12450,7 +12449,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
         <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px;">
           <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
             <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Average Attendance</div>
-            <div style="font-size: 12pt; font-weight: 900; color: #245b70; margin-top: 1px;">${avgPercent}%</div>
+            <div style="font-size: 12pt; font-weight: 900; color: #245b70; margin-top: 1px;">${avgPercent === null ? "No data" : `${avgPercent}%`}</div>
           </div>
           <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
             <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Students</div>
@@ -12485,7 +12484,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
           <tbody>
             ${data.map((row, idx) => {
               const effStatus = row.status || (row.percent >= 90 ? 'Excellent' : row.percent >= 75 ? 'Regular' : row.percent >= 60 ? 'Warning' : 'Critical');
-              const statusColor = effStatus === 'Excellent' ? '#16a34a' : effStatus === 'Regular' ? '#2563eb' : effStatus === 'Warning' ? '#d97706' : '#dc2626';
+              const statusColor = effStatus === 'No data' ? '#64748b' : effStatus === 'Excellent' ? '#16a34a' : effStatus === 'Regular' ? '#2563eb' : effStatus === 'Warning' ? '#d97706' : '#dc2626';
               return `
                 <tr style="border-bottom: 1px solid #e2e8f0; ${idx % 2 === 1 ? 'background-color: #fafafa;' : ''}">
                   <td style="padding: 3px 6px; text-align: center; font-weight: 700; font-size: 8.5pt;">${row.roll !== undefined ? row.roll : '-'}</td>
@@ -12494,7 +12493,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
                   <td style="padding: 3px 4px; text-align: center; font-weight: 700; color: #16a34a; font-size: 8.5pt;">${row.present !== undefined ? row.present : 0}</td>
                   <td style="padding: 3px 4px; text-align: center; font-weight: 700; color: #dc2626; font-size: 8.5pt;">${row.absent !== undefined ? row.absent : 0}</td>
                   <td style="padding: 3px 4px; text-align: center; color: #d97706; font-size: 8.5pt;">${row.leave !== undefined ? row.leave : (row.late !== undefined ? row.late : 0)}</td>
-                  <td style="padding: 3px 4px; text-align: center; font-weight: 800; font-size: 8.5pt;">${row.percent !== undefined ? row.percent : 100}%</td>
+                  <td style="padding: 3px 4px; text-align: center; font-weight: 800; font-size: 8.5pt;">${row.percent === null ? '-' : `${row.percent}%`}</td>
                   <td style="padding: 3px 6px; text-align: center; font-weight: 700; color: ${statusColor}; font-size: 8.5pt;">${effStatus}</td>
                 </tr>
               `;

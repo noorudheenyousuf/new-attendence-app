@@ -2,8 +2,6 @@ const express = require('express');
 const router = express.Router();
 const Class = require('../models/Class');
 const Student = require('../models/Student');
-const Attendance = require('../models/Attendance');
-const Timetable = require('../models/Timetable');
 const Subject = require('../models/Subject');
 const User = require('../models/User');
 const AppSettings = require('../models/AppSettings');
@@ -11,7 +9,8 @@ const ActivityLog = require('../models/ActivityLog');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const optionalAuth = require('../middleware/optionalAuth');
-const { caseInsensitiveRegex, escapeRegex } = require('../utils/caseHelper');
+const { caseInsensitiveRegex } = require('../utils/caseHelper');
+const { renameClassReferences } = require('../utils/renameHelper');
 
 async function canModifyPublicResource(user) {
   if (user && user.role === 'admin') return true;
@@ -284,7 +283,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       classTeacherEmail: resolvedClassTeacherEmail
     };
 
-    if (Array.isArray(assignedSubjects) && assignedSubjects.length > 0) {
+    if (Array.isArray(assignedSubjects)) {
       const oldSubjects = Array.isArray(oldClass.assignedSubjects) ? oldClass.assignedSubjects : [];
       const newSubjects = assignedSubjects.map(s => String(s).trim()).filter(Boolean);
       updatePayload.assignedSubjects = newSubjects;
@@ -339,56 +338,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       { new: true }
     );
 
-    // CASCADE CLASS NAME RENAME / CASE CHANGE
-    if (cleanName !== oldName) {
-      const oldClassRegex = caseInsensitiveRegex(oldName);
-      const studentQuery = oldClass.isPrivate
-        ? { class: oldClassRegex, isPrivate: true, ownerEmail: oldClass.ownerEmail }
-        : { class: oldClassRegex, isPrivate: { $ne: true } };
-
-      await Student.updateMany(studentQuery, { $set: { class: cleanName } });
-
-      const attendanceQuery = oldClass.isPrivate
-        ? { class: oldClassRegex, isPrivate: true, ownerEmail: oldClass.ownerEmail }
-        : { class: oldClassRegex, isPrivate: { $ne: true } };
-      await Attendance.updateMany(attendanceQuery, { $set: { class: cleanName } });
-
-      if (!oldClass.isPrivate) {
-        await Timetable.updateMany({ class: oldClassRegex }, { $set: { class: cleanName } });
-        await User.updateMany({ classTeacherOf: oldClassRegex }, { $set: { classTeacherOf: cleanName } });
-      }
-
-      const subjectQuery = oldClass.isPrivate
-        ? { assignedClasses: oldClassRegex, isPrivate: true, ownerEmail: oldClass.ownerEmail }
-        : { assignedClasses: oldClassRegex, isPrivate: { $ne: true } };
-      const subjectsWithClass = await Subject.find(subjectQuery);
-      for (const sub of subjectsWithClass) {
-        let changed = false;
-        sub.assignedClasses = sub.assignedClasses.map(c => {
-          if (c && c.toLowerCase() === oldName.toLowerCase()) {
-            changed = true;
-            return cleanName;
-          }
-          return c;
-        });
-        if (changed) await sub.save();
-      }
-
-      if (!oldClass.isPrivate) {
-        const teachersWithClass = await User.find({ assignedClasses: oldClassRegex });
-        for (const t of teachersWithClass) {
-          let changed = false;
-          t.assignedClasses = t.assignedClasses.map(c => {
-            if (c && c.toLowerCase() === oldName.toLowerCase()) {
-              changed = true;
-              return cleanName;
-            }
-            return c;
-          });
-          if (changed) await t.save();
-        }
-      }
-    }
+    await renameClassReferences(oldClass, oldName, cleanName);
 
     await ActivityLog.create({
       action: `${oldClass.isPrivate ? 'Private Class Updated' : 'Class Updated'}: ${cleanName}`,
@@ -399,7 +349,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       entityType: 'class',
       entityId: updated._id.toString(),
       canUndo: true,
-      previousState: { name: oldClass.name, classTeacher: oldClass.classTeacher, assignedSubjects: oldClass.assignedSubjects },
+      previousState: { name: oldClass.name, classTeacher: oldClass.classTeacher, classTeacherEmail: oldClass.classTeacherEmail, assignedSubjects: oldClass.assignedSubjects },
       isPrivate: Boolean(oldClass.isPrivate),
       ownerEmail: oldClass.isPrivate ? oldClass.ownerEmail : ''
     });
@@ -426,6 +376,19 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     }
     if (!cls.isPrivate && !(await canModifyPublicResource(req.user))) {
       return res.status(403).json({ success: false, message: 'Permission denied: Deleting public classes is restricted by Administrator settings' });
+    }
+
+    const studentCount = await Student.countDocuments({
+      class: caseInsensitiveRegex(cls.name),
+      registrationStatus: { $ne: 'rejected' },
+      lifecycleStatus: { $nin: ['alumni', 'tc'] },
+      ...(cls.isPrivate ? { isPrivate: true, ownerEmail: cls.ownerEmail } : { isPrivate: { $ne: true } })
+    });
+    if (studentCount > 0) {
+      return res.status(409).json({
+        success: false,
+        message: `"${cls.name}" still has ${studentCount} student${studentCount === 1 ? '' : 's'}. Move them to another class first.`
+      });
     }
 
     await Class.findByIdAndDelete(req.params.id);

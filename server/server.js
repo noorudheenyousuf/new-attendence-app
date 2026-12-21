@@ -80,10 +80,10 @@ app.use(cors((req, callback) => {
   return callback(Object.assign(new Error('Not allowed by CORS'), { statusCode: 403 }));
 }));
 
-// Use 15MB limit strictly on upload & backup routes; 1MB global default everywhere else
+// Use 15MB limit strictly on upload routes; 1MB everywhere else (backup routes parse their own body after the admin check)
 app.use('/api/upload', express.json({ limit: '15mb' }), express.urlencoded({ limit: '15mb', extended: true }));
-app.use('/api/backup', express.json({ limit: '15mb' }), express.urlencoded({ limit: '15mb', extended: true }));
-app.use(express.json({ limit: '1mb' }));
+const jsonBody = express.json({ limit: '1mb' });
+app.use((req, res, next) => (req.path.startsWith('/api/backup/') ? next() : jsonBody(req, res, next)));
 app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
 // Global NoSQL operator & prototype-pollution sanitizer on all incoming request objects
