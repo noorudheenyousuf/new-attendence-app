@@ -1157,7 +1157,8 @@
         <meta charset="utf-8">
         <title>Student Profile - ${esc(student.name)}</title>
         <style>
-          body { font-family: system-ui, -apple-system, sans-serif; color: #0f172a; margin: 24px; line-height: 1.5; }
+          @font-face { font-family: 'Noto Sans Malayalam App'; src: url('/fonts/noto-sans-malayalam.woff2') format('woff2'); font-weight: 100 900; unicode-range: U+0D00-0D7F, U+200C-200D, U+25CC; }
+          body { font-family: 'Noto Sans Malayalam App', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 24px; line-height: 1.5; }
           .header { border-bottom: 2px solid #245b70; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
           .badge { background: #e6f4f1; color: #115e59; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
           .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; margin-bottom: 16px; }

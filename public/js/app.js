@@ -740,9 +740,9 @@ function renderGuideLanguage(lang) {
     if (enContent) enContent.classList.add('hidden');
     if (btnMl) btnMl.className = "px-2 py-0.5 rounded-md bg-white text-slate-900 font-bold shadow-sm transition";
     if (btnEn) btnEn.className = "px-2 py-0.5 rounded-md text-white/70 hover:text-white font-semibold transition";
-    if (titleEl) titleEl.innerText = "ആപ്പ് നിർദ്ദേശങ്ങൾ (Guide)";
-    if (btnLabel) btnLabel.innerText = "ശരി, ആരംഭിക്കാം!";
-    if (pdfBtn) pdfBtn.title = "മുഴുവൻ ആപ്പ് ഗൈഡ് PDF ഡൗൺലോഡ് ചെയ്യുക (മലയാളം)";
+    if (titleEl) titleEl.innerText = "ആപ്പ് ഗൈഡ്";
+    if (btnLabel) btnLabel.innerText = "തുടങ്ങാം";
+    if (pdfBtn) pdfBtn.title = "മുഴുവൻ ഗൈഡ് PDF ഡൗൺലോഡ്";
   } else {
     if (enContent) enContent.classList.remove('hidden');
     if (mlContent) mlContent.classList.add('hidden');
@@ -3096,8 +3096,8 @@ function renderAttendancePlaceholder() {
 
   const isMl = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('app_language') || 'en')) === 'ml';
   const title = isMl ? 'ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക' : 'Select Class & Subject';
-  const desc = isMl ? 'വിദ്യാർത്ഥികളുടെ പട്ടിക ലഭ്യമാക്കാനും ഹാജർ രേഖപ്പെടുത്താനും മുകളിലുള്ള ഫിൽട്ടറുകളിൽ നിന്ന് ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക.' : 'Choose a class and subject from the filters above to load the student roster and take attendance.';
-  const badge = isMl ? 'മുകളിൽ നിന്ന് ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക' : 'Choose class & subject above';
+  const desc = isMl ? 'മുകളിൽ ക്ലാസും വിഷയവും തിരഞ്ഞെടുത്താൽ ഹാജർ എടുക്കാം.' : 'Choose a class and subject from the filters above to load the student roster and take attendance.';
+  const badge = isMl ? 'മുകളിൽ തിരഞ്ഞെടുക്കുക' : 'Choose class & subject above';
 
   container.innerHTML = `
     <div class="flex flex-col items-center justify-center py-12 px-6 bg-[var(--card-bg)] rounded-3xl border border-[var(--border-color)] text-center shadow-xs my-1 relative overflow-hidden transition-all duration-300">
@@ -3140,8 +3140,8 @@ function renderReportPlaceholder() {
 
   const isMl = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('app_language') || 'en')) === 'ml';
   const title = isMl ? 'ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക' : 'Select Class & Subject';
-  const desc = isMl ? 'സമ്പൂർണ്ണ ഹാജർ വിശകലനങ്ങളും ഷീറ്റുകളും തയ്യാറാക്കാൻ മുകളിലുള്ള ഫിൽട്ടറുകളിൽ നിന്ന് ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക.' : 'Choose a class and subject from the filters above to generate full attendance analytics and sheets.';
-  const badge = isMl ? 'മുകളിൽ നിന്ന് ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക' : 'Choose class & subject above';
+  const desc = isMl ? 'മുകളിൽ ക്ലാസും വിഷയവും തിരഞ്ഞെടുത്താൽ റിപ്പോർട്ട് കാണാം.' : 'Choose a class and subject from the filters above to generate full attendance analytics and sheets.';
+  const badge = isMl ? 'മുകളിൽ തിരഞ്ഞെടുക്കുക' : 'Choose class & subject above';
 
   container.innerHTML = `
     <div class="flex flex-col items-center justify-center py-12 px-6 bg-[var(--card-bg)] rounded-3xl border border-[var(--border-color)] text-center shadow-xs my-1 relative overflow-hidden transition-all duration-300">
@@ -6746,12 +6746,12 @@ async function updateProfileDashboardKPIs() {
           const s = liveMatch.slot;
           const timeText = s.timeSlot || s.time || '';
           const classText = s.class ? (isMl ? `ക്ലാസ് ${s.class}` : `Class ${s.class}`) : '';
-          const liveMeta = [classText, timeText].filter(Boolean).join(' • ') || (isMl ? 'നടന്നുകൊണ്ടിരിക്കുന്നു' : 'In session');
+          const liveMeta = [classText, timeText].filter(Boolean).join(' • ') || (isMl ? 'നടക്കുന്നു' : 'In session');
           liveSubEls.forEach(el => el.textContent = s.subject || (isMl ? 'ക്ലാസ്' : 'Class'));
           liveMetaEls.forEach(el => el.textContent = liveMeta);
         } else {
-          const liveMeta = todaySlots.length === 0 ? (isMl ? 'ഇന്ന് ക്ലാസുകളില്ല' : 'No classes today') : (isMl ? 'ഇപ്പോൾ ക്ലാസുകളൊന്നുമില്ല' : 'No active session');
-          liveSubEls.forEach(el => el.textContent = isMl ? 'ഒന്നുമില്ല' : 'None');
+          const liveMeta = todaySlots.length === 0 ? (isMl ? 'ഇന്ന് ക്ലാസില്ല' : 'No classes today') : (isMl ? 'ഇപ്പോൾ ക്ലാസില്ല' : 'No active session');
+          liveSubEls.forEach(el => el.textContent = isMl ? 'ഇല്ല' : 'None');
           liveMetaEls.forEach(el => el.textContent = liveMeta);
         }
       }
@@ -6761,19 +6761,19 @@ async function updateProfileDashboardKPIs() {
           const s = nextMatch.slot;
           const diff = nextMatch.startMin - currentMin;
           const classText = s.class ? (isMl ? `ക്ലാസ് ${s.class}` : `Class ${s.class}`) : '';
-          const diffText = diff > 0 ? (isMl ? (diff < 60 ? `${diff} മിനിറ്റിൽ` : `${Math.floor(diff / 60)} മണി ${diff % 60} മിനിറ്റിൽ`) : (diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`)) : '';
+          const diffText = diff > 0 ? (isMl ? (diff < 60 ? `${diff} മിനിറ്റിനകം` : `${Math.floor(diff / 60)} മണിക്കൂർ ${diff % 60} മിനിറ്റിനകം`) : (diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`)) : '';
           const timeText = s.timeSlot || s.time || '';
           const metaParts = [classText, diffText || timeText].filter(Boolean);
-          const nextMeta = metaParts.join(' • ') || (isMl ? 'അടുത്ത ക്ലാസ്' : 'Upcoming');
+          const nextMeta = metaParts.join(' • ') || (isMl ? 'അടുത്തത്' : 'Upcoming');
           nextSubEls.forEach(el => el.textContent = s.subject || (isMl ? 'ക്ലാസ്' : 'Class'));
           nextMetaEls.forEach(el => el.textContent = nextMeta);
         } else {
           if (todaySlots.length > 0) {
-            nextSubEls.forEach(el => el.textContent = isMl ? 'പൂർത്തിയായി' : 'Done');
-            nextMetaEls.forEach(el => el.textContent = isMl ? 'ഇന്നത്തെ ക്ലാസുകൾ പൂർത്തിയായി' : 'All classes completed');
+            nextSubEls.forEach(el => el.textContent = isMl ? 'കഴിഞ്ഞു' : 'Done');
+            nextMetaEls.forEach(el => el.textContent = isMl ? 'ഇനി ക്ലാസില്ല' : 'All classes completed');
           } else {
-            nextSubEls.forEach(el => el.textContent = isMl ? 'ഒന്നുമില്ല' : 'None');
-            nextMetaEls.forEach(el => el.textContent = isMl ? 'അടുത്ത ക്ലാസുകളൊന്നുമില്ല' : 'No upcoming classes');
+            nextSubEls.forEach(el => el.textContent = isMl ? 'ഇല്ല' : 'None');
+            nextMetaEls.forEach(el => el.textContent = isMl ? 'ഇനി ക്ലാസില്ല' : 'No upcoming classes');
           }
         }
       }
@@ -8222,7 +8222,7 @@ function selectAppLanguage(lang) {
     setAppLanguage(lang);
   } else if (typeof applyTranslations === 'function') {
     applyTranslations(lang);
-    const toastMsg = lang === 'ml' ? 'ഭാഷ മലയാളത്തിലേക്ക് മാറ്റി' : 'Language changed to English';
+    const toastMsg = lang === 'ml' ? 'ഭാഷ മലയാളമാക്കി' : 'Language changed to English';
     if (typeof showToast === 'function') {
       showToast(toastMsg);
     }
@@ -10769,7 +10769,7 @@ function printTimetableSchedule() {
   }
 
   printSheet.innerHTML = `
-    <div style="font-family: system-ui, -apple-system, sans-serif; padding: 24px; color: #0f172a; max-width: 900px; margin: 0 auto;">
+    <div style="font-family: 'Noto Sans Malayalam App', system-ui, -apple-system, sans-serif; padding: 24px; color: #0f172a; max-width: 900px; margin: 0 auto;">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
         <div>
           <h1 style="margin: 0; font-size: 22px; font-weight: 900; color: #245b70; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(appName)}</h1>
@@ -11444,7 +11444,7 @@ async function executeIndividualAttendancePrint() {
   const todayStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric' });
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; line-height: 1.4;">
+    <div style="font-family: 'Noto Sans Malayalam App', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; line-height: 1.4;">
       <!-- Header -->
       <div style="border-bottom: 2.5px solid #1e4d5f; padding-bottom: 12px; margin-bottom: 18px;">
         <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #1e4d5f; text-transform: uppercase;">STUDENT ATTENDANCE RECORD</div>
@@ -11758,7 +11758,7 @@ async function executeIndividualStudentDataPrint() {
   const photoSrc = isCustomPhoto(student.photoUrl) ? student.photoUrl : '';
 
   const html = `
-    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; line-height: 1.35;">
+    <div style="font-family: 'Noto Sans Malayalam App', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; line-height: 1.35;">
       <!-- Header with Photo Box in Top Right (Template 2) -->
       <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #1e4d5f; padding-bottom: 12px; margin-bottom: 16px;">
         <div style="flex: 1; min-width: 0;">
@@ -12342,7 +12342,7 @@ async function executeStudentRosterPrintA4() {
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
     let html = `
-      <div style="font-family: Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background:#fff;">
+      <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background:#fff;">
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #245b70; padding-bottom: 6px; margin-bottom: 8px;">
           <div>
             <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #245b70; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>
@@ -12590,7 +12590,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
     let html = `
-      <div style="font-family: Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff;">
+      <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff;">
         <!-- Header -->
         <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #245b70; padding-bottom: 6px; margin-bottom: 8px;">
           <div>
@@ -12802,7 +12802,7 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
   }
 
   let html = `
-    <div style="font-family: Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff;">
+    <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff;">
       <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #245b70; padding-bottom: 6px; margin-bottom: 8px;">
         <div>
           <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #245b70; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>

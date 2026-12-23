@@ -856,6 +856,47 @@ input:checked + .switch-slider:before {
   transition: transform 0.08s ease-in-out;
 }
 
+/* ==========================================================================
+   MALAYALAM TYPOGRAPHY & i18n
+   ========================================================================== */
+/* Served from this app, so every browser shows the same Malayalam, also offline.
+   unicode-range keeps it to Malayalam letters; tailwind.config.js puts it first in the font list. */
+@font-face {
+  font-family: 'Noto Sans Malayalam App';
+  src: url('/fonts/noto-sans-malayalam.woff2') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0D00-0D7F, U+200C-200D, U+25CC;
+}
+
+/* Letter-spacing pulls Malayalam conjuncts and vowel signs apart */
+[lang="ml"] body [class*="tracking-"] {
+  letter-spacing: normal;
+}
+
+/* Two-column shortcut tiles on phones: give long Malayalam words the arrow's space, and wrap instead of cutting */
+@media (max-width: 639px) {
+  [lang="ml"] [id^="dash-stat-card-"] > div:first-child > div,
+  [lang="ml"] #view-settings .grid-cols-2 .touch-btn > svg:last-child {
+    display: none;
+  }
+  [lang="ml"] [id^="dash-shortcut-"] {
+    padding-left: 10px;
+    padding-right: 8px;
+    gap: 8px;
+  }
+  [lang="ml"] #view-settings .grid-cols-2 .touch-btn .truncate,
+  [lang="ml"] [id^="dash-shortcut-"] .truncate {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
+[lang="ml"] .leading-tight, .font-malayalam .leading-tight {
+  line-height: 1.35;
+}
+
 /* Printable Sheets & Pagination Optimization */
 @media print {
   @page {
@@ -886,7 +927,7 @@ input:checked + .switch-slider:before {
   #timetable-print-sheet table,
   #attendance-print-sheet table,
   #student-roster-print-sheet table,
-  #profile-report-print-sheet table {
+  #profile-report-print-sheet table,
   #teacher-activity-print-sheet table {
     page-break-inside: auto !important;
     break-inside: auto !important;
@@ -1037,18 +1078,6 @@ input:checked + .switch-slider:before {
 }
 
 /* ==========================================================================
-   MALAYALAM TYPOGRAPHY & i18n
-   ========================================================================== */
-[lang="ml"], .font-malayalam {
-  font-family: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Noto Sans Malayalam', sans-serif;
-  letter-spacing: 0.01em;
-}
-
-[lang="ml"] .leading-tight, .font-malayalam .leading-tight {
-  line-height: 1.35;
-}
-
-/* ==========================================================================
    ACADEMIC YEAR PROMOTION WIZARD & OFFLINE ARCHIVE VIEWER
    ========================================================================== */
 .archive-readonly-banner {
@@ -1152,7 +1181,7 @@ input:checked + .switch-slider:before {
   width: 100%;
   max-width: 440px;
   margin: 0 auto;
-  font-family: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-family: 'Noto Sans Malayalam App', 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 }
 
 .sp-pvc-calligraphy {
@@ -1274,21 +1303,22 @@ input:checked + .switch-slider:before {
     border: 1px solid rgba(255, 255, 255, 0.26);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
   }
-  .desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]),
-  .desktop-glass-modal select,
-  .desktop-glass-modal textarea,
-  .desktop-glass-modal label:has(> input[type="radio"]) {
+  /* Doubled class: must outrank `body:not(.dark-mode) select` near the top of this file */
+  body .desktop-glass-modal.desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]),
+  body .desktop-glass-modal.desktop-glass-modal select,
+  body .desktop-glass-modal.desktop-glass-modal textarea,
+  body .desktop-glass-modal.desktop-glass-modal label:has(> input[type="radio"]) {
     background: rgba(255, 255, 255, 0.11) !important;
     border-color: rgba(255, 255, 255, 0.22) !important;
     color: #ffffff !important;
   }
-  .desktop-glass-modal input::placeholder,
-  .desktop-glass-modal textarea::placeholder {
+  body .desktop-glass-modal.desktop-glass-modal input::placeholder,
+  body .desktop-glass-modal.desktop-glass-modal textarea::placeholder {
     color: rgba(165, 243, 252, 0.55) !important;
   }
-  .desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]):focus,
-  .desktop-glass-modal select:focus,
-  .desktop-glass-modal textarea:focus {
+  body .desktop-glass-modal.desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]):focus,
+  body .desktop-glass-modal.desktop-glass-modal select:focus,
+  body .desktop-glass-modal.desktop-glass-modal textarea:focus {
     border-color: #67e8f9 !important;
     box-shadow: 0 0 0 2px rgba(103, 232, 249, 0.25);
     outline: none;
@@ -1297,7 +1327,7 @@ input:checked + .switch-slider:before {
     background-color: #123644;
     color: #ffffff;
   }
-  .desktop-glass-modal input[readonly] {
+  body .desktop-glass-modal.desktop-glass-modal input[readonly] {
     background: rgba(255, 255, 255, 0.06) !important;
     color: rgba(165, 243, 252, 0.9) !important;
   }
