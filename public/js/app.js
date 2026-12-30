@@ -6629,7 +6629,7 @@ async function checkUnassignedTimetableForAttendance() {
       return (myEmail && sEmail === myEmail) || (myName && sTeacher === myName);
     });
   } catch (err) {
-    userSlots = (cachedCurrentTimetableSlots || []).filter(s => {
+    userSlots = timetableSlots.filter(s => {
       const sEmail = (s.teacherEmail || '').trim().toLowerCase();
       return !myEmail || !sEmail || sEmail === myEmail;
     });
@@ -6873,7 +6873,7 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'announcements-board', 'messages'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'announcements-board', 'messages'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
@@ -8822,7 +8822,10 @@ async function handleSendMessage(e) {
 }
 
 // ================= TIMETABLE MODULE (SOLELY MAPPED TO USER EMAILS) =================
-let currentTimetableDay = 'all';
+let currentTimetableDay = 'all';      // full day name, or 'all'
+let currentTimetableClass = '';
+let timetableSlots = [];              // every slot of the teacher being viewed
+let timetableRequest = 0;
 let timetableViewTeacherEmail = null; // string: teacher email solely being viewed
 let timetableViewTeacherName = null;  // string: display label for header
 let timetableReadOnly = false;        // true=no add/edit/delete buttons
@@ -8868,61 +8871,29 @@ async function openTeacherTimetable(teacherEmail, teacherName = '', teacherId = 
   await openTimetableModal();
 }
 
+const TIMETABLE_WEEK = ['Saturday', 'Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+
 async function openTimetableModal() {
-  selectTab('timetable');
-  const mainViewport = document.querySelector('main');
-  if (mainViewport) mainViewport.scrollTop = 0;
-
-  // Populate class filter
-  const classFilter = document.getElementById('timetable-filter-class');
-  if (classFilter) {
-    classFilter.innerHTML = `<option value="all">All Classes</option>` +
-      classesList.map(c => `<option value="${escapeHtml(c.name || c)}">${escapeHtml(c.name || c)}</option>`).join('');
-  }
-
   // Fallback: If timetableViewTeacherEmail was not set, default to currentUser
   if (!timetableViewTeacherEmail && currentUser) {
     timetableViewTeacherEmail = (currentUser.email || '').trim().toLowerCase();
     timetableViewTeacherName = (currentUser.name || '').trim();
   }
-
-  const isAdminTT = currentUser && currentUser.role === 'admin';
   const myEmail = (currentUser && currentUser.email ? currentUser.email : '').trim().toLowerCase();
-  const isMe = Boolean(myEmail && timetableViewTeacherEmail && myEmail === timetableViewTeacherEmail);
+  const isMe = Boolean(myEmail && myEmail === timetableViewTeacherEmail);
 
-  // Show/hide Add button:
-  // Admin can add a slot to ANY teacher's timetable (or their own);
-  // Non-admin can add a slot to their OWN timetable.
-  const addSlotBtn = document.getElementById('btn-add-timetable-slot');
-  const canAddSlot = !timetableReadOnly && (isAdminTT || isMe);
-  if (addSlotBtn) addSlotBtn.classList.toggle('hidden', !canAddSlot);
+  const name = timetableViewTeacherName || timetableViewTeacherEmail;
+  document.getElementById('timetable-modal-title').textContent = isMe ? 'My Timetable' : name ? `${name}'s Timetable` : 'Timetable';
+  document.getElementById('timetable-modal-subtitle').textContent = isMe ? 'Personal schedule' : (timetableViewTeacherEmail || '');
+  // Admin can add to any teacher's timetable, others only to their own
+  const canAdd = !timetableReadOnly && (isMe || Boolean(currentUser && currentUser.role === 'admin'));
+  document.getElementById('btn-add-timetable-slot').classList.toggle('hidden', !canAdd);
 
-  // Update title & subtitle (tied strictly to account email)
-  const ttTitleEl = document.getElementById('timetable-modal-title') || document.querySelector('#modal-timetable h3');
-  const ttSubtitleEl = document.getElementById('timetable-modal-subtitle');
-  if (ttTitleEl) {
-    if (isMe) {
-      ttTitleEl.textContent = 'My Timetable';
-    } else if (timetableViewTeacherName) {
-      ttTitleEl.textContent = `${timetableViewTeacherName}'s Timetable`;
-    } else if (timetableViewTeacherEmail) {
-      ttTitleEl.textContent = `${timetableViewTeacherEmail}'s Timetable`;
-    } else {
-      ttTitleEl.textContent = 'Timetable';
-    }
-  }
-  if (ttSubtitleEl) {
-    if (isMe) {
-      ttSubtitleEl.textContent = `Personal schedule linked to ${myEmail}`;
-    } else if (timetableViewTeacherEmail) {
-      ttSubtitleEl.textContent = `Schedule mapped to email: ${timetableViewTeacherEmail}`;
-    }
-  }
-
-  // Default to All Days
-  currentTimetableDay = 'all';
-  _updateTimetableDayTabs();
-  await renderTimetableSlots();
+  const today = TIMETABLE_WEEK[(new Date().getDay() + 1) % 7];
+  currentTimetableDay = today === 'Friday' ? 'Saturday' : today;
+  currentTimetableClass = '';
+  timetableSlots = [];
+  selectTab('timetable'); // loads the slots too
 }
 
 function closeTimetableModal() {
@@ -8932,327 +8903,264 @@ function closeTimetableModal() {
   timetableReadOnly = false;
 }
 
-function _updateTimetableDayTabs() {
-  document.querySelectorAll('.tt-day-btn').forEach(btn => {
-    const day = btn.getAttribute('data-day');
-    if (day === currentTimetableDay || (currentTimetableDay === 'all' && day === 'all')) {
-      btn.className = 'tt-day-btn px-2.5 py-1 rounded-xl bg-[#12796f] text-white shadow-sm transition font-bold text-xs';
-    } else {
-      btn.className = 'tt-day-btn px-2.5 py-1 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] transition font-bold text-xs border border-[var(--border-color)]';
-    }
-  });
+// Full day names of a slot; "All Days" means every day
+function timetableSlotDays(slot) {
+  const days = Array.isArray(slot.days) && slot.days.length ? slot.days : String(slot.day || '').split(',');
+  const names = days.map(d => String(d).trim().toLowerCase()).filter(Boolean);
+  if (names.includes('all days') || names.includes('all')) return TIMETABLE_WEEK;
+  return TIMETABLE_WEEK.filter(d => names.includes(d.toLowerCase()));
 }
 
-async function selectTimetableDay(day) {
+// Friday is a holiday: it has a place only when a class was given to it by name
+function timetableWeek() {
+  const friday = timetableSlots.some(s => timetableSlotDays(s).length < 7 && timetableSlotDays(s).includes('Friday'));
+  return friday ? TIMETABLE_WEEK : TIMETABLE_WEEK.slice(0, 6);
+}
+
+function timetableClock(min) {
+  return `${Math.floor(min / 60) % 12 || 12}:${String(min % 60).padStart(2, '0')} ${min < 720 ? 'AM' : 'PM'}`;
+}
+
+function timetableLength(min) {
+  return [min >= 60 ? `${Math.floor(min / 60)}h` : '', min % 60 ? `${min % 60}m` : ''].filter(Boolean).join(' ');
+}
+
+function selectTimetableDay(day) {
   currentTimetableDay = day;
-  _updateTimetableDayTabs();
-  await renderTimetableSlots();
+  drawTimetable();
+}
+
+function selectTimetableClass(index) {
+  currentTimetableClass = index < 0 ? '' : timetableClassNames()[index];
+  drawTimetable();
+}
+
+function timetableClassNames() {
+  return [...new Set(timetableSlots.map(s => s.class).filter(Boolean))];
 }
 
 async function renderTimetableSlots() {
   const container = document.getElementById('timetable-slots-container');
   if (!container) return;
-  container.innerHTML = `<div class="flex items-center justify-center py-8"><div class="w-6 h-6 rounded-full border-2 border-[#12796f] border-t-transparent animate-spin"></div></div>`;
-
-  const classFilter = document.getElementById('timetable-filter-class');
-  const selectedClass = classFilter ? classFilter.value : 'all';
-
+  const request = ++timetableRequest;
+  if (!timetableSlots.length) container.innerHTML = '<p class="ac-none">Loading...</p>';
   try {
-    const dayParam = currentTimetableDay === 'all' ? '' : currentTimetableDay;
-    const res = await API.getTimetable(selectedClass === 'all' ? '' : selectedClass, dayParam, timetableViewTeacherEmail || '');
-    let slots = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
-
-    // Filter strictly by teacher email
-    if (timetableViewTeacherEmail) {
-      slots = slots.filter(s => (s.teacherEmail || '').trim().toLowerCase() === timetableViewTeacherEmail);
-    }
-
-    if (slots.length === 0) {
-      const emptyMsg = timetableViewTeacherEmail
-        ? `No timetable slots scheduled for ${escapeHtml(timetableViewTeacherEmail)} on ${escapeHtml(currentTimetableDay)}.`
-        : `No slots for ${escapeHtml(currentTimetableDay)}${selectedClass !== 'all' ? ' · ' + escapeHtml(selectedClass) : ''}.`;
-      container.innerHTML = `
-        <div class="text-center py-8 text-xs text-[var(--text-sub)]">
-          <svg class="w-10 h-10 mx-auto mb-2 opacity-30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          ${emptyMsg}
-        </div>`;
-      return;
-    }
-
-    cachedCurrentTimetableSlots = slots;
-    container.innerHTML = _generateTimetableSlotsHtml(slots);
+    const email = timetableViewTeacherEmail || '';
+    const res = await API.getTimetable('', '', email);
+    if (request !== timetableRequest) return; // a newer request is on its way
+    const slots = (res && res.data) || (Array.isArray(res) ? res : []);
+    timetableSlots = email ? slots.filter(s => (s.teacherEmail || '').trim().toLowerCase() === email) : slots;
+    drawTimetable();
   } catch (err) {
-    container.innerHTML = `<div class="text-center text-xs text-rose-500 py-6">Failed to load timetable: ${escapeHtml(err.message)}</div>`;
+    if (request === timetableRequest) container.innerHTML = `<p class="ac-none">Failed to load timetable: ${escapeHtml(err.message)}</p>`;
   }
 }
+
+function drawTimetable() {
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const todayIndex = (now.getDay() + 1) % 7;
+  const today = TIMETABLE_WEEK[todayIndex];
+  const week = timetableWeek();
+  if (currentTimetableDay !== 'all' && !week.includes(currentTimetableDay)) currentTimetableDay = week[0];
+  if (currentTimetableClass && !timetableClassNames().includes(currentTimetableClass)) currentTimetableClass = '';
+  const allDays = currentTimetableDay === 'all';
+
+  // On a Friday without classes the coming week is shown
+  const firstDay = week.includes(today) ? -todayIndex : 1;
+  document.getElementById('timetable-days').innerHTML = week.map((day, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + firstDay + i);
+    return `<button type="button" onclick="selectTimetableDay('${day}')" aria-pressed="${day === currentTimetableDay}" class="${day === today ? 'today' : ''}"><span>${day.slice(0, 3)}</span><b>${date.getDate()}</b><i></i></button>`;
+  }).join('') + `<button type="button" onclick="selectTimetableDay('all')" aria-pressed="${allDays}"><span>All</span><b><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></b><i></i></button>`;
+
+  const names = timetableClassNames();
+  document.getElementById('timetable-classes').innerHTML = names.length ? [['All classes', -1], ...names.map((n, i) => [n, i])].map(([name, i]) =>
+    `<button type="button" onclick="selectTimetableClass(${i})" aria-pressed="${currentTimetableClass === (i < 0 ? '' : name)}">${escapeHtml(name)}</button>`).join('') : '';
+
+  const slots = timetableSlots
+    .map(slot => ({ slot, days: timetableSlotDays(slot), range: _parseSlotTimeRange(slot.timeSlot || slot.time) }))
+    .sort((a, b) => (a.range ? a.range.startMin : 9999) - (b.range ? b.range.startMin : 9999));
+
+  // The class going on now, or the next one today
+  const todays = slots.filter(x => x.range && x.days.includes(today) && week.includes(today));
+  const current = todays.find(x => nowMin >= x.range.startMin && nowMin < x.range.endMin);
+  const next = todays.find(x => x.range.startMin > nowMin);
+  const focus = current || next;
+  const nowBox = document.getElementById('timetable-now');
+  nowBox.classList.toggle('hidden', !slots.length);
+  nowBox.innerHTML = `<div><small>${current ? 'Now' : next ? 'Next class' : 'Today'}</small><b>${focus
+    ? `${escapeHtml(focus.slot.subject)} · ${escapeHtml(focus.slot.class)}`
+    : todays.length ? 'All classes are over' : 'No classes today'}</b></div>${focus ? `<em>${current ? `till ${timetableClock(current.range.endMin)}` : timetableClock(next.range.startMin)}</em>` : ''}`;
+
+  const canEditAll = Boolean(currentUser && currentUser.role === 'admin');
+  const myEmail = ((currentUser && currentUser.email) || '').trim().toLowerCase();
+  const row = ({ slot, days, range }) => {
+    const live = range && !allDays && currentTimetableDay === today && nowMin >= range.startMin && nowMin < range.endMin;
+    const editable = !timetableReadOnly && (canEditAll || (slot.teacherEmail || '').trim().toLowerCase() === myEmail);
+    const hue = Array.from(String(slot.subject || '')).reduce((sum, c) => sum + c.charCodeAt(0) * 7, 0) % 360;
+    const tag = editable ? 'button' : 'div';
+    return `<${tag} class="tt-row ${live ? 'live' : ''}" style="--h:${hue}" ${editable ? `type="button" onclick="openAddTimetableSlotModal('${escapeQuotes(String(slot._id))}')"` : ''}>
+      <span class="tt-time">${range ? `${timetableClock(range.startMin)}<small>${timetableClock(range.endMin)}</small>` : escapeHtml(slot.timeSlot || '')}</span>
+      <i></i>
+      <span class="tt-what"><b>${escapeHtml(slot.subject || '')}</b><small><span>${escapeHtml(slot.class || '')}</span>${live ? ' · <span>● Now</span>' : range ? ` · <span>${range.endMin - range.startMin} min</span>` : ''}${slot.room ? ` · <span>${escapeHtml(slot.room)}</span>` : ''}</small>
+      ${allDays ? `<span class="tt-dots" aria-label="${days.map(d => d.slice(0, 3)).join(', ')}">${week.map(d => `<i class="${days.includes(d) ? 'on' : ''}">${d[0]}</i>`).join('')}</span>` : ''}</span>
+      ${editable ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' : ''}
+    </${tag}>`;
+  };
+  const part = (title, items) => {
+    if (!items.length) return '';
+    let end = null;
+    const rows = items.map(x => {
+      const free = end !== null && x.range ? x.range.startMin - end : 0;
+      if (x.range) end = Math.max(end || 0, x.range.endMin);
+      return (free > 0 && !allDays && !currentTimetableClass ? `<div class="tt-free">${timetableLength(free)} free</div>` : '') + row(x);
+    }).join('');
+    return `<h4><span>${title}</span><span>${items.length}</span></h4><div class="ac-group tt-list">${rows}</div>`;
+  };
+  const shown = slots.filter(x => (allDays || x.days.includes(currentTimetableDay)) && (!currentTimetableClass || x.slot.class === currentTimetableClass));
+  document.getElementById('timetable-slots-container').innerHTML = shown.length
+    ? part('Morning', shown.filter(x => x.range && x.range.startMin < 720)) + part('Afternoon', shown.filter(x => x.range && x.range.startMin >= 720)) + part('Other', shown.filter(x => !x.range))
+    : `<p class="ac-none">${slots.length ? 'No classes' : 'No classes in this timetable yet'}</p>`;
+}
+
+// "Now" and "Next class" follow the clock
+setInterval(() => {
+  if (currentActiveTab === 'timetable' && !document.hidden && timetableSlots.length) drawTimetable();
+}, 30000);
 
 let selectedSlotDays = [];
 
-function renderSlotDayChips(initialDays = []) {
-  const container = document.getElementById('slot-day-chips');
-  if (!container) return;
-  const daysList = [
-    { label: 'Mon', full: 'Monday' },
-    { label: 'Tue', full: 'Tuesday' },
-    { label: 'Wed', full: 'Wednesday' },
-    { label: 'Thu', full: 'Thursday' },
-    { label: 'Fri', full: 'Friday' },
-    { label: 'Sat', full: 'Saturday' },
-    { label: 'Sun', full: 'Sunday' },
-    { label: 'All', full: 'All Days' }
-  ];
-
-  if (Array.isArray(initialDays)) {
-    selectedSlotDays = initialDays.map(d => d.trim()).filter(Boolean);
-  } else if (typeof initialDays === 'string' && initialDays) {
-    selectedSlotDays = initialDays.split(',').map(d => d.trim()).filter(Boolean);
-  } else {
-    selectedSlotDays = [];
-  }
-
-  container.innerHTML = daysList.map(d => {
-    const isSelected = selectedSlotDays.includes(d.full) || (d.full === 'All Days' && selectedSlotDays.includes('All Days'));
-    const btnCls = isSelected
-      ? 'bg-[#12796f] text-white border-[#12796f] shadow-xs'
-      : 'bg-[var(--bg-page)] text-[var(--text-sub)] border-[var(--border-color)] hover:text-[var(--text-main)]';
-    return `
-      <button type="button" onclick="toggleSlotDaySelection('${d.full}')"
-        data-day="${d.full}"
-        class="slot-day-chip px-2 py-1.5 rounded-xl border text-xs font-bold transition flex items-center justify-center ${btnCls}">
-        ${d.label}
-      </button>
-    `;
-  }).join('');
-
-  _updateSlotDayHiddenInput();
+function renderSlotDayChips(days) {
+  selectedSlotDays = days;
+  document.getElementById('slot-day-chips').innerHTML = [...TIMETABLE_WEEK, 'All Days'].map(day =>
+    `<button type="button" data-day="${day}" onclick="toggleSlotDaySelection('${day}')" aria-pressed="${days.includes(day)}">${day.slice(0, 3)}</button>`).join('');
 }
 
-function toggleSlotDaySelection(dayName) {
-  if (dayName === 'All Days') {
-    if (selectedSlotDays.includes('All Days')) {
-      selectedSlotDays = [];
-    } else {
-      selectedSlotDays = ['All Days'];
-    }
-  } else {
-    selectedSlotDays = selectedSlotDays.filter(d => d !== 'All Days');
-    if (selectedSlotDays.includes(dayName)) {
-      selectedSlotDays = selectedSlotDays.filter(d => d !== dayName);
-    } else {
-      selectedSlotDays.push(dayName);
-    }
-  }
-
-  document.querySelectorAll('.slot-day-chip').forEach(btn => {
-    const d = btn.getAttribute('data-day');
-    const isSelected = selectedSlotDays.includes(d);
-    if (isSelected) {
-      btn.className = 'slot-day-chip px-2 py-1.5 rounded-xl border text-xs font-bold transition flex items-center justify-center bg-[#12796f] text-white border-[#12796f] shadow-xs';
-    } else {
-      btn.className = 'slot-day-chip px-2 py-1.5 rounded-xl border text-xs font-bold transition flex items-center justify-center bg-[var(--bg-page)] text-[var(--text-sub)] border-[var(--border-color)] hover:text-[var(--text-main)]';
-    }
-  });
-
-  _updateSlotDayHiddenInput();
+function toggleSlotDaySelection(day) {
+  const others = selectedSlotDays.filter(d => d !== day && (day === 'All Days' ? false : d !== 'All Days'));
+  selectedSlotDays = selectedSlotDays.includes(day) ? others : [...others, day];
+  document.querySelectorAll('#slot-day-chips button').forEach(btn => btn.setAttribute('aria-pressed', String(selectedSlotDays.includes(btn.dataset.day))));
 }
 
-function _updateSlotDayHiddenInput() {
-  const hiddenInput = document.getElementById('slot-input-day');
-  if (hiddenInput) {
-    hiddenInput.value = selectedSlotDays.join(', ');
-  }
-}
-
-async function openAddTimetableSlotModal(slotId = null) {
+function openAddTimetableSlotModal(slotId = null) {
+  const slot = slotId ? timetableSlots.find(s => String(s._id) === String(slotId)) : null;
+  if (slotId && !slot) return;
   timetableEditingSlotId = slotId;
-  const modal = document.getElementById('modal-add-timetable-slot');
-  if (!modal) return;
+  const get = id => document.getElementById(id);
 
-  // Reset form
-  const form = modal.querySelector('form');
-  if (form) form.reset();
-  const editIdInput = document.getElementById('slot-edit-id');
-  if (editIdInput) editIdInput.value = slotId || '';
+  // The slot's own class and subject stay in the lists even if they were renamed since
+  const options = (list, own) => {
+    const names = [...new Set(list.map(x => x.name || x).filter(n => typeof n === 'string'))];
+    if (own && !names.includes(own)) names.unshift(own);
+    return '<option value="">Select...</option>' + names.map(n => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('');
+  };
+  get('slot-input-class').innerHTML = options(classesList, slot && slot.class);
+  get('slot-input-class').value = (slot && slot.class) || currentTimetableClass || '';
+  get('slot-input-subject').innerHTML = options(subjectsList, slot && slot.subject);
+  get('slot-input-subject').value = (slot && slot.subject) || '';
+  filterTimetableSubjectsByClass();
 
-  // Initial day selection
-  const defaultDay = currentTimetableDay === 'all' ? ['Monday'] : [currentTimetableDay];
-  renderSlotDayChips(defaultDay);
+  const range = slot && _parseSlotTimeRange(slot.timeSlot || slot.time);
+  const clock = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+  get('slot-input-start').value = range ? clock(range.startMin) : '';
+  get('slot-input-end').value = range ? clock(range.endMin) : '';
+  get('slot-input-room').value = (slot && slot.room) || '';
 
-  // Populate class dropdown
-  const classSelect = document.getElementById('slot-input-class');
-  if (classSelect) {
-    classSelect.innerHTML = `<option value="">Select class...</option>` +
-      classesList.map(c => `<option value="${escapeHtml(c.name || c)}">${escapeHtml(c.name || c)}</option>`).join('');
-  }
+  const slotDays = slot ? timetableSlotDays(slot) : currentTimetableDay === 'all' ? [] : [currentTimetableDay];
+  renderSlotDayChips(slotDays.length === 7 ? ['All Days'] : [...slotDays]);
 
-  // Populate subject dropdown
-  const subjectSelect = document.getElementById('slot-input-subject');
-  if (subjectSelect) {
-    subjectSelect.innerHTML = `<option value="">Select subject...</option>` +
-      subjectsList.map(s => `<option value="${escapeHtml(s.name || s)}">${escapeHtml(s.name || s)}</option>`).join('');
-  }
+  // Whose timetable it is, when it is not one's own
+  const email = ((slot && slot.teacherEmail) || timetableViewTeacherEmail || '').trim().toLowerCase();
+  const mine = !email || email === ((currentUser && currentUser.email) || '').trim().toLowerCase();
+  get('slot-assignee-name').textContent = timetableViewTeacherName || email;
+  get('slot-assignee-name').classList.toggle('hidden', mine);
 
-  // Target teacher email solely
-  const targetTeacherEmail = (timetableViewTeacherEmail || (currentUser && currentUser.email) || '').trim().toLowerCase();
-  const teacherEmailInput = document.getElementById('slot-input-teacher-email');
-  const assigneeNameEl = document.getElementById('slot-assignee-name');
-
-  if (teacherEmailInput) teacherEmailInput.value = targetTeacherEmail;
-  if (assigneeNameEl) assigneeNameEl.textContent = targetTeacherEmail;
-
-  // If editing, pre-fill values
-  if (slotId) {
-    try {
-      const res = await API.getTimetable('', '', '');
-      const slots = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
-      const slot = slots.find(s => String(s._id) === String(slotId));
-      if (slot) {
-        const slotDays = (Array.isArray(slot.days) && slot.days.length > 0)
-          ? slot.days
-          : (slot.day ? slot.day.split(',').map(d => d.trim()).filter(Boolean) : [currentTimetableDay]);
-        renderSlotDayChips(slotDays);
-
-        const timeInput = document.getElementById('slot-input-time');
-        if (timeInput) timeInput.value = slot.timeSlot || slot.time || '';
-        if (classSelect) classSelect.value = slot.class || '';
-        filterTimetableSubjectsByClass();
-        if (subjectSelect) subjectSelect.value = slot.subject || '';
-        const currentSlotEmail = (slot.teacherEmail || targetTeacherEmail).trim().toLowerCase();
-        if (teacherEmailInput) teacherEmailInput.value = currentSlotEmail;
-        if (assigneeNameEl) assigneeNameEl.textContent = currentSlotEmail;
-        const roomInput = document.getElementById('slot-input-room');
-        if (roomInput) roomInput.value = slot.room || '';
-      }
-    } catch(_) {}
-  }
-
-  // Update modal title
-  const titleEl = document.getElementById('timetable-slot-modal-title');
-  if (titleEl) titleEl.textContent = slotId ? 'Edit Timetable Slot' : 'Add Timetable Slot';
-
-  modal.classList.remove('hidden');
+  get('timetable-slot-modal-title').textContent = slot ? 'Edit class' : 'Add class';
+  get('slot-delete-btn').classList.toggle('hidden', !slot);
+  get('modal-add-timetable-slot').classList.remove('hidden');
 }
 
 function closeAddTimetableSlotModal() {
-  const modal = document.getElementById('modal-add-timetable-slot');
-  if (modal) modal.classList.add('hidden');
+  document.getElementById('modal-add-timetable-slot').classList.add('hidden');
   timetableEditingSlotId = null;
 }
 
 async function handleSaveTimetableSlot(e) {
   e.preventDefault();
-  const slotId = (document.getElementById('slot-edit-id') || {}).value || timetableEditingSlotId;
-  const teacherEmailVal = ((document.getElementById('slot-input-teacher-email') || {}).value || timetableViewTeacherEmail || (currentUser && currentUser.email) || '').trim().toLowerCase();
+  const slotId = timetableEditingSlotId;
+  const editing = slotId ? timetableSlots.find(s => String(s._id) === String(slotId)) : null;
+  const value = id => document.getElementById(id).value.trim();
+  const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+  const start = value('slot-input-start');
+  const end = value('slot-input-end');
+  const days = selectedSlotDays.includes('All Days') ? ['All Days'] : TIMETABLE_WEEK.filter(d => selectedSlotDays.includes(d));
 
-  const daysArr = selectedSlotDays.length > 0
-    ? selectedSlotDays
-    : [((document.getElementById('slot-input-day') || {}).value || '').trim()].filter(Boolean);
-
-  const slotData = {
-    day: daysArr.join(', '),
-    days: daysArr,
-    timeSlot: (document.getElementById('slot-input-time') || {}).value || '',
-    class: (document.getElementById('slot-input-class') || {}).value || '',
-    subject: (document.getElementById('slot-input-subject') || {}).value || '',
-    teacherEmail: teacherEmailVal,
-    room: (document.getElementById('slot-input-room') || {}).value || '',
-  };
-
-  if (!slotData.day || !slotData.timeSlot || !slotData.class || !slotData.subject) {
+  if (!days.length || !start || !end || !value('slot-input-class') || !value('slot-input-subject')) {
     showToast('Please select at least one day, time, class and subject.', true);
     return;
   }
-
-  // Feature 3: Schedule conflict / overlap detection (custom modal)
-  const newRange = _parseSlotTimeRange(slotData.timeSlot);
-  if (newRange) {
-    let allSlotsForCheck = cachedCurrentTimetableSlots || [];
-    try {
-      const allRes = await API.getTimetable('', '', '');
-      allSlotsForCheck = (allRes && allRes.data) ? allRes.data : (Array.isArray(allRes) ? allRes : allSlotsForCheck);
-    } catch(_) {}
-    // Target teacher email strictly (only look with editing teacher's email, not admin id)
-    const targetTeacherEmail = (slotData.teacherEmail || teacherEmailVal || timetableViewTeacherEmail || '').trim().toLowerCase();
-    let selfConflictSlot = null;
-    let classConflictSlot = null;
-    for (const s of allSlotsForCheck) {
-      if (slotId && String(s._id) === String(slotId)) continue;
-      const existRange = _parseSlotTimeRange(s.timeSlot || s.time);
-      if (!existRange) continue;
-      const timeOverlap = newRange.startMin < existRange.endMin && existRange.startMin < newRange.endMin;
-      if (!timeOverlap) continue;
-      const existDays = Array.isArray(s.days) && s.days.length > 0
-        ? s.days : (s.day || '').split(',').map(x => x.trim()).filter(Boolean);
-      const dayOverlap = daysArr.some(d =>
-        d === 'All Days' || existDays.includes('All Days') || existDays.includes(d)
-      );
-      if (!dayOverlap) continue;
-      const ownerEmail = (s.teacherEmail || '').trim().toLowerCase();
-      if (targetTeacherEmail && ownerEmail === targetTeacherEmail) { selfConflictSlot = s; break; }
-      if (!classConflictSlot && isClassEqual(s.class, slotData.class)) { classConflictSlot = s; }
-    }
-    const conflictSlot = selfConflictSlot || classConflictSlot;
-    if (conflictSlot) {
-      const conflictType = selfConflictSlot ? 'self' : 'other';
-      const btn0 = e.target.querySelector('button[type="submit"]');
-      const saveAction = async () => {
-        const btn2 = document.getElementById('modal-add-timetable-slot') ? document.getElementById('modal-add-timetable-slot').querySelector('button[type="submit"]') : null;
-        if (btn2) { btn2.disabled = true; btn2.textContent = 'Saving...'; }
-        try {
-          if (slotId) { await API.updateTimetableSlot(slotId, slotData); showToast('Timetable slot updated!'); }
-          else { await API.createTimetableSlot(slotData); showToast('Timetable slot added!'); }
-          closeAddTimetableSlotModal();
-          if (currentTimetableDay !== 'all' && !daysArr.includes(currentTimetableDay) && !daysArr.includes('All Days')) {
-            currentTimetableDay = daysArr[0] || 'all'; _updateTimetableDayTabs();
-          }
-          await renderTimetableSlots();
-          checkAndTriggerTimetableNotifications();
-        } catch (err2) { showToast('Failed to save slot: ' + err2.message, true); }
-        finally { if (btn2) { btn2.disabled = false; btn2.textContent = slotId ? 'Save Changes' : 'Save Slot'; } }
-      };
-      showTimetableConflictModal(conflictType, conflictSlot, saveAction);
-      return;
-    }
+  if (minutes(end) <= minutes(start)) {
+    showToast('End time must be after the start time', true);
+    return;
   }
+  const slotData = {
+    day: days.join(', '),
+    days,
+    timeSlot: `${timetableClock(minutes(start))} - ${timetableClock(minutes(end))}`,
+    class: value('slot-input-class'),
+    subject: value('slot-input-subject'),
+    teacherEmail: ((editing && editing.teacherEmail) || timetableViewTeacherEmail || (currentUser && currentUser.email) || '').trim().toLowerCase(),
+    room: value('slot-input-room')
+  };
 
   const btn = e.target.querySelector('button[type="submit"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
+  const save = async () => {
+    btn.disabled = true;
+    try {
+      if (slotId) await API.updateTimetableSlot(slotId, slotData);
+      else await API.createTimetableSlot(slotData);
+      showToast(slotId ? 'Timetable slot updated!' : 'Timetable slot added!');
+      closeAddTimetableSlotModal();
+      if (currentTimetableDay !== 'all' && !timetableSlotDays(slotData).includes(currentTimetableDay)) currentTimetableDay = days[0];
+      await renderTimetableSlots();
+      checkAndTriggerTimetableNotifications();
+    } catch (err) {
+      showToast('Failed to save slot: ' + err.message, true);
+    } finally {
+      btn.disabled = false;
+    }
+  };
 
+  // Another class of this teacher, or of this class, at the same time
+  btn.disabled = true;
+  let everySlot = timetableSlots;
   try {
-    if (slotId) {
-      await API.updateTimetableSlot(slotId, slotData);
-      showToast('Timetable slot updated!');
-    } else {
-      await API.createTimetableSlot(slotData);
-      showToast('Timetable slot added!');
-    }
-    closeAddTimetableSlotModal();
-    if (currentTimetableDay !== 'all' && !daysArr.includes(currentTimetableDay) && !daysArr.includes('All Days')) {
-      currentTimetableDay = daysArr[0] || 'all';
-      _updateTimetableDayTabs();
-    }
-    await renderTimetableSlots();
-    checkAndTriggerTimetableNotifications();
-  } catch (err) {
-    showToast('Failed to save slot: ' + err.message, true);
-  } finally {
-    if (btn) { btn.disabled = false; btn.textContent = slotId ? 'Save Changes' : 'Save Slot'; }
-  }
+    const res = await API.getTimetable('', '', '');
+    everySlot = (res && res.data) || (Array.isArray(res) ? res : everySlot);
+  } catch (_) {}
+  btn.disabled = false;
+  const slotDays = timetableSlotDays(slotData);
+  const clashes = everySlot.filter(s => {
+    const range = _parseSlotTimeRange(s.timeSlot || s.time);
+    return range && String(s._id) !== String(slotId)
+      && minutes(start) < range.endMin && range.startMin < minutes(end)
+      && timetableSlotDays(s).some(d => slotDays.includes(d));
+  });
+  const own = clashes.find(s => (s.teacherEmail || '').trim().toLowerCase() === slotData.teacherEmail);
+  const clash = own || clashes.find(s => isClassEqual(s.class, slotData.class));
+  if (clash) showTimetableConflictModal(own ? 'self' : 'other', clash, save);
+  else await save();
 }
 
-async function deleteTimetableSlot(id) {
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Delete Slot',
-        badge: 'Timetable',
-        message: 'Delete this timetable slot?',
-        isDanger: true
-      })
-    : confirm('Delete this timetable slot?');
+async function deleteTimetableSlot() {
+  const id = timetableEditingSlotId;
+  if (!id) return;
+  const confirmed = await showCustomConfirm({ title: 'Delete Slot', badge: 'Timetable', message: 'Delete this timetable slot?', isDanger: true });
   if (!confirmed) return;
   triggerNavHaptic('delete');
   try {
     await API.deleteTimetableSlot(id);
+    closeAddTimetableSlotModal();
     showToast('Slot deleted.');
     await renderTimetableSlots();
     checkAndTriggerTimetableNotifications();
@@ -9274,16 +9182,13 @@ function filterTimetableSubjectsByClass() {
   const uniqueNames = Array.from(new Set(matchedSubs.map(s => s.name).filter(Boolean)));
   const subjects = uniqueNames.length > 0 ? uniqueNames : Array.from(new Set((subjectsList || []).map(s => s.name).filter(Boolean)));
   const currentVal = subjectSelect.value;
-  subjectSelect.innerHTML = '<option value="">Select subject...</option>' +
+  const editing = timetableEditingSlotId && timetableSlots.find(s => String(s._id) === String(timetableEditingSlotId));
+  if (editing && editing.subject === currentVal && editing.class === selectedClass && !subjects.includes(currentVal)) subjects.unshift(currentVal);
+  subjectSelect.innerHTML = '<option value="">Select...</option>' +
     subjects.map(s => '<option value="' + escapeHtml(s) + '" ' + (s === currentVal ? 'selected' : '') + '>' + escapeHtml(s) + '</option>').join('');
 }
 
 
-// ================= TIMETABLE DRAG & DROP AND GENERATOR =================
-let cachedCurrentTimetableSlots = [];
-let draggedTimetableSlotId = null;
-
-// Parse a slot time range like "09:00 AM - 10:00 AM" into start and end minute numbers
 // ---- TIMETABLE CONFLICT MODAL ----
 function showTimetableConflictModal(conflictType, conflictSlot, onConfirm) {
   const modal = document.getElementById('modal-timetable-conflict');
@@ -9397,6 +9302,7 @@ function closeTimetableConflictModal() {
   if (modal) modal.classList.add('hidden');
 }
 
+// Parse a slot time range like "09:00 AM - 10:00 AM" into start and end minute numbers
 function _parseSlotTimeRange(timeStr) {
   if (!timeStr) return null;
   const parts = String(timeStr).split(/[-–—to]/i).map(p => p.trim()).filter(Boolean);
@@ -9428,13 +9334,15 @@ function _parseSlotTimeRange(timeStr) {
     return h * 60 + min;
   }
 
-  const startMin = parsePart(parts[0], meridiems.length > 1 ? meridiems[0].toLowerCase() : defaultMeridiem);
+  let startMin = parsePart(parts[0], meridiems.length > 1 ? meridiems[0].toLowerCase() : defaultMeridiem);
   if (startMin === null) return null;
 
   let endMin = null;
   if (parts.length > 1) {
     endMin = parsePart(parts[1], defaultMeridiem);
   }
+  // "11:30 - 12:15 PM" starts in the morning
+  if (endMin !== null && endMin <= startMin && startMin >= 720 && meridiems.length === 1 && !/(am|pm)/i.test(parts[0])) startMin -= 720;
   if (endMin === null || endMin <= startMin) {
     endMin = startMin + 50; // default period 50 mins
   }
@@ -9467,27 +9375,14 @@ function printTimetableSchedule() {
     }
   }
   const teacherDisplay = teacherProfileName || targetEmail || 'Weekly Schedule';
-  const daysOfWeek = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const daysOfWeek = timetableWeek();
 
   // Group slots by day
   const slotsByDay = {};
   daysOfWeek.forEach(d => { slotsByDay[d] = []; });
 
-  (cachedCurrentTimetableSlots || []).forEach(slot => {
-    let days = [];
-    if (Array.isArray(slot.days) && slot.days.length > 0) {
-      days = slot.days;
-    } else if (slot.day) {
-      days = slot.day.split(',').map(d => d.trim()).filter(Boolean);
-    }
-    days.forEach(day => {
-      if (day.toLowerCase() === 'all days' || day.toLowerCase() === 'all') {
-        daysOfWeek.forEach(d => slotsByDay[d].push(slot));
-      } else {
-        const match = daysOfWeek.find(d => d.toLowerCase() === day.toLowerCase());
-        if (match) slotsByDay[match].push(slot);
-      }
-    });
+  timetableSlots.forEach(slot => {
+    timetableSlotDays(slot).forEach(day => { if (slotsByDay[day]) slotsByDay[day].push(slot); });
   });
 
   // Sort each day chronologically
@@ -9574,163 +9469,6 @@ function printTimetableSchedule() {
     document.body.classList.remove('printing-timetable');
     printSheet.innerHTML = '';
   }, 1000);
-}
-
-function _generateTimetableSlotsHtml(slots) {
-  if (!slots || slots.length === 0) {
-    return `
-      <div class="text-center py-8 text-xs text-[var(--text-sub)]">
-        <svg class="w-10 h-10 mx-auto mb-2 opacity-30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-        No timetable slots found. Click "+ Add Slot" to create one.
-      </div>`;
-  }
-
-  const isAdminUser = currentUser && currentUser.role === 'admin';
-  const myEmail = currentUser && currentUser.email ? currentUser.email.trim().toLowerCase() : '';
-
-  const now = new Date();
-  const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  const todayName = dayNames[now.getDay()];
-  const todayLower = todayName.toLowerCase();
-  const nowMin = now.getHours() * 60 + now.getMinutes();
-
-  return slots.map(slot => {
-    const slotEmail = (slot.teacherEmail || '').trim().toLowerCase();
-    const isOwnSlot = Boolean(myEmail && slotEmail && slotEmail === myEmail);
-
-    // Editable by admin or the assigned teacher account (strictly by email)
-    const canEditThisSlot = !timetableReadOnly && (isAdminUser || isOwnSlot);
-
-    // Extract day names for clean presentation below subject and class
-    let slotDays = [];
-    if (Array.isArray(slot.days) && slot.days.length > 0) {
-      slotDays = slot.days;
-    } else if (slot.day) {
-      slotDays = slot.day.split(',').map(d => d.trim()).filter(Boolean);
-    }
-    const dayBadgesHtml = slotDays.map(d => `<span class="px-1.5 py-0.5 rounded-md bg-teal-500/10 text-teal-800 dark:text-teal-300 font-bold text-[11px]">${escapeHtml(d)}</span>`).join('');
-
-    // Feature 2: LIVE NOW and NEXT (in Xm) status indicators
-    const isTodaySlot = slotDays.some(d => {
-      const dl = d.trim().toLowerCase();
-      return dl === todayLower || dl === 'all days' || dl === 'all';
-    });
-
-    let liveBadgeHtml = '';
-    let isLiveNow = false;
-    if (isTodaySlot) {
-      const range = _parseSlotTimeRange(slot.timeSlot || slot.time);
-      if (range) {
-        if (nowMin >= range.startMin && nowMin < range.endMin) {
-          isLiveNow = true;
-          liveBadgeHtml = `
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 font-black text-[11px] animate-pulse border border-emerald-500/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-              LIVE NOW
-            </span>
-          `;
-        } else if (nowMin < range.startMin && (range.startMin - nowMin) <= 90) {
-          const diff = range.startMin - nowMin;
-          liveBadgeHtml = `
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400 font-extrabold text-[11px] border border-amber-500/30">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>
-              NEXT (in ${diff}m)
-            </span>
-          `;
-        }
-      }
-    }
-
-    const editDelBtns = canEditThisSlot ? `
-      <div class="flex gap-1 flex-shrink-0">
-        <button type="button" onclick="openAddTimetableSlotModal('${escapeHtml(String(slot._id))}')" title="Edit Slot" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition border border-[var(--border-color)] active:scale-95 shadow-xs">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-        </button>
-        <button type="button" onclick="deleteTimetableSlot('${escapeHtml(String(slot._id))}')" title="Delete Slot" class="w-8 h-8 rounded-xl btn-delete flex items-center justify-center transition active:scale-95 shadow-xs">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-        </button>
-      </div>` : '';
-
-    const liveBorderClass = isLiveNow
-      ? 'border-emerald-500/60 dark:border-emerald-400/60 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-500/30'
-      : 'border-[var(--border-color)] hover:border-[#12796f]';
-
-    return `
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border ${liveBorderClass} flex items-center justify-between gap-3 transition shadow-sm cursor-grab active:cursor-grabbing"
-        draggable="true"
-        data-slot-id="${slot._id}"
-        ondragstart="handleTimetableDragStart(event, '${slot._id}')"
-        ondragover="handleTimetableDragOver(event)"
-        ondrop="handleTimetableDrop(event, '${slot._id}')"
-        ondragend="handleTimetableDragEnd(event)">
-        <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <div class="cursor-grab text-slate-400 hover:text-[#12796f] flex-shrink-0" title="Drag to reorder slots">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
-          </div>
-          <div class="flex-shrink-0 w-9 h-9 rounded-xl ${isLiveNow ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#12796f]/10 text-[#12796f] dark:text-cyan-400'} flex items-center justify-center">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          </div>
-          <div class="min-w-0 space-y-1 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="font-black text-xs text-[var(--text-main)]">${escapeHtml(slot.timeSlot || slot.time || '')}</span>
-              ${liveBadgeHtml}
-            </div>
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">${escapeHtml(slot.subject || '')}</span>
-              <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(slot.class || '')}</span>
-              ${slot.room ? `<span class="text-[11px] text-[var(--text-sub)]">· ${escapeHtml(slot.room)}</span>` : ''}
-            </div>
-            ${dayBadgesHtml ? `
-            <div class="flex items-center gap-1 flex-wrap pt-0.5">
-              ${dayBadgesHtml}
-            </div>` : ''}
-          </div>
-        </div>
-        ${editDelBtns}
-      </div>
-    `;
-  }).join('');
-}
-
-function handleTimetableDragStart(e, slotId) {
-  draggedTimetableSlotId = slotId;
-  e.dataTransfer.effectAllowed = 'move';
-  e.currentTarget.classList.add('opacity-40');
-}
-
-function handleTimetableDragOver(e) {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
-}
-
-async function handleTimetableDrop(e, targetSlotId) {
-  e.preventDefault();
-  if (!draggedTimetableSlotId || String(draggedTimetableSlotId) === String(targetSlotId)) return;
-
-  const fromIndex = cachedCurrentTimetableSlots.findIndex(s => String(s._id) === String(draggedTimetableSlotId));
-  const toIndex = cachedCurrentTimetableSlots.findIndex(s => String(s._id) === String(targetSlotId));
-
-  if (fromIndex === -1 || toIndex === -1) return;
-
-  const [movedSlot] = cachedCurrentTimetableSlots.splice(fromIndex, 1);
-  cachedCurrentTimetableSlots.splice(toIndex, 0, movedSlot);
-
-  const container = document.getElementById('timetable-slots-container');
-  if (container) {
-    container.innerHTML = _generateTimetableSlotsHtml(cachedCurrentTimetableSlots);
-  }
-
-  try {
-    const orderedIds = cachedCurrentTimetableSlots.map(s => s._id);
-    await API.reorderTimetable(orderedIds);
-  } catch (err) {
-    showToast('Failed to save order: ' + err.message, true);
-  }
-}
-
-function handleTimetableDragEnd(e) {
-  if (e && e.currentTarget) e.currentTarget.classList.remove('opacity-40');
-  draggedTimetableSlotId = null;
 }
 
 // ================= MESSAGE CLICK & HOLD (LONG PRESS) & CLEAR CHAT =================
@@ -11733,37 +11471,8 @@ async function exportTeacherLogCSVDirect() {
 let activePreClassSlot = null;
 
 function _parseSlotStartTime(timeStr) {
-  if (!timeStr) return null;
-  const parts = String(timeStr).split(/[-–—to]/i);
-  let startPart = (parts[0] || '').trim();
-
-  let meridiem = null;
-  const matchMeridiem = String(timeStr).match(/(am|pm)/i);
-  if (matchMeridiem) {
-    const startM = startPart.match(/(am|pm)/i);
-    meridiem = startM ? startM[1].toLowerCase() : matchMeridiem[1].toLowerCase();
-  }
-
-  const timeMatch = startPart.match(/(\d{1,2})[:.](\d{2})/);
-  let hours = 0;
-  let minutes = 0;
-  if (timeMatch) {
-    hours = parseInt(timeMatch[1], 10);
-    minutes = parseInt(timeMatch[2], 10);
-  } else {
-    const singleHourMatch = startPart.match(/(\d{1,2})/);
-    if (!singleHourMatch) return null;
-    hours = parseInt(singleHourMatch[1], 10);
-    minutes = 0;
-  }
-
-  if (meridiem === 'pm' && hours < 12) hours += 12;
-  if (meridiem === 'am' && hours === 12) hours = 0;
-
-  if (isNaN(hours) || isNaN(minutes) || hours < 0 || hours > 23 || minutes < 0 || minutes > 59) {
-    return null;
-  }
-  return { hours, minutes };
+  const range = _parseSlotTimeRange(timeStr);
+  return range && { hours: Math.floor(range.startMin / 60), minutes: range.startMin % 60 };
 }
 
 async function showAppNotification(title, options = {}) {

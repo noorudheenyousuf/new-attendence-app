@@ -1513,7 +1513,25 @@ const APP_PHRASES_ML = {
   "Draft saved": "ഡ്രാഫ്റ്റ് സേവ് ചെയ്തു",
   "White": "വെള്ള",
   "Private": "സ്വകാര്യം",
-  "ADMIN": "അഡ്മിൻ"
+  "ADMIN": "അഡ്മിൻ",
+
+  // Timetable
+  "Personal schedule": "സ്വന്തം ക്ലാസുകൾ",
+  "Add class": "ക്ലാസ് ചേർക്കുക",
+  "Edit class": "ക്ലാസ് തിരുത്തുക",
+  "All classes": "എല്ലാ ക്ലാസും",
+  "Next class": "അടുത്ത ക്ലാസ്",
+  "Now": "ഇപ്പോൾ",
+  "● Now": "● ഇപ്പോൾ",
+  "All classes are over": "ക്ലാസുകൾ കഴിഞ്ഞു",
+  "No classes in this timetable yet": "ടൈംടേബിളിൽ ഒന്നും ചേർത്തിട്ടില്ല",
+  "Morning": "രാവിലെ",
+  "Afternoon": "ഉച്ചയ്ക്ക് ശേഷം",
+  "Start time": "തുടക്കം",
+  "End time": "അവസാനം",
+  "Room or note (optional)": "മുറി / കുറിപ്പ് (വേണമെങ്കിൽ)",
+  "Select...": "തിരഞ്ഞെടുക്കുക",
+  "End time must be after the start time": "അവസാന സമയം തുടക്കത്തിന് ശേഷമാകണം"
 };
 
 const ML_SHORT_MONTHS = { Jan: 'ജനു', Feb: 'ഫെബ്രു', Mar: 'മാർച്ച്', Apr: 'ഏപ്രിൽ', May: 'മേയ്', Jun: 'ജൂൺ', Jul: 'ജൂലൈ', Aug: 'ഓഗ', Sep: 'സെപ്', Oct: 'ഒക്ടോ', Nov: 'നവം', Dec: 'ഡിസം' };
@@ -1537,6 +1555,9 @@ const APP_PATTERNS_ML = [
   [/^(.+) CLASS TEACHER$/i, '$1 ക്ലാസ് ടീച്ചർ'],
   [/^· (\d+) attendance logs$/, '· $1 ഹാജർ'],
   [/^(\d+) Alumni · (\d+) TC$/, 'പഠിച്ചിറങ്ങിയവർ $1 · TC $2'],
+  [/^(\d+) min$/, '$1 മിനിറ്റ്'],
+  [/^(?:(\d+)h ?)?(?:(\d+)m )?free$/, (m, h, min) => `${[h && `${h} മണിക്കൂർ`, min && `${min} മിനിറ്റ്`].filter(Boolean).join(' ')} ഒഴിവ്`],
+  [/^till (.+)$/, '$1 വരെ'],
   [/^Downloaded · (.+)$/, 'ഡൗൺലോഡ് ചെയ്തു · $1'],
   [/^(.+) · Roll: (\S+)$/, '$1 · റോൾ: $2'],
   [/^Report \((\d+)\)$/, 'റിപ്പോർട്ട് ($1)'],
