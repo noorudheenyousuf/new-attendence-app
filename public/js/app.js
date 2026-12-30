@@ -2576,11 +2576,6 @@ async function openProfileEditPage(targetUserId = null) {
     return;
   }
 
-  // Switch to Edit Profile page immediately
-  selectTab('edit-profile');
-  const mainViewport = document.querySelector('main');
-  if (mainViewport) mainViewport.scrollTop = 0;
-
   // Ensure subjects list is loaded for checkboxes
   if (!subjectsList || subjectsList.length === 0) {
     try {
@@ -2708,6 +2703,9 @@ async function openProfileEditPage(targetUserId = null) {
     };
   }
 
+  const modal = document.getElementById('modal-edit-profile');
+  modal.classList.remove('hidden');
+  modal.firstElementChild.scrollTop = 0;
 }
 
 // Aliases for backward compatibility
@@ -2780,16 +2778,8 @@ function hasUnsavedProfileChanges() {
          (curAvatar !== editProfileInitialState.avatarUrl);
 }
 
-function handleCloseProfilePageWithCheck() {
-  const fallback = activeEditProfileUserId ? 'teachers' : 'settings';
-  goBackFromSubPage(fallback);
-}
-
-function handleCloseProfileModalWithCheck() {
-  handleCloseProfilePageWithCheck();
-}
 function closeProfileEditModal() {
-  handleCloseProfilePageWithCheck();
+  document.getElementById('modal-edit-profile').classList.add('hidden');
 }
 
 async function handleSaveProfile(event) {
@@ -2837,7 +2827,7 @@ async function handleSaveProfile(event) {
           await Promise.all([loadClasses(), loadTeachersData(), loadSubjects()]);
         } catch (_) {}
         await renderTeachersList();
-        selectTab('teachers');
+        closeProfileEditModal();
       } else {
         throw new Error((res && res.message) || 'Failed to update teacher');
       }
@@ -2877,7 +2867,7 @@ async function handleSaveProfile(event) {
           await Promise.all([loadClasses(), loadTeachersData(), loadSubjects()]);
         } catch (_) {}
         updateProfileDashboardKPIs();
-        selectTab('settings');
+        closeProfileEditModal();
       } else {
         throw new Error((res && res.message) || 'Failed to update profile');
       }
@@ -5563,7 +5553,7 @@ let currentActiveTab = 'home';
 let previousAppTab = 'home';
 
 function goBackFromSubPage(fallbackTab = 'settings') {
-  const target = (previousAppTab && previousAppTab !== currentActiveTab && !['edit-profile', 'teacher-log', 'timetable', 'messages'].includes(previousAppTab))
+  const target = (previousAppTab && previousAppTab !== currentActiveTab && !['teacher-log', 'timetable', 'messages'].includes(previousAppTab))
     ? previousAppTab
     : fallbackTab;
   selectTab(target);
@@ -5854,7 +5844,7 @@ async function selectTab(tab) {
     previousAppTab = currentActiveTab;
     currentActiveTab = tab;
   }
-  const allViews = ['home', 'attendance', 'report', 'settings', 'classes', 'subjects', 'students', 'teachers', 'admin', 'edit-profile', 'teacher-log', 'timetable', 'messages', 'announcements-board', 'workspace', 'student-portal', 'outcomers'];
+  const allViews = ['home', 'attendance', 'report', 'settings', 'classes', 'subjects', 'students', 'teachers', 'admin', 'teacher-log', 'timetable', 'messages', 'announcements-board', 'workspace', 'student-portal', 'outcomers'];
   allViews.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.add('hidden');
@@ -5952,7 +5942,7 @@ async function selectTab(tab) {
     if (typeof loadMessages === 'function') loadMessages();
     const mainViewport = document.querySelector('main');
     if (mainViewport) mainViewport.scrollTop = 0;
-  } else if (tab === 'teacher-log' || tab === 'edit-profile') {
+  } else if (tab === 'teacher-log') {
     const mainViewport = document.querySelector('main');
     if (mainViewport) mainViewport.scrollTop = 0;
   } else if (tab === 'student-portal') {

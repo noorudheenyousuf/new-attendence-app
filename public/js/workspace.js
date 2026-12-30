@@ -24,7 +24,7 @@ async function openPersonalWorkspace() {
   }
   currentActiveTab = 'workspace';
   // Hide all other views
-  const allViews = ['home','attendance','report','settings','classes','subjects','students','teachers','admin','edit-profile','teacher-log','timetable','messages'];
+  const allViews = ['home','attendance','report','settings','classes','subjects','students','teachers','admin','teacher-log','timetable','messages'];
   allViews.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.add('hidden');
