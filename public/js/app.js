@@ -2219,7 +2219,7 @@ async function renderClassesList() {
             </svg>
           </div>
           <div class="min-w-0">
-            <h3 class="text-sm sm:text-base font-black text-white truncate">${c.isPrivate ? '<svg style=\"display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"></rect><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"></path></svg>' : ''}${escapeHtml(c.name)}</h3>
+            <h3 class="text-sm sm:text-base font-black text-white truncate">${c.isPrivate ? '<svg style=\"display:inline;width:11px;height:11px;color:#12796f;vertical-align:middle;margin-right:3px\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><rect x=\"3\" y=\"11\" width=\"18\" height=\"11\" rx=\"2\"></rect><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"></path></svg>' : ''}${escapeHtml(c.name)}</h3>
             <div class="text-[11px] sm:text-xs text-teal-100 dark:text-teal-200 flex items-center gap-1 mt-0.5 truncate select-none">
               <svg class="w-3.5 h-3.5 opacity-80 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
               <span class="truncate">${c.classTeacher ? 'Teacher: ' + escapeHtml(c.classTeacher) : '<span class="text-teal-200/60 font-normal italic">No Teacher Assigned</span>'}</span>
@@ -2840,7 +2840,7 @@ function _generateSubjectCardHtml(s, index, categoryContext = '') {
       </div>
       <div>
         <div class="flex items-center gap-2">
-          <h3 class="font-bold text-[var(--text-main)] text-sm select-none">${s.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(s.name)}</h3>
+          <h3 class="font-bold text-[var(--text-main)] text-sm select-none">${s.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#12796f;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(s.name)}</h3>
           <span class="text-[11px] font-black px-1.5 py-0.2 rounded bg-[#12796f]/10 text-[#12796f] dark:bg-cyan-400/10 dark:text-cyan-400 select-none">${escapeHtml(s.subjectCode)}</span>
         </div>
         ${s.teacher ? `<p class="text-xs text-[var(--text-sub)] mt-0.5 select-none">Teacher: ${escapeHtml(s.teacher)}</p>` : ''}
@@ -3439,7 +3439,7 @@ async function renderStudentsDirectory() {
             <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '12796f')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#12796f] flex-shrink-0 shadow-sm cursor-pointer hover:scale-105 active:scale-95 transition" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
             <div class="truncate">
               <div class="flex items-center gap-1.5">
-                <span class="font-extrabold text-[var(--text-main)] text-sm truncate">${st.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(st.name)}</span>
+                <span class="font-extrabold text-[var(--text-main)] text-sm truncate">${st.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#12796f;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(st.name)}</span>
                 <span class="text-[11px] font-black bg-[#12796f]/10 text-[#12796f] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${escapeHtml(String(st.studentId))}</span>
               </div>
               <p class="text-xs text-[var(--text-sub)] truncate">${escapeHtml(st.class)} · Roll: ${escapeHtml(String(st.roll ?? ''))}</p>
@@ -7007,11 +7007,6 @@ async function selectTab(tab) {
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
-
-  // Revert pink theme when leaving workspace
-  if (tab !== 'workspace' && typeof revertPinkTheme === 'function' && typeof pwActive !== 'undefined' && pwActive) {
-    revertPinkTheme();
-  }
 
   // Update 4 bottom navigation tabs: home, attendance, report, settings
   const mainTabs = ['home', 'attendance', 'report', 'settings'];

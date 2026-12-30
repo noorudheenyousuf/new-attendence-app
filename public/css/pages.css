@@ -2,7 +2,6 @@
 
 #app-shell { --cta: linear-gradient(120deg, #0b3b40, #168a7a); --lift: 0 1px 2px rgba(11,47,61,.05), 0 14px 34px -16px rgba(11,47,61,.32); --soft: #e8f1f2; }
 .dark #app-shell { --soft: #20353f; }
-.workspace-pink-mode #app-shell { --cta: linear-gradient(110deg, #db2777, #e11d48); }
 .tone-teal { background: linear-gradient(135deg, #0f7f86, #1fb894); }
 .tone-blue { background: linear-gradient(135deg, #0b3b40, #17766b); }
 .tone-orange { background: linear-gradient(135deg, #12796f, #2fb898); }
@@ -232,7 +231,6 @@
 .msg.mine { justify-content: flex-end; }
 .msg-bubble { min-width: 0; max-width: min(80%, 30rem); padding: 10px 14px 11px; border-radius: 20px 20px 20px 6px; background: var(--card-bg); box-shadow: 0 10px 24px -18px rgba(11,47,61,.5); cursor: pointer; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .mine .msg-bubble { border-radius: 20px 20px 6px 20px; color: #fff; background: var(--cta); }
-.workspace-pink-mode .mine .msg-bubble { background: linear-gradient(120deg, #be185d, #be123c); }
 .msg-from { display: flex; align-items: baseline; gap: 7px; }
 .msg-from b { min-width: 0; font-size: 13.5px; font-weight: 800; overflow-wrap: anywhere; }
 .msg-from em { font-size: 11px; font-style: normal; font-weight: 700; color: #0f7f78; }
@@ -309,7 +307,6 @@
 @keyframes rep-grow { from { transform: scaleY(0); } }
 @media (prefers-reduced-motion: reduce) { .rep-bars.grow i { animation: none; } }
 .rep-bars small { overflow: hidden; margin-top: 5px; font-size: 10px; line-height: 1.2; white-space: nowrap; text-overflow: ellipsis; opacity: .75; }
-.workspace-pink-mode .rep-bars .on i { background: #ffc2dd; }
 
 .rep-groups, .rep-boxes, .rep-cells, .rep-row, .rep-who { --c: var(--text-sub); --b: var(--soft); }
 :is(.excellent, .rep-boxes .p) { --c: #12796f; --b: #e2f5ee; }

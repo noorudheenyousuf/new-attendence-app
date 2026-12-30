@@ -3,7 +3,6 @@
 // ============================================================
 
 // ---- State ----
-let pwActive = false;
 let pwClassesList = [];
 let pwSubjectsList = [];
 let pwStudentsList = [];
@@ -11,50 +10,6 @@ let pwCurrentSubView = 'hub'; // 'hub' | 'classes' | 'subjects' | 'students'
 let pwEditClassId = null;
 let pwEditSubjectId = null;
 let pwEditStudentObjId = null;
-
-// ---- Theme helpers ----
-const PINK_THEME_COLOR = '#be185d';
-const TEAL_THEME_COLOR = '#0b3b40';
-let _originalThemeColor = null;
-
-function applyPinkTheme() {
-  document.documentElement.classList.add('workspace-pink-mode');
-  // Update status bar meta theme-color
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) {
-    _originalThemeColor = metaTheme.content;
-    metaTheme.content = PINK_THEME_COLOR;
-  }
-  // Header
-  const header = document.querySelector('header');
-  if (header) {
-    header.classList.remove('custom-gradient-header');
-    header.style.background = 'linear-gradient(135deg, #be185d, #e879a0)';
-  }
-  // Footer
-  const footer = document.querySelector('footer');
-  if (footer) {
-    footer.style.borderTopColor = '#fbcfe8';
-  }
-  // Safe area top/bottom color (CSS env-based, via body background)
-  document.body.style.backgroundColor = PINK_THEME_COLOR;
-  pwActive = true;
-}
-
-function revertPinkTheme() {
-  document.documentElement.classList.remove('workspace-pink-mode');
-  const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.content = _originalThemeColor || TEAL_THEME_COLOR;
-  const header = document.querySelector('header');
-  if (header) {
-    header.classList.add('custom-gradient-header');
-    header.style.background = '';
-  }
-  const footer = document.querySelector('footer');
-  if (footer) footer.style.borderTopColor = '';
-  document.body.style.backgroundColor = '';
-  pwActive = false;
-}
 
 // ---- Lock SVG ----
 function lockSVG(size = '14') {
@@ -68,7 +23,6 @@ async function openPersonalWorkspace() {
     previousAppTab = currentActiveTab;
   }
   currentActiveTab = 'workspace';
-  applyPinkTheme();
   // Hide all other views
   const allViews = ['home','attendance','report','settings','classes','subjects','students','teachers','admin','edit-profile','teacher-log','timetable','messages'];
   allViews.forEach(v => {
@@ -93,7 +47,6 @@ async function openPersonalWorkspace() {
 
 function closePersonalWorkspace() {
   triggerNavHaptic('medium');
-  revertPinkTheme();
   const wsView = document.getElementById('view-workspace');
   if (wsView) wsView.classList.add('hidden');
   selectTab(previousAppTab || 'home');
@@ -125,7 +78,7 @@ function renderWorkspaceHub() {
 
   const userName = currentUser ? currentUser.name.split(' ')[0] : 'Teacher';
   container.innerHTML = `
-    <div class="pw-animate-enter flex flex-col min-h-full" style="background:linear-gradient(180deg,#fdf2f8 0%,#fce7f3 100%);min-height:calc(100dvh - 120px)">
+    <div class="pw-animate-enter flex flex-col min-h-full" style="min-height:calc(100dvh - 120px)">
 
       <!-- Pink Header -->
       <div class="px-4 pt-4 pb-3">
@@ -159,7 +112,7 @@ function renderWorkspaceHub() {
         <div class="grid grid-cols-2 gap-2.5">
           <!-- Class Button -->
           <button type="button" onclick="pwOpenClasses()" class="touch-btn flex flex-col items-center justify-center gap-2 py-5 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-400 to-rose-500 flex items-center justify-center group-hover:scale-105 transition shadow-md">
+            <div class="w-12 h-12 rounded-xl tone-teal flex items-center justify-center group-hover:scale-105 transition shadow-md">
               <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
             </div>
             <div>
@@ -170,7 +123,7 @@ function renderWorkspaceHub() {
 
           <!-- Subject Button -->
           <button type="button" onclick="pwOpenSubjects()" class="touch-btn flex flex-col items-center justify-center gap-2 py-5 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-rose-400 to-pink-600 flex items-center justify-center group-hover:scale-105 transition shadow-md">
+            <div class="w-12 h-12 rounded-xl tone-teal flex items-center justify-center group-hover:scale-105 transition shadow-md">
               <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
             </div>
             <div>
@@ -183,7 +136,7 @@ function renderWorkspaceHub() {
         <!-- Row 2: Students (full width) -->
         <button type="button" onclick="pwOpenStudents()" class="touch-btn w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-98 transition group shadow-sm">
           <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-pink-500 to-rose-600 flex items-center justify-center group-hover:scale-105 transition shadow-md flex-shrink-0">
+            <div class="w-12 h-12 rounded-xl tone-teal flex items-center justify-center group-hover:scale-105 transition shadow-md flex-shrink-0">
               <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
             </div>
             <div class="text-left">
@@ -209,7 +162,7 @@ function renderWorkspaceHub() {
 
           <!-- Reports Button -->
           <button type="button" onclick="pwOpenReports()" class="touch-btn flex flex-col items-center justify-center gap-2 py-4 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-purple-500 to-pink-600 flex items-center justify-center group-hover:scale-105 transition shadow-md">
+            <div class="w-11 h-11 rounded-xl bg-gradient-to-br tone-blue flex items-center justify-center group-hover:scale-105 transition shadow-md">
               <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
             </div>
             <div>
@@ -223,11 +176,11 @@ function renderWorkspaceHub() {
       <!-- Illustration / Greeting -->
       <div class="flex-1 flex flex-col items-center justify-center px-6 py-6 text-center gap-3 mt-2">
         <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="40" cy="40" r="40" fill="#fce7f3"/>
-          <rect x="20" y="30" width="40" height="28" rx="5" fill="#f9a8d4" stroke="#be185d" stroke-width="1.5"/>
-          <path d="M28 30V26a12 12 0 0 1 24 0v4" stroke="#be185d" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="40" cy="40" r="4" fill="#be185d"/>
-          <line x1="40" y1="44" x2="40" y2="50" stroke="#be185d" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="40" cy="40" r="40" fill="#d8f0e9"/>
+          <rect x="20" y="30" width="40" height="28" rx="5" fill="#8fdcc7" stroke="#12796f" stroke-width="1.5"/>
+          <path d="M28 30V26a12 12 0 0 1 24 0v4" stroke="#12796f" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="40" cy="40" r="4" fill="#12796f"/>
+          <line x1="40" y1="44" x2="40" y2="50" stroke="#12796f" stroke-width="2" stroke-linecap="round"/>
         </svg>
         <div>
           <p class="text-sm font-black text-pink-700 dark:text-pink-300 inline-flex items-center gap-1.5"><span>Hey ${escapeHtml(userName)}!</span><svg class="w-4 h-4 text-pink-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path></svg></p>
@@ -323,7 +276,7 @@ function renderPWClassesView() {
               return idxA - idxB;
             });
             return `
-            <div class="bg-white dark:bg-[#2d1020] rounded-2xl border border-pink-300 dark:border-pink-800 shadow-md overflow-hidden">
+            <div class="bg-white dark:bg-[#14272d] rounded-2xl border border-pink-300 dark:border-pink-800 shadow-md overflow-hidden">
               <!-- Clean light header with SVG icon -->
               <div class="bg-pink-700 text-white p-4 rounded-t-xl flex justify-between items-center">
                 <div class="flex items-center gap-2.5 min-w-0">
@@ -351,7 +304,7 @@ function renderPWClassesView() {
                 </div>
               </div>
               <!-- Body: subject pills -->
-              <div class="p-3 space-y-2 bg-gradient-to-b from-pink-50 to-white dark:from-pink-950/20 dark:to-[#2d1020]">
+              <div class="p-3 space-y-2 bg-gradient-to-b from-pink-50 to-white dark:from-pink-950/20 dark:to-[#14272d]">
                 <div class="text-[11px] font-black uppercase tracking-widest text-pink-500 dark:text-pink-400 flex items-center gap-1">
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
                   Assigned Subjects
@@ -505,7 +458,7 @@ function renderPWStudentsView(filterClass = 'all', searchText = '') {
              </div>`
           : filtered.map(st => `
             <div class="bg-white/80 dark:bg-pink-950/30 rounded-2xl p-3 border border-pink-200 dark:border-pink-800 shadow-sm flex items-center gap-3">
-              <img src="${(typeof isCustomPhoto === 'function' && isCustomPhoto(st.photoUrl)) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, 'db2777')}" class="w-10 h-10 rounded-xl object-cover border-2 border-pink-200 dark:border-pink-700 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition" alt="${escapeHtml(st.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
+              <img src="${(typeof isCustomPhoto === 'function' && isCustomPhoto(st.photoUrl)) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '12796f')}" class="w-10 h-10 rounded-xl object-cover border-2 border-pink-200 dark:border-pink-700 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition" alt="${escapeHtml(st.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
               <div class="flex-1 min-w-0">
                 <div class="flex items-center gap-1 flex-wrap">
                   ${lockSVG('12')}
@@ -700,7 +653,7 @@ function pwHandleStudentNameInput() {
   const preview = document.getElementById('pw-preview-photo');
   if (!nameInput || !preview) return;
   if (typeof getInitialsAvatar === 'function') {
-    preview.src = getInitialsAvatar(nameInput.value.trim(), 'db2777');
+    preview.src = getInitialsAvatar(nameInput.value.trim(), '12796f');
   }
 }
 
@@ -733,8 +686,8 @@ function pwHandleStudentClassChange(forceAutoYear = false) {
 function pwResetStudentModal() {
   pwStudentPhotoUrl = '';
   const DEFAULT_PW_AVATAR = (typeof getInitialsAvatar === 'function')
-    ? getInitialsAvatar('', 'db2777')
-    : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23f9a8d4'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E";
+    ? getInitialsAvatar('', '12796f')
+    : "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238fdcc7'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E";
   const preview = document.getElementById('pw-preview-photo');
   if (preview) preview.src = DEFAULT_PW_AVATAR;
   const fileInput = document.getElementById('pw-student-photo-file');
@@ -811,7 +764,7 @@ async function pwEditStudent(id) {
     pwStudentPhotoUrl = '';
     const preview = document.getElementById('pw-preview-photo');
     if (preview && typeof getInitialsAvatar === 'function') {
-      preview.src = getInitialsAvatar(st.name, 'db2777');
+      preview.src = getInitialsAvatar(st.name, '12796f');
     }
   }
 
