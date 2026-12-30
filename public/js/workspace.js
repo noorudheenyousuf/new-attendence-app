@@ -852,12 +852,13 @@ async function pwDeleteStudent(id, name) {
   const confirmed = typeof showCustomConfirm === 'function'
     ? await showCustomConfirm({ title: 'Delete Student', badge: 'Workspace', message: `Delete private student "${name}"?`, isDanger: true })
     : confirm(`Delete private student "${name}"?`);
-  if (!confirmed) return;
+  if (!confirmed) return false;
   try {
     await API.deleteStudent(id);
     showToast(`Student "${name}" deleted`);
     await loadPrivateData();
     renderPWStudentsView();
+    return true;
   } catch (err) { showToast(err.message, true); }
 }
 

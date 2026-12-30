@@ -898,26 +898,9 @@ input:checked + .switch-slider:before {
 }
 
 /* ==========================================================================
-   DESKTOP-ONLY CUSTOM MODALS & TWO-PANE STUDENT FORM (Mobile < 1024px Untouched)
+   DESKTOP-ONLY CUSTOM MODALS (Mobile < 1024px Untouched)
    ========================================================================== */
 @media (min-width: 1024px) {
-  .student-modal-pane-inactive {
-    display: none !important;
-  }
-  .student-modal-tab-btn.active {
-    background: rgba(18, 121, 111, 0.13);
-    color: #12796f;
-    font-weight: 800;
-  }
-  .dark .student-modal-tab-btn.active {
-    background: rgba(56, 189, 248, 0.16);
-    color: #67e8f9;
-  }
-  #modal-add-student.add-student-fast-mode .student-modal-tab-btn[data-optional-tab="1"] {
-    opacity: 0.4;
-    pointer-events: none;
-  }
-
   /* 6:00 AM Morning Glassmorphism Theme for Desktop Custom Modals */
   .desktop-glass-modal {
     background: linear-gradient(135deg, rgba(24, 68, 84, 0.78) 0%, rgba(18, 121, 111, 0.76) 52%, rgba(16, 48, 61, 0.84) 100%) !important;
@@ -942,24 +925,8 @@ input:checked + .switch-slider:before {
   .desktop-glass-modal .lg\:border-\[var\(--border-color\)\] {
     border-color: rgba(255, 255, 255, 0.16) !important;
   }
-  .desktop-glass-modal .desktop-glass-sidebar {
-    background: rgba(255, 255, 255, 0.05) !important;
-  }
   .desktop-glass-modal .desktop-glass-footer {
     background: rgba(0, 0, 0, 0.14) !important;
-  }
-  .desktop-glass-modal .student-modal-tab-btn {
-    color: rgba(207, 250, 254, 0.78) !important;
-  }
-  .desktop-glass-modal .student-modal-tab-btn:hover {
-    background: rgba(255, 255, 255, 0.10) !important;
-    color: #ffffff !important;
-  }
-  .desktop-glass-modal .student-modal-tab-btn.active {
-    background: rgba(255, 255, 255, 0.20) !important;
-    color: #ffffff !important;
-    border: 1px solid rgba(255, 255, 255, 0.26);
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.14);
   }
   /* Doubled class: must outrank `body:not(.dark-mode) select` near the top of this file */
   body .desktop-glass-modal.desktop-glass-modal input:not([type="radio"]):not([type="checkbox"]),

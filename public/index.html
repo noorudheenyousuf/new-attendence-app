@@ -17,15 +17,15 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=34">
+  <link rel="stylesheet" href="/css/style.css?v=35">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=25">
   <link rel="stylesheet" href="/css/theme.css?v=2">
-  <link rel="stylesheet" href="/css/home.css?v=41">
+  <link rel="stylesheet" href="/css/home.css?v=42">
   <link rel="stylesheet" href="/css/pages.css?v=9">
   <link rel="stylesheet" href="/css/account.css?v=6">
-  <link rel="stylesheet" href="/css/lists.css?v=4">
+  <link rel="stylesheet" href="/css/lists.css?v=5">
   <link rel="stylesheet" href="/css/desktop.css?v=5">
   <script>
     (function() {
@@ -2365,710 +2365,141 @@
   <!-- (Teacher log modal moved inside #app-shell for viewport fitting between header & footer) -->
 
   <!-- ================= ADD STUDENT MODAL (Mobile: Bottom-Sheet Edge-to-Edge; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
-  <div id="modal-add-student" class="glass dark fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overflow-hidden hidden no-print">
-    <div class="mobile-bottom-sheet desktop-glass-modal relative add-student-dialog bg-[var(--card-bg)] w-full max-w-none lg:max-w-[820px] rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] my-0 lg:my-auto max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col transition-all">
-      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
-      <div class="hidden lg:block absolute -top-14 -right-14 w-44 h-44 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
-      <div class="hidden lg:block absolute -bottom-12 -left-12 w-36 h-36 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="hidden lg:block absolute top-1/2 right-1/4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
-      <!-- Header -->
-      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
+  <div id="modal-add-student" class="sm-modal fixed inset-0 z-50 hidden no-print" onclick="if (event.target === this) closeStudentModal()">
+    <form id="form-add-student" class="sm" onsubmit="handleSaveNewStudent(event)" novalidate role="dialog" aria-labelledby="modal-add-student-title">
+      <div class="hd3">
+        <img id="new-preview-photo" class="sm-av" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" onclick="document.getElementById('new-student-photo-file').click()">
         <div>
-          <h3 id="modal-add-student-title" class="font-extrabold text-base lg:text-lg text-[var(--text-main)]">Add Student</h3>
-          <p class="hidden lg:block text-xs text-[var(--text-sub)] mt-0.5">Fill in student information across sections</p>
-          <div id="modal-add-student-stats" class="flex items-center gap-1.5 mt-1 text-[11px] font-bold">
-            <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#12796f] lg:bg-white/15 lg:border lg:border-white/20 text-white shadow-sm">
-              <span>Total:</span>
-              <span id="modal-add-total-count" class="font-black">0</span>
-            </span>
-            <span id="modal-add-class-wrapper" class="hidden items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-200 dark:bg-slate-700 lg:bg-white/15 lg:border lg:border-white/20 text-[var(--text-main)] shadow-sm">
-              <span id="modal-add-class-name">Class</span>:
-              <span id="modal-add-class-count" class="text-[#12796f] dark:text-cyan-400 lg:text-cyan-200 font-black">0</span>
-            </span>
-            <span id="modal-add-session-counter" class="hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-500/15 lg:bg-emerald-400/20 text-emerald-700 dark:text-emerald-300 lg:text-emerald-200 border border-emerald-500/25 lg:border-emerald-300/30">
-              <span>Added Now:</span>
-              <span id="modal-add-session-count" class="font-black">0</span>
-            </span>
-          </div>
+          <h3 id="modal-add-student-title">Add student</h3>
+          <p id="modal-add-student-stats" class="sm-count"><span><span>Total:</span> <b id="modal-add-total-count">0</b></span><span id="modal-add-class-wrapper" class="hidden"><span id="modal-add-class-name">Class</span>: <b id="modal-add-class-count">0</b></span><span id="modal-add-session-counter" class="sm-wide"><span>Added Now:</span> <b id="modal-add-session-count">0</b></span></p>
+          <button type="button" class="chg" onclick="document.getElementById('new-student-photo-file').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Add photo</span></button>
+          <input type="file" id="new-student-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'new')">
         </div>
-        <div class="flex items-center gap-2">
-          <button type="button" id="btn-toggle-fast-student-mode" onclick="toggleAddStudentFastMode()" class="hidden lg:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--bg-page)] lg:bg-white/15 hover:bg-[#12796f]/10 lg:hover:bg-white/25 border border-[var(--border-color)] lg:border-white/20 text-xs font-extrabold text-[var(--text-main)] transition active:scale-95" title="Hide optional tabs for ultra-fast bulk student entry">
-            <svg class="w-3.5 h-3.5 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
-            <span id="fast-student-mode-label">Fast Mode: OFF</span>
-          </button>
-          <button type="button" onclick="closeStudentModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
-        </div>
+        <button type="button" id="btn-toggle-fast-student-mode" class="sm-fast" onclick="toggleAddStudentFastMode()" title="Show only the first fields, to add many students quickly"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2L3 14h9l-1 8 10-12h-9z"/></svg><span id="fast-student-mode-label">Fast Mode: OFF</span></button>
+        <button type="button" class="x" onclick="closeStudentModal()" aria-label="Close">✕</button>
       </div>
-
-      <form id="form-add-student" onsubmit="handleSaveNewStudent(event)" novalidate class="relative flex flex-col flex-1 min-h-0">
-        <!-- Two-Pane Body on Desktop; Stacked on Mobile -->
-        <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-4 lg:p-0 space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-[205px_1fr]">
-          <!-- LEFT SIDEBAR (Desktop: Photo + Vertical Section Tabs; Mobile: Compact Photo Card) -->
-          <div class="desktop-glass-sidebar lg:border-r lg:border-[var(--border-color)] lg:p-5 lg:flex lg:flex-col lg:gap-4 lg:bg-[var(--bg-page)]/35">
-            <!-- Photo Upload & Preview -->
-            <div class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:gap-2 lg:text-center">
-              <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#12796f]/60 lg:border-white/30 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('new-student-photo-file').click()" title="Click to upload student photo">
-                <img id="new-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E" class="w-full h-full object-cover">
-                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                </div>
-              </div>
-              <input type="file" id="new-student-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'new')">
-              <div class="flex-1 min-w-0 lg:flex-none">
-                <p class="text-xs font-bold text-[var(--text-main)] lg:hidden">Student Photo</p>
-                <p class="text-[11px] text-[var(--text-sub)] mb-1 lg:hidden">(Tap photo to upload / change)</p>
-                <button type="button" onclick="document.getElementById('new-student-photo-file').click()" class="text-[11px] lg:text-xs font-bold text-[#12796f] dark:text-cyan-400 lg:text-cyan-200 hover:underline inline-flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                  <span class="lg:hidden">Choose Photo</span>
-                  <span class="hidden lg:inline">Change photo</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Desktop Vertical Navigation Tabs -->
-            <nav class="hidden lg:flex lg:flex-col gap-1 text-left" aria-label="Student form sections">
-              <button type="button" data-student-tab="add-basic" onclick="switchStudentModalTab('add', 'basic')" class="student-modal-tab-btn active w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Basic</button>
-              <button type="button" data-student-tab="add-personal" data-optional-tab="1" onclick="switchStudentModalTab('add', 'personal')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Personal</button>
-              <button type="button" data-student-tab="add-address" data-optional-tab="1" onclick="switchStudentModalTab('add', 'address')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Address</button>
-              <button type="button" data-student-tab="add-family" data-optional-tab="1" onclick="switchStudentModalTab('add', 'family')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Family</button>
-              <button type="button" data-student-tab="add-academic" data-optional-tab="1" onclick="switchStudentModalTab('add', 'academic')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Academic</button>
-              <button type="button" data-student-tab="add-remarks" data-optional-tab="1" onclick="switchStudentModalTab('add', 'remarks')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Remarks</button>
-            </nav>
+      <div class="b3">
+          <div class="fg">
+            <div class="w"><label for="new-student-name">Full name <i>*</i></label><input type="text" id="new-student-name" oninput="handleStudentNameInput('new'); clearFieldError('new', 'name')" required autocomplete="off"><p id="err-new-name" class="sm-err hidden"></p></div>
+            <div><label for="auto-student-id">Student ID <i>*</i></label><input type="text" id="auto-student-id" oninput="checkDuplicateStudentId('new')" readonly value="2000"><p id="warning-new-studentId" class="sm-err hidden"></p><p id="err-new-studentId" class="sm-err hidden"></p></div>
+            <div><label for="new-student-roll">Roll no. <i>*</i></label><input type="number" id="new-student-roll" oninput="clearFieldError('new', 'roll')" required inputmode="numeric"><p id="err-new-roll" class="sm-err hidden"></p></div>
+            <div><label for="new-student-class">Class <i>*</i></label><select id="new-student-class" onchange="updateModalStudentCounts(); handleNewStudentClassChanged(); clearFieldError('new', 'class')" required></select><p id="err-new-class" class="sm-err hidden"></p></div>
+            <div id="new-wrap-stream"><label for="new-student-stream">Stream</label><input type="text" id="new-student-stream" list="streams-datalist" placeholder="Science, Commerce"><datalist id="streams-datalist"><option value="Science"></option><option value="Commerce"></option><option value="Humanities"></option></datalist></div>
+            <div id="new-wrap-degreeYear"><label for="new-student-degreeYear">Year (degree)</label><select id="new-student-degreeYear"><option value="">Select</option><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option><option value="5th Year">5th Year</option></select></div>
+            <div><label for="new-student-yearJoined">Year joined</label><input type="text" id="new-student-yearJoined" inputmode="numeric" maxlength="4"></div>
           </div>
-
-          <!-- RIGHT CONTENT PANE -->
-          <div class="lg:p-6 lg:overflow-y-auto space-y-3.5 lg:space-y-0">
-            <!-- 2. Basic Information -->
-            <div data-student-pane="add-basic" class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2.5 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Basic information</div>
-              <div>
-                <label for="new-student-name" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Full name <span class="text-rose-500">*</span></label>
-                <input type="text" id="new-student-name" oninput="handleStudentNameInput('new'); clearFieldError('new', 'name')" required placeholder="Full Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                <p id="err-new-name" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="auto-student-id" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Student ID <span class="text-rose-500">*</span></label>
-                  <input type="text" id="auto-student-id" value="2000" oninput="checkDuplicateStudentId('new')" readonly class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[#12796f] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-black text-[#12796f] dark:text-cyan-400 cursor-not-allowed">
-                  <p id="warning-new-studentId" class="text-amber-500 font-bold text-[11px] mt-0.5 hidden"></p>
-                  <p id="err-new-studentId" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-                <div>
-                  <label for="new-student-roll" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Roll no. <span class="text-rose-500">*</span></label>
-                  <input type="number" id="new-student-roll" oninput="clearFieldError('new', 'roll')" required placeholder="104" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                  <p id="err-new-roll" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 lg:gap-4">
-                <div>
-                  <label for="new-student-class" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Class <span class="text-rose-500">*</span></label>
-                  <select id="new-student-class" onchange="updateModalStudentCounts(); handleNewStudentClassChanged(); clearFieldError('new', 'class')" required class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                    <!-- Populated via loadClasses() -->
-                  </select>
-                  <p id="err-new-class" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-                <!-- Dynamic Field: Stream (Plus One / Plus Two) -->
-                <div id="new-wrap-stream" class="hidden">
-                  <label for="new-student-stream" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Stream <span class="text-[#12796f] dark:text-cyan-400 font-bold text-[11px]">(Plus One / Plus Two)</span></label>
-                  <input type="text" id="new-student-stream" list="streams-datalist" placeholder="e.g. Science, Commerce" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                  <datalist id="streams-datalist">
-                    <option value="Science"></option>
-                    <option value="Commerce"></option>
-                    <option value="Humanities"></option>
-                  </datalist>
-                </div>
-                <!-- Dynamic Field: Year (Degree: BS1, BS2, BS3, BS4...) -->
-                <div id="new-wrap-degreeYear" class="hidden">
-                  <label for="new-student-degreeYear" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Year <span class="text-[#12796f] dark:text-cyan-400 font-bold text-[11px]">(Degree)</span></label>
-                  <select id="new-student-degreeYear" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                    <option value="">Select</option>
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="4th Year">4th Year</option>
-                    <option value="5th Year">5th Year</option>
-                  </select>
-                </div>
-              </div>
+          <div class="fg sm-more">
+            <h4>Personal</h4>
+            <div><label for="new-student-dob">Date of birth</label><input type="date" id="new-student-dob" onchange="handleStudentDobChange('new')"></div>
+            <div><label for="new-student-age">Age</label><input type="text" id="new-student-age" placeholder="Auto" readonly></div>
+            <div><label for="new-student-gender">Gender</label><select id="new-student-gender"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+            <div><label for="new-student-bloodGroup">Blood group</label><select id="new-student-bloodGroup"><option value="">Select</option><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option><option value="O+">O+</option><option value="O-">O-</option></select></div>
+            <h4>Contact</h4>
+            <div><label for="new-student-studentPhone">Phone</label><input type="tel" id="new-student-studentPhone" oninput="clearFieldError('new', 'studentPhone')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-new-studentPhone" class="sm-err hidden"></p></div>
+            <div><label for="new-student-studentEmail">Email</label><input type="email" id="new-student-studentEmail" oninput="clearFieldError('new', 'studentEmail')" placeholder="student@email.com"><p id="err-new-studentEmail" class="sm-err hidden"></p></div>
+            <div class="w"><label for="new-student-address">Address</label><input type="text" id="new-student-address" placeholder="House name, street"></div>
+            <div><label for="new-student-place">Place</label><input type="text" id="new-student-place"></div>
+            <div><label for="new-student-district">District</label><input type="text" id="new-student-district"></div>
+            <div><label for="new-student-state">State</label><input type="text" id="new-student-state"></div>
+            <div><label for="new-student-pinCode">PIN code</label><input type="text" id="new-student-pinCode" oninput="clearFieldError('new', 'pinCode')" inputmode="numeric" maxlength="6" placeholder="6 digits"><p id="err-new-pinCode" class="sm-err hidden"></p></div>
+            <h4>Family</h4>
+            <div><label for="new-student-fatherName">Father</label><input type="text" id="new-student-fatherName"></div>
+            <div><label for="new-student-fatherMobile">Father's phone</label><input type="tel" id="new-student-fatherMobile" oninput="clearFieldError('new', 'fatherMobile')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-new-fatherMobile" class="sm-err hidden"></p></div>
+            <div><label for="new-student-motherName">Mother</label><input type="text" id="new-student-motherName"></div>
+            <div><label for="new-student-motherNumber">Mother's phone</label><input type="tel" id="new-student-motherNumber" oninput="clearFieldError('new', 'motherNumber')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-new-motherNumber" class="sm-err hidden"></p></div>
+            <div><label for="new-student-guardian">Guardian</label><select id="new-student-guardian" onchange="handleGuardianChange('new')"><option value="">Select</option><option value="Father">Father</option><option value="Mother">Mother</option><option value="Other">Other</option></select></div>
+            <div><label for="new-student-guardianOccupation">Guardian's job</label><input type="text" id="new-student-guardianOccupation"></div>
+            <div id="new-guardian-other-box" class="fg w hidden">
+            <div><label for="new-student-guardianName">Guardian name</label><input type="text" id="new-student-guardianName"></div>
+            <div><label for="new-student-guardianNumber">Guardian phone</label><input type="tel" id="new-student-guardianNumber" oninput="clearFieldError('new', 'guardianNumber')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-new-guardianNumber" class="sm-err hidden"></p></div>
+            <div class="w"><label for="new-student-guardianRelation">Relationship to student</label><input type="text" id="new-student-guardianRelation" placeholder="Uncle"></div>
             </div>
-
-            <!-- 3. Personal Details -->
-            <div data-student-pane="add-personal" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2.5 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Personal details</div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="new-student-dob" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Date of Birth</label>
-                  <input type="date" id="new-student-dob" onchange="handleStudentDobChange('new')" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="new-student-age" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Age</label>
-                  <input type="text" id="new-student-age" placeholder="Auto-calculated" readonly class="touch-input w-full bg-slate-100 dark:bg-slate-800/70 border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-sub)] cursor-not-allowed">
-                </div>
-              </div>
-              <div>
-                <label class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Gender</label>
-                <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] lg:bg-[var(--bg-page)] cursor-pointer text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <input type="radio" name="new-student-gender" value="Male" checked class="accent-[#12796f]">
-                    <span>Male</span>
-                  </label>
-                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] lg:bg-[var(--bg-page)] cursor-pointer text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <input type="radio" name="new-student-gender" value="Female" class="accent-[#12796f]">
-                    <span>Female</span>
-                  </label>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="new-student-bloodGroup" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Blood Group</label>
-                  <select id="new-student-bloodGroup" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <option value="">Select</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="new-student-studentEmail" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Student Email ID</label>
-                  <input type="email" id="new-student-studentEmail" oninput="clearFieldError('new', 'studentEmail')" placeholder="student@email.com" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-new-studentEmail" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-              <div>
-                <label for="new-student-studentPhone" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Student Phone Number</label>
-                <input type="tel" id="new-student-studentPhone" oninput="clearFieldError('new', 'studentPhone')" maxlength="10" inputmode="numeric" placeholder="10-digit student mobile" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                <p id="err-new-studentPhone" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-              </div>
-            </div>
-
-            <!-- 4. Address Details -->
-            <div data-student-pane="add-address" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Address details</div>
-              <div>
-                <label for="new-student-address" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Full Address</label>
-                <input type="text" id="new-student-address" placeholder="Full Address / House Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="new-student-place" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Place</label>
-                  <input type="text" id="new-student-place" placeholder="Place" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="new-student-district" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">District</label>
-                  <input type="text" id="new-student-district" placeholder="District" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="new-student-state" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">State</label>
-                  <input type="text" id="new-student-state" placeholder="State" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="new-student-pinCode" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">PIN Code</label>
-                  <input type="text" id="new-student-pinCode" oninput="clearFieldError('new', 'pinCode')" inputmode="numeric" maxlength="6" placeholder="6 digits" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-new-pinCode" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-            </div>
-
-            <!-- 5. Family Details -->
-            <div data-student-pane="add-family" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Family details</div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="new-student-fatherName" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Father</label>
-                  <input type="text" id="new-student-fatherName" placeholder="Father's Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="new-student-motherName" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Mother</label>
-                  <input type="text" id="new-student-motherName" placeholder="Mother's Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="new-student-fatherMobile" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Mobile</label>
-                  <input type="tel" id="new-student-fatherMobile" oninput="clearFieldError('new', 'fatherMobile')" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-new-fatherMobile" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-                <div>
-                  <label for="new-student-motherNumber" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Mother's Number</label>
-                  <input type="tel" id="new-student-motherNumber" oninput="clearFieldError('new', 'motherNumber')" maxlength="10" placeholder="Mother's mobile" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-new-motherNumber" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="new-student-guardian" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Guardian</label>
-                  <select id="new-student-guardian" onchange="handleGuardianChange('new')" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <option value="">Select</option>
-                    <option value="Father">Father</option>
-                    <option value="Mother">Mother</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="new-student-guardianOccupation" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Guardian Occupation</label>
-                  <input type="text" id="new-student-guardianOccupation" placeholder="e.g. Business" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <!-- Conditional Guardian = Other Fields -->
-              <div id="new-guardian-other-box" class="hidden p-2.5 rounded-xl border border-dashed border-[#12796f]/50 bg-[var(--card-bg)] lg:bg-[var(--bg-page)] space-y-2 mt-1">
-                <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                  <div>
-                    <label for="new-student-guardianName" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1">Guardian Name</label>
-                    <input type="text" id="new-student-guardianName" placeholder="Full name" class="touch-input w-full bg-[var(--bg-page)] lg:bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
-                  </div>
-                  <div>
-                    <label for="new-student-guardianNumber" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1">Guardian Number</label>
-                    <input type="tel" id="new-student-guardianNumber" oninput="clearFieldError('new', 'guardianNumber')" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--bg-page)] lg:bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
-                    <p id="err-new-guardianNumber" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                  </div>
-                </div>
-                <div>
-                  <label for="new-student-guardianRelation" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1">Relationship to Student</label>
-                  <input type="text" id="new-student-guardianRelation" placeholder="e.g. Uncle" class="touch-input w-full bg-[var(--bg-page)] lg:bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-            </div>
-
-            <!-- 6. Academic Status -->
-            <div data-student-pane="add-academic" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Academic status</div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="new-student-admissionNo" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Admission No.</label>
-                  <input type="text" id="new-student-admissionNo" placeholder="e.g. ADM-2024-001" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="new-student-admissionDate" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Admission Date</label>
-                  <input type="date" id="new-student-admissionDate" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="new-student-rank" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Rank</label>
-                  <input type="text" id="new-student-rank" placeholder="e.g. 1st / A+" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="new-student-previousCollege" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Prev College</label>
-                  <input type="text" id="new-student-previousCollege" placeholder="Previous Institution" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div>
-                <label for="new-student-attendancePercent" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Attendance %</label>
-                <input type="text" id="new-student-attendancePercent" value="Auto from app report" readonly class="touch-input w-full bg-slate-100 dark:bg-slate-800/70 border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-sub)] cursor-not-allowed">
-                <p class="text-[11px] text-[var(--text-sub)] mt-0.5">Calculated automatically from the attendance report. Not editable.</p>
-              </div>
-            </div>
-
-            <!-- 7. Teachers' Remarks -->
-            <div data-student-pane="add-remarks" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Teachers' remarks</div>
-              <div>
-                <label for="new-student-initialRemark" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Add Initial Remark (Optional)</label>
-                <textarea id="new-student-initialRemark" rows="3" placeholder="Write a remark for this student..." class="w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl p-2.5 lg:p-3 text-xs lg:text-sm font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]"></textarea>
-                <p class="text-[11px] text-[var(--text-sub)] mt-1">Each remark shows the teacher's avatar, name, subject, date and note, newest first.</p>
-              </div>
-            </div>
+            <h4>Academic</h4>
+            <div><label for="new-student-admissionNo">Admission no.</label><input type="text" id="new-student-admissionNo"></div>
+            <div><label for="new-student-admissionDate">Admission date</label><input type="date" id="new-student-admissionDate"></div>
+            <div><label for="new-student-rank">Rank</label><input type="text" id="new-student-rank"></div>
+            <div><label for="new-student-previousCollege">Previous college</label><input type="text" id="new-student-previousCollege"></div>
+            <div class="w"><label for="new-student-attendancePercent">Attendance %</label><input type="text" id="new-student-attendancePercent" value="Auto from app report" readonly></div>
+            <h4>Teachers' remarks</h4>
+            <div class="w"><label for="new-student-initialRemark">First remark (optional)</label><textarea id="new-student-initialRemark" rows="2" placeholder="Write a remark for this student..."></textarea></div>
           </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 flex-shrink-0">
-          <span class="hidden lg:inline-flex items-center gap-1.5 text-[11px] font-semibold text-[var(--text-sub)]">
-            <kbd class="px-1.5 py-0.5 rounded bg-[var(--card-bg)] border border-[var(--border-color)] text-[11px] font-black">Enter</kbd> Next
-            <span class="mx-1">•</span>
-            <kbd class="px-1.5 py-0.5 rounded bg-[var(--card-bg)] border border-[var(--border-color)] text-[11px] font-black">Ctrl + Enter</kbd> Save &amp; Next
-          </span>
-          <div class="flex flex-col lg:flex-row-reverse gap-2 lg:w-auto w-full">
-            <button id="btn-enroll-student" type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-extrabold text-sm rounded-xl shadow-md">
-              Save Student
-            </button>
-            <button id="btn-save-add-next-student" type="button" onclick="handleSaveAndAddNextStudent()" class="hidden lg:inline-flex touch-btn px-5 bg-emerald-500 hover:bg-emerald-600 text-white font-extrabold text-sm rounded-xl shadow-md items-center justify-center gap-1.5 transition active:scale-95">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              <span>Save &amp; Add Next</span>
-            </button>
-            <button type="button" onclick="closeStudentModal()" class="desktop-glass-cancel touch-btn w-full lg:w-auto lg:px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
-              Cancel
-            </button>
-          </div>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="sm-foot">
+        <button type="button" onclick="closeStudentModal()">Cancel</button>
+        <button type="button" id="btn-save-add-next-student" onclick="handleSaveAndAddNextStudent()">Save &amp; Add Next</button>
+        <button type="submit" id="btn-enroll-student" class="pri">Save Student</button>
+      </div>
+    </form>
   </div>
 
-  <!-- ================= EDIT STUDENT MODAL (Mobile: Bottom-Sheet Edge-to-Edge; Desktop >=1024px: Two-Pane Tabbed Glass Modal) ================= -->
-  <div id="modal-edit-student" class="glass dark fixed inset-0 bg-slate-950/70 backdrop-blur-md lg:bg-slate-950/45 lg:backdrop-blur-[3px] z-50 flex items-end lg:items-center justify-center p-0 lg:p-6 overflow-hidden hidden no-print">
-    <div class="mobile-bottom-sheet desktop-glass-modal relative bg-[var(--card-bg)] w-full max-w-none lg:max-w-[820px] rounded-t-3xl rounded-b-none lg:rounded-3xl shadow-2xl border border-b-0 lg:border-b border-[var(--border-color)] my-0 lg:my-auto max-h-[90dvh] lg:max-h-[92vh] overflow-hidden flex flex-col">
-      <div class="lg:hidden w-11 h-1.5 rounded-full bg-slate-300 dark:bg-slate-600 mx-auto mt-2.5 mb-0.5 flex-shrink-0"></div>
-      <div class="hidden lg:block absolute -top-14 -right-14 w-44 h-44 bg-cyan-400/20 rounded-full blur-2xl pointer-events-none"></div>
-      <div class="hidden lg:block absolute -bottom-12 -left-12 w-36 h-36 bg-teal-300/15 rounded-full blur-xl pointer-events-none"></div>
-      <div class="hidden lg:block absolute top-1/2 right-1/4 w-24 h-24 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
-      <!-- Header -->
-      <div class="relative flex items-start justify-between gap-3 px-5 py-3.5 lg:px-6 lg:py-4 border-b border-[var(--border-color)] flex-shrink-0">
+  <!-- ================= EDIT STUDENT MODAL ================= -->
+  <div id="modal-edit-student" class="sm-modal fixed inset-0 z-50 hidden no-print" onclick="if (event.target === this) closeEditStudentModal()">
+    <form id="form-edit-student" class="sm" onsubmit="handleSaveEditedStudent(event)" novalidate role="dialog" aria-labelledby="edit-student-modal-title">
+      <div class="hd3">
+        <img id="edit-preview-photo" class="sm-av" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" alt="" onclick="document.getElementById('edit-student-photo-file').click()">
         <div>
-          <h3 class="font-extrabold text-base lg:text-lg text-[var(--text-main)]" id="edit-student-modal-title">Edit Student</h3>
-          <p class="text-[11px] lg:text-xs text-[var(--text-sub)] mt-0.5">Update student information</p>
+          <h3 id="edit-student-modal-title">Edit student</h3>
+          <button type="button" class="chg" onclick="document.getElementById('edit-student-photo-file').click()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><span>Change photo</span></button>
+          <input type="file" id="edit-student-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'edit')">
         </div>
-        <button type="button" onclick="closeEditStudentModal()" class="desktop-glass-close w-8 h-8 rounded-full bg-[var(--bg-page)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-sub)] flex items-center justify-center font-bold transition">✕</button>
+        <button type="button" class="x" onclick="closeEditStudentModal()" aria-label="Close">✕</button>
       </div>
-
-      <form id="form-edit-student" onsubmit="handleSaveEditedStudent(event)" novalidate class="relative flex flex-col flex-1 min-h-0">
-        <!-- Two-Pane Body on Desktop; Stacked on Mobile -->
-        <div class="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-4 lg:p-0 space-y-3.5 lg:space-y-0 lg:grid lg:grid-cols-[205px_1fr]">
-          <!-- LEFT SIDEBAR -->
-          <div class="desktop-glass-sidebar lg:border-r lg:border-[var(--border-color)] lg:p-5 lg:flex lg:flex-col lg:gap-4 lg:bg-[var(--bg-page)]/35">
-            <!-- 1. Photo -->
-            <div class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] flex lg:flex-col items-center gap-3 lg:gap-2 lg:text-center">
-              <div class="relative w-16 h-16 lg:w-20 lg:h-20 rounded-2xl lg:rounded-full overflow-hidden border-2 border-[#12796f]/60 lg:border-white/30 flex-shrink-0 cursor-pointer group shadow-sm" onclick="document.getElementById('edit-student-photo-file').click()" title="Click to change student photo">
-                <img id="edit-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2394a3b8'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E" class="w-full h-full object-cover">
-                <div class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-                </div>
-              </div>
-              <input type="file" id="edit-student-photo-file" accept="image/*" class="hidden" onchange="handlePhotoUpload(event, 'edit')">
-              <div class="flex-1 min-w-0 lg:flex-none">
-                <p class="text-xs font-bold text-[var(--text-main)] lg:hidden">Student Photo</p>
-                <p class="text-[11px] text-[var(--text-sub)] mb-1 lg:hidden">(Tap photo to upload / change)</p>
-                <button type="button" onclick="document.getElementById('edit-student-photo-file').click()" class="text-[11px] lg:text-xs font-bold text-[#12796f] dark:text-cyan-400 lg:text-cyan-200 hover:underline inline-flex items-center gap-1">
-                  <svg class="w-3.5 h-3.5 lg:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                  <span class="lg:hidden">Change Photo</span>
-                  <span class="hidden lg:inline">Change photo</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Desktop Vertical Navigation Tabs -->
-            <nav class="hidden lg:flex lg:flex-col gap-1 text-left" aria-label="Edit student sections">
-              <button type="button" data-student-tab="edit-basic" onclick="switchStudentModalTab('edit', 'basic')" class="student-modal-tab-btn active w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Basic</button>
-              <button type="button" data-student-tab="edit-personal" onclick="switchStudentModalTab('edit', 'personal')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Personal</button>
-              <button type="button" data-student-tab="edit-address" onclick="switchStudentModalTab('edit', 'address')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Address</button>
-              <button type="button" data-student-tab="edit-family" onclick="switchStudentModalTab('edit', 'family')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Family</button>
-              <button type="button" data-student-tab="edit-academic" onclick="switchStudentModalTab('edit', 'academic')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Academic</button>
-              <button type="button" data-student-tab="edit-remarks" onclick="switchStudentModalTab('edit', 'remarks')" class="student-modal-tab-btn w-full text-left px-3 py-2 rounded-xl text-[13px] font-semibold text-[var(--text-sub)] hover:bg-[var(--bg-page)] transition">Remarks</button>
-            </nav>
+      <div class="b3">
+          <div class="fg">
+            <div class="w"><label for="edit-student-name">Full name <i>*</i></label><input type="text" id="edit-student-name" oninput="handleStudentNameInput('edit'); clearFieldError('edit', 'name')" required autocomplete="off"><p id="err-edit-name" class="sm-err hidden"></p></div>
+            <div><label for="edit-student-id">Student ID <i>*</i></label><input type="text" id="edit-student-id" oninput="checkDuplicateStudentId('edit')" readonly><p id="warning-edit-studentId" class="sm-err hidden"></p><p id="err-edit-studentId" class="sm-err hidden"></p></div>
+            <div><label for="edit-student-roll">Roll no. <i>*</i></label><input type="number" id="edit-student-roll" oninput="clearFieldError('edit', 'roll')" required inputmode="numeric"><p id="err-edit-roll" class="sm-err hidden"></p></div>
+            <div><label for="edit-student-class">Class <i>*</i></label><select id="edit-student-class" onchange="handleEditStudentClassChanged(); clearFieldError('edit', 'class')" required></select><p id="err-edit-class" class="sm-err hidden"></p></div>
+            <div id="edit-wrap-stream"><label for="edit-student-stream">Stream</label><input type="text" id="edit-student-stream" list="streams-datalist" placeholder="Science, Commerce"></div>
+            <div id="edit-wrap-degreeYear"><label for="edit-student-degreeYear">Year (degree)</label><select id="edit-student-degreeYear"><option value="">Select</option><option value="1st Year">1st Year</option><option value="2nd Year">2nd Year</option><option value="3rd Year">3rd Year</option><option value="4th Year">4th Year</option><option value="5th Year">5th Year</option></select></div>
+            <div><label for="edit-student-yearJoined">Year joined</label><input type="text" id="edit-student-yearJoined" inputmode="numeric" maxlength="4"></div>
           </div>
-
-          <!-- RIGHT CONTENT PANE -->
-          <div class="lg:p-6 lg:overflow-y-auto space-y-3.5 lg:space-y-0">
-            <!-- 2. Basic Information -->
-            <div data-student-pane="edit-basic" class="bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2.5 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Basic information</div>
-              <div>
-                <label for="edit-student-name" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Full name <span class="text-rose-500">*</span></label>
-                <input type="text" id="edit-student-name" oninput="handleStudentNameInput('edit'); clearFieldError('edit', 'name')" required placeholder="Full Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                <p id="err-edit-name" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="edit-student-id" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Student ID <span class="text-rose-500">*</span></label>
-                  <input type="text" id="edit-student-id" oninput="checkDuplicateStudentId('edit')" readonly class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[#12796f] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-black text-[#12796f] dark:text-cyan-400 cursor-not-allowed">
-                  <p id="warning-edit-studentId" class="text-amber-500 font-bold text-[11px] mt-0.5 hidden"></p>
-                  <p id="err-edit-studentId" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-                <div>
-                  <label for="edit-student-roll" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Roll no. <span class="text-rose-500">*</span></label>
-                  <input type="number" id="edit-student-roll" oninput="clearFieldError('edit', 'roll')" required placeholder="104" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                  <p id="err-edit-roll" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 lg:grid-cols-2 gap-2.5 lg:gap-4">
-                <div>
-                  <label for="edit-student-class" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Class <span class="text-rose-500">*</span></label>
-                  <select id="edit-student-class" onchange="handleEditStudentClassChanged(); clearFieldError('edit', 'class')" required class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                    <!-- Populated via loadClasses() -->
-                  </select>
-                  <p id="err-edit-class" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-                <!-- Dynamic Field: Stream (Plus One / Plus Two) -->
-                <div id="edit-wrap-stream" class="hidden">
-                  <label for="edit-student-stream" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Stream <span class="text-[#12796f] dark:text-cyan-400 font-bold text-[11px]">(Plus One / Plus Two)</span></label>
-                  <input type="text" id="edit-student-stream" list="streams-datalist" placeholder="e.g. Science, Commerce" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                </div>
-                <!-- Dynamic Field: Year (Degree: BS1, BS2, BS3, BS4...) -->
-                <div id="edit-wrap-degreeYear" class="hidden">
-                  <label for="edit-student-degreeYear" class="block text-[11px] lg:text-xs font-bold text-[var(--text-main)] lg:text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Year <span class="text-[#12796f] dark:text-cyan-400 font-bold text-[11px]">(Degree)</span></label>
-                  <select id="edit-student-degreeYear" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]">
-                    <option value="">Select</option>
-                    <option value="1st Year">1st Year</option>
-                    <option value="2nd Year">2nd Year</option>
-                    <option value="3rd Year">3rd Year</option>
-                    <option value="4th Year">4th Year</option>
-                    <option value="5th Year">5th Year</option>
-                  </select>
-                </div>
-              </div>
+          <div class="fg sm-more">
+            <h4>Personal</h4>
+            <div><label for="edit-student-dob">Date of birth</label><input type="date" id="edit-student-dob" onchange="handleStudentDobChange('edit')"></div>
+            <div><label for="edit-student-age">Age</label><input type="text" id="edit-student-age" placeholder="Auto" readonly></div>
+            <div><label for="edit-student-gender">Gender</label><select id="edit-student-gender"><option value="">Select</option><option value="Male">Male</option><option value="Female">Female</option></select></div>
+            <div><label for="edit-student-bloodGroup">Blood group</label><select id="edit-student-bloodGroup"><option value="">Select</option><option value="A+">A+</option><option value="A-">A-</option><option value="B+">B+</option><option value="B-">B-</option><option value="AB+">AB+</option><option value="AB-">AB-</option><option value="O+">O+</option><option value="O-">O-</option></select></div>
+            <h4>Contact</h4>
+            <div><label for="edit-student-studentPhone">Phone</label><input type="tel" id="edit-student-studentPhone" oninput="clearFieldError('edit', 'studentPhone')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-edit-studentPhone" class="sm-err hidden"></p></div>
+            <div><label for="edit-student-studentEmail">Email</label><input type="email" id="edit-student-studentEmail" oninput="clearFieldError('edit', 'studentEmail')" placeholder="student@email.com"><p id="err-edit-studentEmail" class="sm-err hidden"></p></div>
+            <div class="w"><label for="edit-student-address">Address</label><input type="text" id="edit-student-address" placeholder="House name, street"></div>
+            <div><label for="edit-student-place">Place</label><input type="text" id="edit-student-place"></div>
+            <div><label for="edit-student-district">District</label><input type="text" id="edit-student-district"></div>
+            <div><label for="edit-student-state">State</label><input type="text" id="edit-student-state"></div>
+            <div><label for="edit-student-pinCode">PIN code</label><input type="text" id="edit-student-pinCode" oninput="clearFieldError('edit', 'pinCode')" inputmode="numeric" maxlength="6" placeholder="6 digits"><p id="err-edit-pinCode" class="sm-err hidden"></p></div>
+            <h4>Family</h4>
+            <div><label for="edit-student-fatherName">Father</label><input type="text" id="edit-student-fatherName"></div>
+            <div><label for="edit-student-fatherMobile">Father's phone</label><input type="tel" id="edit-student-fatherMobile" oninput="clearFieldError('edit', 'fatherMobile')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-edit-fatherMobile" class="sm-err hidden"></p></div>
+            <div><label for="edit-student-motherName">Mother</label><input type="text" id="edit-student-motherName"></div>
+            <div><label for="edit-student-motherNumber">Mother's phone</label><input type="tel" id="edit-student-motherNumber" oninput="clearFieldError('edit', 'motherNumber')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-edit-motherNumber" class="sm-err hidden"></p></div>
+            <div><label for="edit-student-guardian">Guardian</label><select id="edit-student-guardian" onchange="handleGuardianChange('edit')"><option value="">Select</option><option value="Father">Father</option><option value="Mother">Mother</option><option value="Other">Other</option></select></div>
+            <div><label for="edit-student-guardianOccupation">Guardian's job</label><input type="text" id="edit-student-guardianOccupation"></div>
+            <div id="edit-guardian-other-box" class="fg w hidden">
+            <div><label for="edit-student-guardianName">Guardian name</label><input type="text" id="edit-student-guardianName"></div>
+            <div><label for="edit-student-guardianNumber">Guardian phone</label><input type="tel" id="edit-student-guardianNumber" oninput="clearFieldError('edit', 'guardianNumber')" maxlength="10" inputmode="numeric" placeholder="10 digits"><p id="err-edit-guardianNumber" class="sm-err hidden"></p></div>
+            <div class="w"><label for="edit-student-guardianRelation">Relationship to student</label><input type="text" id="edit-student-guardianRelation" placeholder="Uncle"></div>
             </div>
-
-            <!-- 3. Personal Details -->
-            <div data-student-pane="edit-personal" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2.5 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Personal details</div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="edit-student-dob" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Date of Birth</label>
-                  <input type="date" id="edit-student-dob" onchange="handleStudentDobChange('edit')" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="edit-student-age" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Age</label>
-                  <input type="text" id="edit-student-age" placeholder="Auto-calculated" readonly class="touch-input w-full bg-slate-100 dark:bg-slate-800/70 border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-sub)] cursor-not-allowed">
-                </div>
-              </div>
-              <div>
-                <label class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Gender</label>
-                <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] lg:bg-[var(--bg-page)] cursor-pointer text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <input type="radio" name="edit-student-gender" value="Male" class="accent-[#12796f]">
-                    <span>Male</span>
-                  </label>
-                  <label class="flex items-center gap-2 px-3 py-2 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] lg:bg-[var(--bg-page)] cursor-pointer text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <input type="radio" name="edit-student-gender" value="Female" class="accent-[#12796f]">
-                    <span>Female</span>
-                  </label>
-                </div>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="edit-student-bloodGroup" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Blood Group</label>
-                  <select id="edit-student-bloodGroup" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <option value="">Select</option>
-                    <option value="A+">A+</option>
-                    <option value="A-">A-</option>
-                    <option value="B+">B+</option>
-                    <option value="B-">B-</option>
-                    <option value="AB+">AB+</option>
-                    <option value="AB-">AB-</option>
-                    <option value="O+">O+</option>
-                    <option value="O-">O-</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="edit-student-studentEmail" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Student Email ID</label>
-                  <input type="email" id="edit-student-studentEmail" oninput="clearFieldError('edit', 'studentEmail')" placeholder="student@email.com" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-edit-studentEmail" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-              <div>
-                <label for="edit-student-studentPhone" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Student Phone Number</label>
-                <input type="tel" id="edit-student-studentPhone" oninput="clearFieldError('edit', 'studentPhone')" maxlength="10" inputmode="numeric" placeholder="10-digit student mobile" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                <p id="err-edit-studentPhone" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-              </div>
-            </div>
-
-            <!-- 4. Address Details -->
-            <div data-student-pane="edit-address" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Address details</div>
-              <div>
-                <label for="edit-student-address" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Full Address</label>
-                <input type="text" id="edit-student-address" placeholder="Full Address / House Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="edit-student-place" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Place</label>
-                  <input type="text" id="edit-student-place" placeholder="Place" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="edit-student-district" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">District</label>
-                  <input type="text" id="edit-student-district" placeholder="District" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="edit-student-state" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">State</label>
-                  <input type="text" id="edit-student-state" placeholder="State" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="edit-student-pinCode" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">PIN Code</label>
-                  <input type="text" id="edit-student-pinCode" oninput="clearFieldError('edit', 'pinCode')" inputmode="numeric" maxlength="6" placeholder="6 digits" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-edit-pinCode" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-            </div>
-
-            <!-- 5. Family Details -->
-            <div data-student-pane="edit-family" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Family details</div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="edit-student-fatherName" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Father</label>
-                  <input type="text" id="edit-student-fatherName" placeholder="Father's Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="edit-student-motherName" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Mother</label>
-                  <input type="text" id="edit-student-motherName" placeholder="Mother's Name" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="edit-student-fatherMobile" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Mobile</label>
-                  <input type="tel" id="edit-student-fatherMobile" oninput="clearFieldError('edit', 'fatherMobile')" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-edit-fatherMobile" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-                <div>
-                  <label for="edit-student-motherNumber" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Mother's Number</label>
-                  <input type="tel" id="edit-student-motherNumber" oninput="clearFieldError('edit', 'motherNumber')" maxlength="10" placeholder="Mother's mobile" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                  <p id="err-edit-motherNumber" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4 pt-0.5">
-                <div>
-                  <label for="edit-student-guardian" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Guardian</label>
-                  <select id="edit-student-guardian" onchange="handleGuardianChange('edit')" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                    <option value="">Select</option>
-                    <option value="Father">Father</option>
-                    <option value="Mother">Mother</option>
-                    <option value="Other">Other</option>
-                  </select>
-                </div>
-                <div>
-                  <label for="edit-student-guardianOccupation" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Guardian Occupation</label>
-                  <input type="text" id="edit-student-guardianOccupation" placeholder="e.g. Business" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <!-- Conditional Guardian = Other Fields -->
-              <div id="edit-guardian-other-box" class="hidden p-2.5 rounded-xl border border-dashed border-[#12796f]/50 bg-[var(--card-bg)] lg:bg-[var(--bg-page)] space-y-2 mt-1">
-                <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                  <div>
-                    <label for="edit-student-guardianName" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1">Guardian Name</label>
-                    <input type="text" id="edit-student-guardianName" placeholder="Full name" class="touch-input w-full bg-[var(--bg-page)] lg:bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
-                  </div>
-                  <div>
-                    <label for="edit-student-guardianNumber" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1">Guardian Number</label>
-                    <input type="tel" id="edit-student-guardianNumber" oninput="clearFieldError('edit', 'guardianNumber')" maxlength="10" placeholder="10-digit mobile" class="touch-input w-full bg-[var(--bg-page)] lg:bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
-                    <p id="err-edit-guardianNumber" class="text-rose-500 text-[11px] font-semibold mt-0.5 hidden"></p>
-                  </div>
-                </div>
-                <div>
-                  <label for="edit-student-guardianRelation" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1">Relationship to Student</label>
-                  <input type="text" id="edit-student-guardianRelation" placeholder="e.g. Uncle" class="touch-input w-full bg-[var(--bg-page)] lg:bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-            </div>
-
-            <!-- 6. Academic Status -->
-            <div data-student-pane="edit-academic" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Academic status</div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="edit-student-admissionNo" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Admission No.</label>
-                  <input type="text" id="edit-student-admissionNo" placeholder="e.g. ADM-2024-001" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="edit-student-admissionDate" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Admission Date</label>
-                  <input type="date" id="edit-student-admissionDate" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2 lg:gap-4">
-                <div>
-                  <label for="edit-student-rank" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Rank</label>
-                  <input type="text" id="edit-student-rank" placeholder="e.g. 1st / A+" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="edit-student-previousCollege" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Prev College</label>
-                  <input type="text" id="edit-student-previousCollege" placeholder="Previous Institution" class="touch-input w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div>
-                <label for="edit-student-attendancePercent" class="block text-[11px] lg:text-xs font-bold text-[var(--text-sub)] mb-0.5 lg:mb-1.5">Attendance %</label>
-                <input type="text" id="edit-student-attendancePercent" value="Auto from app report" readonly class="touch-input w-full bg-slate-100 dark:bg-slate-800/70 border border-[var(--border-color)] rounded-xl px-2.5 lg:px-3.5 text-xs lg:text-sm font-semibold text-[var(--text-sub)] cursor-not-allowed">
-                <p class="text-[11px] text-[var(--text-sub)] mt-0.5">Calculated automatically from the attendance report. Not editable.</p>
-              </div>
-            </div>
-
-            <!-- 7. Teachers' Remarks -->
-            <div data-student-pane="edit-remarks" class="student-modal-pane-inactive bg-[var(--bg-page)] lg:bg-transparent p-3 lg:p-0 rounded-2xl border lg:border-0 border-[var(--border-color)] space-y-2.5 lg:space-y-4 text-xs">
-              <div class="text-[11px] lg:text-sm font-black lg:font-bold text-[#12796f] dark:text-cyan-400 lg:text-[var(--text-main)] uppercase lg:normal-case tracking-wider lg:tracking-normal">Teachers' remarks</div>
-              <div id="edit-student-remarks-list" class="space-y-2 max-h-48 lg:max-h-64 overflow-y-auto"></div>
-              <div class="pt-1 border-t border-[var(--border-color)] space-y-2">
-                <textarea id="edit-student-new-remark" rows="2" placeholder="Add a teacher remark..." class="w-full bg-[var(--card-bg)] lg:bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl p-2.5 text-xs lg:text-sm font-semibold text-[var(--text-main)] focus:outline-none focus:border-[#12796f]"></textarea>
-                <button type="button" onclick="handleAddRemarkFromEditModal()" class="px-3.5 py-2 rounded-xl bg-[#12796f] text-white font-bold text-[11px] lg:text-xs hover:opacity-95 transition">
-                  + Add Remark
-                </button>
-              </div>
-            </div>
+            <h4>Academic</h4>
+            <div><label for="edit-student-admissionNo">Admission no.</label><input type="text" id="edit-student-admissionNo"></div>
+            <div><label for="edit-student-admissionDate">Admission date</label><input type="date" id="edit-student-admissionDate"></div>
+            <div><label for="edit-student-rank">Rank</label><input type="text" id="edit-student-rank"></div>
+            <div><label for="edit-student-previousCollege">Previous college</label><input type="text" id="edit-student-previousCollege"></div>
+            <div class="w"><label for="edit-student-attendancePercent">Attendance %</label><input type="text" id="edit-student-attendancePercent" value="Auto from app report" readonly></div>
+            <h4>Teachers' remarks</h4>
+            <div class="w"><div id="edit-student-remarks-list" class="sm-rems"></div>
+              <textarea id="edit-student-new-remark" rows="2" placeholder="Add a teacher remark..." aria-label="Add a teacher remark..."></textarea>
+              <button type="button" class="sm-mini" onclick="handleAddRemarkFromEditModal()">+ Add Remark</button></div>
           </div>
-        </div>
-
-        <!-- Footer -->
-        <div class="desktop-glass-footer px-5 py-3.5 lg:px-6 lg:py-4 border-t border-[var(--border-color)] bg-[var(--bg-page)]/40 flex flex-col lg:flex-row-reverse lg:items-center gap-2 flex-shrink-0">
-          <button type="submit" class="touch-btn w-full lg:w-auto lg:px-6 custom-gradient-btn font-extrabold text-sm rounded-xl shadow-md">
-            Save changes
-          </button>
-          <button type="button" onclick="closeEditStudentModal()" class="desktop-glass-cancel touch-btn w-full lg:w-auto lg:px-5 bg-[var(--card-bg)] hover:bg-slate-200 dark:hover:bg-slate-800 text-[var(--text-main)] border border-[var(--border-color)] font-bold text-xs rounded-xl">
-            Cancel
-          </button>
-        </div>
-      </form>
-    </div>
+      </div>
+      <div class="sm-foot">
+        <button type="button" onclick="closeEditStudentModal()">Cancel</button>
+        <button type="submit" class="pri">Save changes</button>
+      </div>
+    </form>
   </div>
 
   <!-- ================= READ-ONLY STUDENT DETAILS MODAL (MATCHING reference/profile_modal_stream.html) ================= -->
-  <style id="spm-profile-modal-styles">
-    #modal-student-details { --spm-navy:#12695f; --spm-teal:#3e8c82; --spm-green:#3fa66e; --spm-amber:#e0a030; --spm-red:#d64646; --spm-ink:#1c2630; --spm-mute:#72818d; --spm-line:#e3e9ee; --spm-card:#f4f7f9; }
-    .dark #modal-student-details { --spm-ink:#f1f5f9; --spm-mute:#94a3b8; --spm-line:#1e293b; --spm-card:#0f172a; }
-    .spm-dialog { position:relative; width:100%; max-width:480px; height:min(94vh,920px); background:var(--card-bg, #fff); color:var(--spm-ink); border-radius:30px; overflow:hidden; display:flex; flex-direction:column; box-shadow:0 24px 60px rgba(0,0,0,.35); border:1px solid var(--spm-line); }
-    .spm-scroll { flex:1; overflow-y:auto; overscroll-behavior:contain; scroll-behavior:smooth; }
-    .spm-scroll::-webkit-scrollbar { width:6px; }
-    .spm-scroll::-webkit-scrollbar-thumb { background:#c5d0d8; border-radius:6px; }
-    .spm-close { position:absolute; top:14px; right:14px; z-index:5; width:40px; height:40px; border:0; border-radius:50%; background:rgba(255,255,255,.2); color:#fff; font-size:18px; cursor:pointer; backdrop-filter:blur(6px); display:grid; place-items:center; transition:background .15s; }
-    .spm-close:hover { background:rgba(255,255,255,.32); }
-    .spm-hero { position:relative; text-align:center; color:#fff; padding:34px 20px 62px; background:linear-gradient(135deg,#12695f 0%,#14776b 60%,#168a7a 100%); overflow:hidden; }
-    .spm-hero:before, .spm-hero:after { content:""; position:absolute; border-radius:50%; background:rgba(255,255,255,.07); pointer-events:none; }
-    .spm-hero:before { width:220px; height:220px; top:-90px; left:-70px; }
-    .spm-hero:after { width:160px; height:160px; bottom:-60px; right:-40px; }
-    .spm-live { display:inline-flex; align-items:center; gap:7px; font-size:12px; font-weight:700; letter-spacing:.8px; background:rgba(255,255,255,.16); padding:5px 12px; border-radius:20px; position:relative; }
-    .spm-live i { width:8px; height:8px; border-radius:50%; background:#6ee7a0; display:inline-block; }
-    .spm-ph { position:relative; width:128px; height:128px; margin:16px auto 14px; border-radius:34px; border:4px solid #fff; background:linear-gradient(135deg,#3e8c82,#12695f); display:grid; place-items:center; font-size:44px; font-weight:700; color:#fff; overflow:hidden; box-shadow:0 10px 26px rgba(0,0,0,.3); cursor:pointer; transition:transform .2s; }
-    .spm-ph:hover { transform:scale(1.03); }
-    .spm-ph img { width:100%; height:100%; object-fit:cover; }
-    .spm-hero h1 { position:relative; font-size:22px; font-weight:800; letter-spacing:.3px; line-height:1.25; }
-    .spm-chips { position:relative; display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
-    .spm-chip { background:rgba(255,255,255,.18); border:1px solid rgba(255,255,255,.35); padding:6px 14px; border-radius:20px; font-size:13px; font-weight:600; }
-    .spm-quick { display:flex; gap:10px; margin:-30px 18px 0; position:relative; z-index:2; }
-    .spm-quick a { flex:1; display:inline-flex; align-items:center; justify-content:center; gap:7px; text-align:center; text-decoration:none; background:var(--card-bg, #fff); color:var(--spm-navy); font-weight:700; font-size:14px; padding:13px 6px; border-radius:18px; box-shadow:0 6px 18px rgba(18,105,95,.18); border:1px solid var(--spm-line); transition:transform .12s; }
-    .dark .spm-quick a { color:#8fdcc7; }
-    .spm-quick a:active { transform:scale(.97); }
-    .spm-body { padding:18px 16px 26px; }
-    .spm-sec { background:var(--spm-card); border-radius:24px; padding:16px; margin-top:14px; border:1px solid var(--spm-line); }
-    .spm-sec h2 { display:flex; align-items:center; gap:10px; font-size:13px; font-weight:800; letter-spacing:.9px; color:var(--spm-navy); margin-bottom:14px; text-transform:uppercase; }
-    .dark .spm-sec h2 { color:#8fdcc7; }
-    .spm-sec h2 span.spm-ico { width:32px; height:32px; border-radius:11px; background:linear-gradient(135deg,var(--spm-navy),var(--spm-teal)); color:#fff; display:grid; place-items:center; font-size:15px; flex-shrink:0; }
-    .spm-grid { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-    .spm-tile { background:var(--card-bg, #fff); border-radius:16px; padding:11px 13px; border:1px solid var(--spm-line); min-width:0; }
-    .spm-tile.full { grid-column:1/-1; }
-    .spm-tile small { display:block; font-size:12px; color:var(--spm-mute); margin-bottom:3px; font-weight:600; }
-    .spm-tile b { font-size:14.5px; font-weight:700; color:var(--spm-ink); word-break:break-word; display:block; }
-    .spm-tile a { color:var(--spm-teal); text-decoration:none; }
-    .spm-att { display:flex; align-items:center; gap:16px; background:var(--card-bg, #fff); border:1px solid var(--spm-line); border-radius:18px; padding:14px; margin-bottom:10px; }
-    .spm-ring { --p:0; --c:var(--spm-green); flex:none; width:78px; height:78px; border-radius:50%; background:conic-gradient(var(--c) calc(var(--p)*1%),#e6ecf0 0); display:grid; place-items:center; }
-    .dark .spm-ring { background:conic-gradient(var(--c) calc(var(--p)*1%),#1e293b 0); }
-    .spm-ring b { width:60px; height:60px; border-radius:50%; background:var(--card-bg, #fff); color:var(--spm-ink); display:grid; place-items:center; font-size:17px; font-weight:800; }
-    .spm-att p { font-size:12px; color:var(--spm-mute); margin-top:3px; }
-    .spm-att h3 { font-size:15px; font-weight:800; color:var(--spm-ink); }
-    .spm-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:-2px 0 10px; }
-    .spm-stat { background:var(--card-bg, #fff); border:1px solid var(--spm-line); border-radius:16px; padding:10px 4px; text-align:center; }
-    .spm-stat b { display:block; font-size:20px; font-weight:800; color:var(--spm-ink); }
-    .spm-stat small { font-size:11px; color:var(--spm-mute); font-weight:600; }
-    .spm-stat.p b { color:var(--spm-green); }
-    .spm-stat.a b { color:var(--spm-red); }
-    .spm-stat.l b { color:var(--spm-amber); }
-    .spm-rem { display:flex; gap:12px; background:var(--card-bg, #fff); border:1px solid var(--spm-line); border-radius:18px; padding:13px; margin-bottom:10px; }
-    .spm-rem:last-child { margin-bottom:0; }
-    .spm-av { flex:none; width:44px; height:44px; border-radius:50%; display:grid; place-items:center; color:#fff; font-weight:700; font-size:15px; overflow:hidden; }
-    .spm-av img { width:100%; height:100%; object-fit:cover; }
-    .spm-rem h3 { font-size:15px; font-weight:700; line-height:1.25; color:var(--spm-ink); }
-    .spm-rem h3 small { display:block; font-weight:500; font-size:12px; color:var(--spm-mute); margin-top:2px; }
-    .spm-rem p { font-size:14px; line-height:1.5; margin-top:6px; color:var(--spm-ink); word-break:break-word; }
-    .spm-foot { padding:12px 16px 16px; border-top:1px solid var(--spm-line); background:var(--card-bg, #fff); display:flex; gap:10px; }
-    .spm-btn { flex:1; height:50px; border:0; border-radius:26px; color:#fff; font-size:15px; font-weight:700; cursor:pointer; background:linear-gradient(90deg,#0b3b40,#168a7a); display:inline-flex; align-items:center; justify-content:center; gap:8px; transition:transform .12s, opacity .15s; }
-    .spm-btn:active { transform:scale(.98); }
-    .spm-btn-secondary { background:var(--spm-card); color:var(--spm-navy); border:1.5px solid var(--spm-line); }
-    .dark .spm-btn-secondary { color:#e2e8f0; }
-  </style>
   <div id="modal-edit-profile" class="glass dark fixed inset-0 z-50 hidden no-print" onclick="if(event.target===this && !hasUnsavedProfileChanges()) closeProfileEditModal()">
     <div class="p-5 space-y-4" role="dialog" aria-modal="true" aria-labelledby="edit-profile-page-title">
       <div class="flex items-center justify-between gap-3 border-b border-[var(--border-color)] pb-3">
@@ -3195,21 +2626,13 @@
     </div>
   </div>
 
-  <div id="modal-student-details" class="glass dark fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto hidden no-print" onclick="if(event.target===this) closeStudentDetailsModal()">
-    <div class="spm-dialog" role="dialog" aria-label="Student Profile">
-      <button type="button" class="spm-close" onclick="closeStudentDetailsModal()" aria-label="Close">&#10005;</button>
-      <div class="spm-scroll" id="details-profile-scroll">
-        <!-- Populated dynamically via openStudentDetailsModal() matching reference/profile_modal_stream.html -->
-      </div>
-      <!-- Bottom Footer: Single Edit Profile button + Close Details button -->
-      <div class="spm-foot">
-        <button type="button" id="details-bottom-edit-btn" onclick="handleEditProfileFromDetailsModal()" class="spm-btn">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-          <span>Edit Profile</span>
-        </button>
-        <button type="button" onclick="closeStudentDetailsModal()" class="spm-btn spm-btn-secondary">
-          Close Details
-        </button>
+  <div id="modal-student-details" class="sm-modal fixed inset-0 z-50 hidden no-print" onclick="if (event.target === this) closeStudentDetailsModal()">
+    <div class="sm" role="dialog" aria-label="Student Profile">
+      <div class="sm-scroll" id="details-profile-scroll"></div>
+      <div class="sm-foot">
+        <button type="button" id="details-bottom-edit-btn" class="pri" onclick="handleEditProfileFromDetailsModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg><span>Edit profile</span></button>
+        <button type="button" onclick="closeStudentDetailsModal()">Close</button>
+        <button type="button" id="details-delete-btn" class="dg" onclick="deleteStudentFromDetails()" aria-label="Delete Student" title="Delete Student"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></svg></button>
       </div>
     </div>
   </div>
@@ -5704,15 +5127,15 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js?v=10"></script>
+  <script src="/js/i18n.js?v=11"></script>
   <script src="/js/api.js?v=3"></script>
-  <script src="/js/app.js?v=40"></script>
+  <script src="/js/app.js?v=41"></script>
   <script src="/js/home.js?v=29"></script>
   <script src="/js/pages.js?v=4"></script>
   <script src="/js/lists.js?v=3"></script>
   <script src="/js/report.js?v=3"></script>
   <script src="/js/teacherlog.js?v=1"></script>
-  <script src="/js/workspace.js?v=3"></script>
+  <script src="/js/workspace.js?v=4"></script>
   <script src="/js/promotion.js?v=3"></script>
   <script src="/js/guide-pdf.js?v=2"></script>
 </body>

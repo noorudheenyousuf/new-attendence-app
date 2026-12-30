@@ -174,9 +174,9 @@ html, body { background-color: #08262d; }
   --glass: linear-gradient(165deg, rgba(24,124,111,.86), rgba(11,59,64,.9) 45%, rgba(8,38,45,.94)); --go: #5fe0bd; --on-go: #06302b; color-scheme: dark; }
 .glass.glass:not(.hidden) { display: flex; align-items: flex-end !important; justify-content: center; padding: 0 !important; overflow: hidden; background: rgba(4,24,28,.5) !important; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 .glass.glass > div:first-child { position: relative; width: 100%; max-width: 34rem; max-height: 92dvh !important; margin: 0 !important; border-radius: 30px 30px 0 0 !important; border: 0 !important; color: #fff; background: var(--glass) !important; -webkit-backdrop-filter: blur(22px) saturate(160%) !important; backdrop-filter: blur(22px) saturate(160%) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 -18px 50px -12px rgba(4,24,28,.6) !important; animation: glass-up .34s cubic-bezier(.22, 1, .36, 1) !important; }
-.glass > div:first-child:not(.overflow-hidden, .mobile-bottom-sheet, .spm-dialog) { overflow-y: auto; overscroll-behavior: contain; }
+.glass > div:first-child:not(.overflow-hidden, .mobile-bottom-sheet) { overflow-y: auto; overscroll-behavior: contain; }
 .glass > div:first-child:is(.p-5, .p-6, .p-4) { padding-bottom: calc(20px + env(safe-area-inset-bottom)) !important; }
-.glass > div:first-child:not(.home-sheet-panel, .mobile-bottom-sheet, .spm-dialog)::before { content: ''; display: block; flex-shrink: 0; width: 42px; height: 5px; margin: -8px auto 12px; border-radius: 9px; background: rgba(255,255,255,.3); }
+.glass > div:first-child:not(.home-sheet-panel, .mobile-bottom-sheet)::before { content: ''; display: block; flex-shrink: 0; width: 42px; height: 5px; margin: -8px auto 12px; border-radius: 9px; background: rgba(255,255,255,.3); }
 .glass > div:first-child:not(.p-5, .p-6, .p-4)::before { margin-top: 10px !important; margin-bottom: 0 !important; }
 .glass > div > .absolute.pointer-events-none { display: none; }
 @keyframes glass-up { from { transform: translateY(100%); } }
@@ -191,13 +191,9 @@ html, body { background-color: #08262d; }
 .glass select option { color: #fff; background: #0b3b40; }
 .glass :is(input[type=radio], input[type=checkbox]) { accent-color: var(--go); }
 /* The main button of a sheet */
-.glass.glass :is(.custom-gradient-btn, .home-cta, .rep-show, .spm-btn:not(.spm-btn-secondary), button[type=submit], button:is(.bg-emerald-500, .bg-emerald-600, .bg-teal-600, .bg-cyan-400, .bg-cyan-600, .bg-sky-600, .bg-blue-600, .bg-indigo-600, .bg-violet-600, .from-cyan-400, .from-teal-600, .from-emerald-500, .from-emerald-600, .from-indigo-600, .from-violet-600), button[class~="bg-[#12796f]"], button[class~="from-[#12796f]"]) { color: var(--on-go) !important; background: var(--go) !important; border-color: transparent !important; box-shadow: 0 12px 24px -14px rgba(0,0,0,.6) !important; }
+.glass.glass :is(.custom-gradient-btn, .home-cta, .rep-show, button[type=submit], button:is(.bg-emerald-500, .bg-emerald-600, .bg-teal-600, .bg-cyan-400, .bg-cyan-600, .bg-sky-600, .bg-blue-600, .bg-indigo-600, .bg-violet-600, .from-cyan-400, .from-teal-600, .from-emerald-500, .from-emerald-600, .from-indigo-600, .from-violet-600), button[class~="bg-[#12796f]"], button[class~="from-[#12796f]"]) { color: var(--on-go) !important; background: var(--go) !important; border-color: transparent !important; box-shadow: 0 12px 24px -14px rgba(0,0,0,.6) !important; }
 .glass .home-picks button.on, .glass :is(.rep-quick, .rep-months, .pick-list) [aria-pressed="true"] { color: var(--on-go) !important; background: var(--go) !important; }
 .glass .home-cal-head > button:not(.home-cal-title), .glass .home-cal-title em { color: var(--go) !important; }
-.glass .spm-dialog { --spm-ink: #fff; --spm-mute: #bcd8d3; --spm-line: rgba(255,255,255,.15); --spm-card: rgba(255,255,255,.07); --spm-navy: #8fdcc7; --spm-teal: #5fe0bd; --spm-green: #5fe0bd; --spm-red: #ff9b8c; --spm-amber: #f3c56b; }
-.glass .spm-hero { background: none; }
-.glass .spm-ring b { background: #0f4a4b; }
-.glass .spm-foot { background: rgba(8,38,45,.35); }
 /* The sheet for printing keeps its white paper */
 #modal-student-a4-preview { background: rgba(8,38,45,.88); }
 /* Boxes, icons and warnings inside a sheet, made for white paper before */
