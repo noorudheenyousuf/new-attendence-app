@@ -14,7 +14,7 @@ let pwEditStudentObjId = null;
 
 // ---- Theme helpers ----
 const PINK_THEME_COLOR = '#be185d';
-const TEAL_THEME_COLOR = '#245b70';
+const TEAL_THEME_COLOR = '#0b3b40';
 let _originalThemeColor = null;
 
 function applyPinkTheme() {

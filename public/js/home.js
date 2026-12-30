@@ -4,11 +4,12 @@
 
 const HOME_TEXT = {
   en: {
-    salam: 'Assalamu Alaikum', backToday: 'Back to Today', liveNow: 'LIVE NOW', next: 'NEXT',
-    students: 'students', notMarked: 'not marked yet', markedState: 'attendance marked', present: 'present',
-    mark: 'Mark Attendance', view: 'View Attendance', markPending: 'Mark next pending', markEarly: 'Mark early',
-    startsIn: 'starts in', pending: 'classes pending', onePending: 'class pending', allMarked: 'All classes marked',
-    classes: 'classes', oneClass: 'class', marked: 'marked', markedBadge: 'Marked', now: 'Now', markShort: 'Mark', notMarkedShort: 'Not marked',
+    salam: 'Assalamu Alaikum', backToday: 'Back to Today',
+    present: 'present',
+    todayAttendance: "Today's attendance", all: 'All', pendingBadge: 'Pending', upNext: 'Up next', doneShort: 'Done', emptyGroup: 'Nothing here',
+    mark: 'Mark attendance', markPending: 'Mark next pending',
+    pending: 'classes pending', onePending: 'class pending', allMarked: 'All classes marked',
+    classes: 'classes', oneClass: 'class', marked: 'marked', markedBadge: 'Marked', now: 'Now', markShort: 'Mark',
     todays: "Today's classes", daysClasses: 'Classes', viewAll: 'View all', showLess: 'Show less',
     noClasses: 'No classes scheduled', noClassesSub: 'There is nothing on your timetable for this day.',
     goAttendance: 'Go to Attendance', loading: 'Loading classes…', failed: 'Could not load the timetable.', retry: 'Try again',
@@ -19,11 +20,12 @@ const HOME_TEXT = {
     earlyText: 'This class has not started yet. Mark attendance now?', markNow: 'Mark now', notNow: 'Not now'
   },
   ml: {
-    salam: 'അസ്സലാമു അലൈക്കും', backToday: 'ഇന്നിലേക്ക്', liveNow: 'ഇപ്പോൾ', next: 'അടുത്തത്',
-    students: 'വിദ്യാർത്ഥികൾ', notMarked: 'ഹാജർ എടുത്തിട്ടില്ല', markedState: 'ഹാജർ എടുത്തു', present: 'ഹാജർ',
-    mark: 'ഹാജർ എടുക്കുക', view: 'ഹാജർ കാണുക', markPending: 'ബാക്കിയുള്ളത് എടുക്കുക', markEarly: 'നേരത്തെ എടുക്കുക',
-    startsIn: 'തുടങ്ങാൻ ബാക്കി', pending: 'ക്ലാസുകൾ ബാക്കി', onePending: 'ക്ലാസ് ബാക്കി', allMarked: 'എല്ലാ ക്ലാസും എടുത്തു',
-    classes: 'ക്ലാസുകൾ', oneClass: 'ക്ലാസ്', marked: 'എടുത്തു', markedBadge: 'എടുത്തു', now: 'ഇപ്പോൾ', markShort: 'എടുക്കുക', notMarkedShort: 'എടുത്തിട്ടില്ല',
+    salam: 'അസ്സലാമു അലൈക്കും', backToday: 'ഇന്നിലേക്ക്',
+    present: 'ഹാജർ',
+    todayAttendance: 'ഇന്നത്തെ ഹാജർ', all: 'എല്ലാം', pendingBadge: 'ബാക്കി', upNext: 'അടുത്തത്', doneShort: 'കഴിഞ്ഞു', emptyGroup: 'ഇവിടെ ഒന്നുമില്ല',
+    mark: 'ഹാജർ എടുക്കുക', markPending: 'ബാക്കിയുള്ളത് എടുക്കുക',
+    pending: 'ക്ലാസുകൾ ബാക്കി', onePending: 'ക്ലാസ് ബാക്കി', allMarked: 'എല്ലാ ക്ലാസും എടുത്തു',
+    classes: 'ക്ലാസുകൾ', oneClass: 'ക്ലാസ്', marked: 'എടുത്തു', markedBadge: 'എടുത്തു', now: 'ഇപ്പോൾ', markShort: 'എടുക്കുക',
     todays: 'ഇന്നത്തെ ക്ലാസുകൾ', daysClasses: 'ക്ലാസുകൾ', viewAll: 'എല്ലാം കാണുക', showLess: 'ചുരുക്കുക',
     noClasses: 'ക്ലാസുകളില്ല', noClassesSub: 'ഈ ദിവസം നിങ്ങളുടെ ടൈംടേബിളിൽ ക്ലാസില്ല.',
     goAttendance: 'ഹാജർ പേജിലേക്ക്', loading: 'ക്ലാസുകൾ എടുക്കുന്നു…', failed: 'ടൈംടേബിൾ ലഭിച്ചില്ല.', retry: 'വീണ്ടും ശ്രമിക്കുക',
@@ -43,6 +45,7 @@ const homeState = {
   students: null,
   teacherCount: null,
   error: false,
+  filter: 'all',     // all | pending | marked
   expanded: false
 };
 let homeRequest = null;
@@ -186,95 +189,71 @@ function homeButton(label, action, index, secondary) {
   return `<button type="button" class="home-cta${secondary ? ' secondary' : ''}" data-home="${action}" data-index="${index ?? ''}">${escapeHtml(label)} ${HOME_ARROW}</button>`;
 }
 
-function homeHeroHtml(slots) {
-  const marked = slots.filter(s => s.status === 'marked').length;
-  const missed = slots.filter(s => s.status === 'missed');
-  const today = formatLocalDate(new Date());
-  const isToday = homeState.date === today;
-  const dateLabel = homeParseDate(homeState.date).toLocaleDateString(homeLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
-  const ring = `<button type="button" class="home-ring" data-home="marked-list" style="--p:${slots.length ? Math.round(marked / slots.length * 100) : 0}%">
-      <span><b>${marked}/${slots.length}</b><small>${escapeHtml(ht('marked'))}</small></span></button>`;
-  const card = (badge, tone, title, meta, button) =>
-    `<span class="home-badge ${tone}">${badge}</span>
-     <div class="home-now"><div><h3>${title}</h3><p>${meta}</p></div>${ring}</div>${button}`;
-
-  const live = slots.find(s => s.live && s.status === 'now') || slots.find(s => s.live);
-  const focus = live || (isToday ? slots.find(s => s.status === 'upcoming' && s.wait !== null) : null);
-
-  if (focus) {
-    const index = slots.indexOf(focus);
-    const range = `${homeClock(focus.startMin)} – ${homeClock(focus.endMin)}`;
-    const title = `${escapeHtml(focus.subject)}<br>${escapeHtml(homeClassLabel(focus.class))}`;
-    const count = (homeState.students || []).filter(s => isClassEqual(s.class, focus.class)).length;
-    const countText = count ? `${count} ${ht('students')} · ` : '';
-    if (live) {
-      const done = focus.status === 'marked';
-      return card(`<i></i>${ht('liveNow')} · ${range}`, 'live', title,
-        escapeHtml(countText + ht(done ? 'markedState' : 'notMarked')),
-        homeButton(ht(done ? 'view' : 'mark'), 'open', index));
-    }
-    const pending = missed.length ? slots.indexOf(missed[0]) : -1;
-    return card(`<i></i>${ht('next')} · ${range}`, 'soon', title,
-      escapeHtml(countText + `${ht('startsIn')} ${homeDuration(focus.wait)}`),
-      pending >= 0 ? homeButton(ht('markPending'), 'open', pending) : homeButton(ht('markEarly'), 'early', index, true));
-  }
-
-  const summary = `${slots.length} ${ht(slots.length === 1 ? 'oneClass' : 'classes')} · ${marked} ${ht('marked')}`;
-  if (missed.length) {
-    return card(escapeHtml(dateLabel), 'soon', `${missed.length} ${escapeHtml(ht(missed.length === 1 ? 'onePending' : 'pending'))}`,
-      escapeHtml(summary), homeButton(ht('markPending'), 'open', slots.indexOf(missed[0])));
-  }
-  const allDone = marked === slots.length;
-  return card(escapeHtml(dateLabel), 'live', escapeHtml(allDone ? ht('allMarked') : `${slots.length} ${ht(slots.length === 1 ? 'oneClass' : 'classes')}`),
-    escapeHtml(summary), '');
+// The class the page points at: the live one, else the next to start, else the first left unmarked
+function homeFocus(slots) {
+  return slots.find(s => s.status === 'now') || slots.find(s => s.status === 'upcoming' && s.wait !== null) ||
+    slots.find(s => s.status !== 'marked');
 }
 
-function homeRowHtml(slot, index, isNext) {
-  let state = '';
-  let note = '';
-  if (slot.status === 'marked') {
-    const sum = slot.record.summary;
-    if (homeState.date < formatLocalDate(new Date()) && sum && sum.total) note = ` · ${sum.present}/${sum.total} ${ht('present')}`;
-    state = `<span class="home-pill">✓ ${escapeHtml(ht('markedBadge'))}</span>`;
-  } else if (slot.status === 'now') {
-    state = `<span class="home-count live"><u></u>${escapeHtml(ht('now'))}</span>`;
-  } else if (slot.status === 'missed') {
-    note = ` · ${ht('notMarkedShort')}`;
-    state = `<span class="home-mark">${escapeHtml(ht('markShort'))}</span>`;
-  } else if (slot.wait !== null) {
-    state = `<span class="home-count${isNext ? ' blink' : ''}"><u></u>${homeDuration(slot.wait)}</span>`;
-  }
-  return `<button type="button" class="home-row ${slot.status}" data-home="${slot.status === 'upcoming' ? 'early' : 'open'}" data-index="${index}">
-      <time>${homeClock(slot.startMin)}</time><i class="home-dot"></i>
-      <span class="home-what"><b>${escapeHtml(slot.subject)}</b><small>${escapeHtml(homeClassLabel(slot.class) + note)}</small></span>
-      ${state}</button>`;
+function homeHeroHtml(slots) {
+  const marked = slots.filter(s => s.status === 'marked').length;
+  const pending = slots.length - marked;
+  const isToday = homeState.date === formatLocalDate(new Date());
+  const tag = isToday ? ht('todayAttendance')
+    : homeParseDate(homeState.date).toLocaleDateString(homeLocale(), { weekday: 'long', day: 'numeric', month: 'long' });
+  const title = pending ? `${pending} ${ht(pending === 1 ? 'onePending' : 'pending')}` : ht('allMarked');
+  const next = slots.find(s => s.status === 'now') || slots.find(s => s.status === 'missed') || homeFocus(slots);
+  return `<div class="home-sum"><div><span class="home-tag">${escapeHtml(tag)}</span>
+      <h3>${escapeHtml(title)}</h3><p>${escapeHtml(`${slots.length} ${ht(slots.length === 1 ? 'oneClass' : 'classes')} · ${marked} ${ht('marked')}`)}</p></div>
+      <button type="button" class="home-ring" data-home="marked-list" style="--p:${Math.round(marked / slots.length * 100)}%">
+        <span><b>${marked}/${slots.length}</b><small>${escapeHtml(ht('marked'))}</small></span></button></div>
+    ${next ? homeButton(ht('markPending'), next.status === 'upcoming' ? 'early' : 'open', slots.indexOf(next)) : ''}`;
+}
+
+const HOME_CLOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+
+function homeRowHtml(slot, index, isFocus) {
+  const done = slot.status === 'marked';
+  const sum = done && slot.record.summary;
+  const note = sum && sum.total && homeState.date < formatLocalDate(new Date()) ? ` · ${sum.present}/${sum.total} ${ht('present')}` : '';
+  const time = slot.startMin === null ? '—' : `${homeClock(slot.startMin)} – ${homeClock(slot.endMin)}`;
+  let pill = ht(done ? 'markedBadge' : 'pendingBadge');
+  if (slot.status === 'now') pill = `<u></u>${ht('now')}`;
+  else if (slot.wait !== null) pill = `${isFocus ? `<u></u>${ht('upNext')} · ` : ''}${homeDuration(slot.wait)}`;
+  const button = `<button type="button" class="home-mark">${done ? '✓ ' : ''}${escapeHtml(ht(done ? 'doneShort' : isFocus ? 'mark' : 'markShort'))}${isFocus ? ` ${HOME_ARROW}` : ''}</button>`;
+  return `<div class="home-row ${slot.status}${isFocus ? ' focus' : ''}"><i class="home-dot"></i>
+    <div class="home-box" data-home="${slot.status === 'upcoming' ? 'early' : 'open'}" data-index="${index}">
+      <div class="home-when"><time>${HOME_CLOCK}${time}</time><span class="home-pill">${pill}</span></div>
+      <div class="home-line"><span class="home-letter" aria-hidden="true">${escapeHtml([...String(slot.subject).trim()][0] || '')}</span>
+        <span class="home-what"><b>${escapeHtml(slot.subject)}</b><small>${escapeHtml(homeClassLabel(slot.class) + note)}</small></span>${isFocus ? '' : button}</div>
+      ${isFocus ? button : ''}</div></div>`;
 }
 
 function homeListHtml(slots) {
   const today = formatLocalDate(new Date());
-  const isPast = homeState.date < today;
-  const next = slots.find(s => s.status === 'upcoming' && s.wait !== null);
-  let shown = slots;
+  const groups = { all: slots, pending: slots.filter(s => s.status !== 'marked'), marked: slots.filter(s => s.status === 'marked') };
+  const focus = homeState.date === today ? homeFocus(slots) : null;
+  let shown = groups[homeState.filter];
   let toggle = '';
 
-  if (isPast) {
+  if (homeState.date < today) {
     // Past days show everything, with the classes still to be marked first
-    shown = [...slots].sort((a, b) => (a.status === 'marked') - (b.status === 'marked'));
-  } else if (slots.length > 3) {
+    shown = [...shown].sort((a, b) => (a.status === 'marked') - (b.status === 'marked'));
+  } else if (shown.length > 3) {
     if (!homeState.expanded) {
-      let focus = slots.findIndex(s => s.live);
-      if (focus < 0) focus = next ? slots.indexOf(next) : (homeState.date === today ? slots.length - 1 : 0);
-      const start = Math.min(Math.max(focus - 1, 0), slots.length - 3);
-      shown = slots.slice(start, start + 3);
+      const start = Math.min(Math.max(shown.indexOf(focus), 0), shown.length - 3);
+      shown = shown.slice(start, start + 3);
     }
-    toggle = `<button type="button" class="home-toggle" data-home="toggle">${homeState.expanded
-      ? `${escapeHtml(ht('showLess'))} ▴` : `${escapeHtml(ht('viewAll'))} ▾`}</button>`;
+    toggle = `<button type="button" class="home-toggle" data-home="toggle">${escapeHtml(ht(homeState.expanded ? 'showLess' : 'viewAll'))}</button>`;
   }
 
   const title = homeState.date === today ? ht('todays')
     : `${homeParseDate(homeState.date).toLocaleDateString(homeLocale(), { weekday: 'long' })} · ${ht('daysClasses')}`;
+  const tabs = [['all', 'all'], ['pending', 'pendingBadge'], ['marked', 'markedBadge']].map(([key, label]) =>
+    `<button type="button" data-home="filter" data-filter="${key}" aria-pressed="${homeState.filter === key}">${escapeHtml(ht(label))} · ${groups[key].length}</button>`).join('');
   return `<div class="home-list-head"><h4>${escapeHtml(title)}</h4>${toggle}</div>
-    ${shown.map(s => homeRowHtml(s, slots.indexOf(s), s === next)).join('')}`;
+    <div class="home-tabs">${tabs}</div>
+    ${shown.map(s => homeRowHtml(s, slots.indexOf(s), s === focus)).join('') || `<p class="home-empty">${escapeHtml(ht('emptyGroup'))}</p>`}`;
 }
 
 function renderHome() {
@@ -308,7 +287,7 @@ function renderHome() {
   }
   const slots = homeSlotsWithStatus();
   if (!slots.length) {
-    hero.innerHTML = `<div class="home-now"><div><h3>${escapeHtml(ht('noClasses'))}</h3><p>${escapeHtml(ht('noClassesSub'))}</p></div></div>
+    hero.innerHTML = `<div class="home-sum"><div><h3>${escapeHtml(ht('noClasses'))}</h3><p>${escapeHtml(ht('noClassesSub'))}</p></div></div>
       ${homeButton(ht('goAttendance'), 'attendance', null, true)}`;
     return;
   }
@@ -326,6 +305,7 @@ function homeClick(event) {
   if (action === 'open' && slot) jumpToTakeAttendance(slot.class, slot.subject);
   else if (action === 'early' && slot) openHomeEarlySheet(slot);
   else if (action === 'toggle') { homeState.expanded = !homeState.expanded; renderHome(); }
+  else if (action === 'filter') { homeState.filter = target.dataset.filter; homeState.expanded = false; renderHome(); }
   else if (action === 'marked-list') openTodayMarkedModal();
   else if (action === 'retry') { homeState.slots = null; loadHomeDashboard(); }
   else if (action === 'attendance') { syncAttendanceDateWithActiveDate(); selectTab('attendance'); }

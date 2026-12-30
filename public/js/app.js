@@ -6996,6 +6996,7 @@ async function selectTab(tab) {
   if (activeEl) activeEl.classList.remove('hidden');
   document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'announcements-board', 'messages'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
+  document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
 
   // Revert pink theme when leaving workspace
@@ -13401,6 +13402,8 @@ function switchStudentPortalTab(tab, subTab) {
     const content = document.getElementById(`sp-content-${t}`);
 
     if (bBtn) {
+      if (t === activeBottomTab) bBtn.setAttribute('aria-current', 'page');
+      else bBtn.removeAttribute('aria-current');
       if (t === activeBottomTab) {
         bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#245b70] dark:text-cyan-400 font-black tab-transition scale-105";
       } else {

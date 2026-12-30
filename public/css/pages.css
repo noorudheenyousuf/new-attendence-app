@@ -1,6 +1,6 @@
 /* ================= ATTENDANCE, NOTICES, EVENTS AND MESSAGES PAGES ================= */
 
-#app-shell { --cta: linear-gradient(110deg, #127a80, #148f79); --lift: 0 1px 2px rgba(11,47,61,.05), 0 14px 34px -16px rgba(11,47,61,.32); --soft: #e8f1f2; }
+#app-shell { --cta: linear-gradient(120deg, #0b3b40, #168a7a); --lift: 0 1px 2px rgba(11,47,61,.05), 0 14px 34px -16px rgba(11,47,61,.32); --soft: #e8f1f2; }
 .dark #app-shell { --soft: #20353f; }
 .workspace-pink-mode #app-shell { --cta: linear-gradient(110deg, #db2777, #e11d48); }
 .tone-teal { background: linear-gradient(135deg, #0f7f86, #1fb894); }
@@ -16,7 +16,7 @@
 .pg-view button { touch-action: manipulation; }
 .pg-view button:focus-visible, .pg-view summary:focus-visible { outline: 3px solid #1fb894; outline-offset: 2px; }
 .pg-view svg { width: 18px; height: 18px; flex-shrink: 0; }
-.pg-top { background: var(--home-teal); color: #fff; margin: 0 -0.75rem; padding: 8px 14px 60px; border-radius: 0 0 32px 32px; }
+.pg-top { color: #fff; margin: 0 -0.75rem; padding: 8px 14px 60px; border-radius: 0 0 36px 36px; }
 .pg-body { position: relative; margin-top: -46px; }
 .pg-card { background: var(--card-bg); border-radius: 24px; box-shadow: var(--lift); }
 .pg-tile { width: 42px; height: 42px; flex-shrink: 0; display: grid; place-items: center; border-radius: 15px; color: #fff; }
@@ -61,7 +61,7 @@
 .att-week i { width: 5px; height: 5px; margin-top: 1px; border-radius: 50%; }
 .att-week .marked i { background: #19b394; }
 .att-week .later { opacity: .4; }
-.att-week [aria-current] { opacity: 1; color: #fff; background: var(--cta); box-shadow: 0 10px 18px -9px #127a80; }
+.att-week [aria-current] { opacity: 1; color: #fff; background: var(--cta); box-shadow: 0 10px 18px -9px #12796f; }
 .att-week [aria-current] small { color: rgba(255,255,255,.85); }
 .att-week [aria-current].marked i { background: #fff; }
 
@@ -210,7 +210,7 @@
 .brd-dock button { pointer-events: auto; }
 .pg-head > span { display: flex; gap: 8px; }
 .pg-none .pg-icon { margin: 12px auto 0; }
-.brd-add:not(.hidden) { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 19px; color: #fff; background: var(--cta); box-shadow: 0 14px 24px -8px #127a80; }
+.brd-add:not(.hidden) { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 19px; color: #fff; background: var(--cta); box-shadow: 0 14px 24px -8px #12796f; }
 .brd-add svg { width: 24px; height: 24px; stroke-width: 2.6; }
 
 /* ---------------- Messages: the list scrolls between a fixed head and the writing box ---------------- */
@@ -359,7 +359,7 @@
 .rep-end strong { display: block; font-size: 20px; line-height: 1.15; font-weight: 800; letter-spacing: -.03em; }
 .rep-end strong small { margin-left: 1px; font-size: 12px; letter-spacing: 0; color: var(--text-sub); }
 .rep-end em { font-size: 12px; font-style: normal; font-weight: 600; color: var(--text-sub); white-space: nowrap; }
-.rep-retry, .rep-show { width: 100%; min-height: 50px; margin-top: 16px; border-radius: 17px; background: linear-gradient(110deg, #127a80, #148f79); color: #fff; font-size: 15px; font-weight: 700; }
+.rep-retry, .rep-show { width: 100%; min-height: 50px; margin-top: 16px; border-radius: 17px; background: linear-gradient(120deg, #0b3b40, #168a7a); color: #fff; font-size: 15px; font-weight: 700; }
 .rep-show:disabled { opacity: .45; }
 
 /* The sheets sit outside #app-shell */
@@ -377,7 +377,7 @@
 .rep-quick button { min-height: 42px; padding: 4px; border-radius: 14px; background: var(--soft); font-size: 12.5px; line-height: 1.2; font-weight: 700; }
 .rep-months { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
 .rep-months button { min-height: 50px; border-radius: 17px; border: 1.5px solid var(--border-color); font-size: 14px; font-weight: 700; }
-.rep-months button[aria-pressed="true"] { border-color: transparent; background: linear-gradient(110deg, #127a80, #148f79); color: #fff; box-shadow: 0 8px 16px -9px #127a80; }
+.rep-months button[aria-pressed="true"] { border-color: transparent; background: linear-gradient(120deg, #0b3b40, #168a7a); color: #fff; box-shadow: 0 8px 16px -9px #12796f; }
 .rep-months button:disabled { opacity: .35; }
 .rep-who { display: flex; align-items: center; gap: 12px; }
 .rep-who > div { flex: 1; min-width: 0; }
@@ -423,6 +423,6 @@
 .pick-list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .pick-list button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 54px; padding: 6px 10px; border-radius: 17px; border: 1.5px solid var(--border-color); font-size: 15px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
 .pick-list button[hidden] { display: none; }
-.pick-list button[aria-pressed="true"] { border-color: transparent; background: linear-gradient(110deg, #127a80, #148f79); color: #fff; box-shadow: 0 8px 16px -9px #127a80; }
+.pick-list button[aria-pressed="true"] { border-color: transparent; background: linear-gradient(120deg, #0b3b40, #168a7a); color: #fff; box-shadow: 0 8px 16px -9px #12796f; }
 .pick-list button:active { transform: scale(.97); }
 .pick-list svg { flex-shrink: 0; width: 16px; height: 16px; stroke-width: 3; }
