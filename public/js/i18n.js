@@ -1037,19 +1037,13 @@ const APP_PHRASES_ML = {
   "Loading teachers...": "ലോഡ് ചെയ്യുന്നു...",
 
   // Outcomers (new registrations)
-  "Review, verify, and enroll students who submitted their details via registration links.": "ഫോം അയച്ചവരെ പരിശോധിച്ച് ക്ലാസിൽ ചേർക്കാം.",
   "Links": "ലിങ്കുകൾ",
   "Pending": "ബാക്കി",
-  "Pending Verification": "പരിശോധിക്കാനുള്ളവ",
-  "Enrolled & Verified": "ചേർത്തവർ",
-  "Not Approved": "അംഗീകരിക്കാത്തവ",
-  "All Submissions": "എല്ലാം",
+  "Not Approved": "നിരസിച്ചവ",
   "Loading outcomer submissions...": "ലോഡ് ചെയ്യുന്നു...",
-  "No Outcomers Found": "അപേക്ഷകളില്ല",
   "Approve & Add": "അംഗീകരിച്ച് ചേർക്കുക",
   "Approve": "അംഗീകരിക്കുക",
   "Reject": "നിരസിക്കുക",
-  "Student Submission Details": "അപേക്ഷയുടെ വിവരങ്ങൾ",
   "Complete registration information submitted by the student": "വിദ്യാർത്ഥി നൽകിയ വിവരങ്ങൾ",
 
   // Personal Workspace
@@ -1484,6 +1478,24 @@ const APP_PHRASES_ML = {
   "Add student": "ചേർക്കുക",
   "Add teacher": "ടീച്ചറെ ചേർക്കുക",
   "Add subject": "വിഷയം ചേർക്കുക",
+  "Enrolled": "ചേർത്തവർ",
+  "Search name, class or ID": "പേര്, ക്ലാസ്, ഐഡി തിരയുക",
+  "No match found": "ഒന്നും കണ്ടില്ല",
+  "Nothing waiting for approval": "പുതിയ അപേക്ഷകളില്ല",
+  "No students here yet": "ഇവിടെ ആരുമില്ല",
+  "Move back to pending": "ബാക്കിയിലേക്ക് മാറ്റുക",
+  "Moved back to pending": "ബാക്കിയിലേക്ക് മാറ്റി",
+  "Not filled": "എഴുതിയിട്ടില്ല",
+  "Submitted on": "അയച്ചത്",
+  "Reason": "കാരണം",
+  "Reason (optional)": "കാരണം (വേണമെങ്കിൽ)",
+  "Teacher: —": "ടീച്ചർ: —",
+  "Less": "ചുരുക്കുക",
+  "Refresh submissions": "പുതുക്കുക",
+  "The student will see a message to verify their details and submit again.": "വിവരങ്ങൾ ശരിയാക്കി വീണ്ടും അയക്കാൻ വിദ്യാർത്ഥിക്ക് സന്ദേശം കാണാം.",
+  "Father's Mobile": "പിതാവിന്റെ ഫോൺ",
+  "Previous School / College": "മുൻ സ്കൂൾ / കോളേജ്",
+  "Rank / Merit": "റാങ്ക്",
   "Search teachers": "അധ്യാപകരെ തിരയുക",
   "Tap a person to edit, change role, reset password or remove.": "മാറ്റം വരുത്താൻ ആളുടെ പേരിൽ തൊടുക.",
   "No match": "ആരുമില്ല",
@@ -1565,7 +1577,11 @@ const APP_PATTERNS_ML = [
   [/^(\d+)\/(\d+) Present \((.+)\)$/, '$2-ൽ $1 ഹാജർ ($3)'],
   [/^(\w+day)'s Schedule \((\d+) Class(?:es)?\)$/, (m, d, n) => `${APP_PHRASES_ML[d] || d} (${n} ക്ലാസ്)`],
   [/^(\d+) (student|teacher|class|subject)(?:e?s)?$/, (m, n, what) => `${n} ${{ student: 'വിദ്യാർത്ഥികൾ', teacher: 'അധ്യാപകർ', class: 'ക്ലാസ്', subject: 'വിഷയം' }[what]}`],
+  [/^(\d+) waiting for approval$/, 'അനുമതി കാത്ത് $1'],
+  [/^Reject (.+)\?$/, '$1: നിരസിക്കണോ?'],
   [/^\+(\d+) more$/, '+$1 കൂടി'],
+  [/^Roll (\d+)$/, 'റോൾ $1'],
+  [/^ID (\d+)$/, 'ഐഡി $1'],
   [/^Roll (\S*) · ID (\S+)$/, 'റോൾ $1 · ഐഡി $2'],
   [/^TOTAL: (\d+)$/, 'ആകെ: $1'],
   [/^Teacher: (.+)$/, (m, name) => `ടീച്ചർ: ${name === 'Not Assigned' ? 'ഇല്ല' : name}`],
@@ -1637,7 +1653,7 @@ let currentAppLanguage = 'en';
 let i18nObserver = null;
 
 // Printed records, the English guide and the PDF guide keep their own language
-const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet, textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
+const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet:not(.ls-sheet), textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
 
 function getAppLanguage() {
   try {
@@ -1816,11 +1832,8 @@ function applyTranslations(lang) {
     walkAndTranslateDOM(document.body, lang);
   }
 
-  // 5. Update badge in Profile -> Account Settings
-  const badge = document.getElementById('current-language-badge');
-  if (badge) {
-    badge.textContent = lang === 'ml' ? 'മലയാളം' : 'English';
-  }
+  // 5. Language buttons in Profile -> Settings
+  ['en', 'ml'].forEach(l => document.getElementById(`lang-btn-${l}`)?.setAttribute('aria-pressed', String(l === lang)));
 
   // 6. Update header action language button
   const headerLangText = document.getElementById('header-language-text');

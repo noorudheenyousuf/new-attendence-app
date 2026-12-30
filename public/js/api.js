@@ -786,10 +786,17 @@ const API = {
     });
   },
 
-  async rejectOutcomer(id, permanent = false) {
+  async rejectOutcomer(id, permanent = false, reason = '') {
     const qs = permanent ? '?permanent=true' : '';
     return this.request(`/students/outcomers/${id}/reject${qs}`, {
-      method: 'DELETE'
+      method: 'DELETE',
+      body: JSON.stringify({ reason })
+    });
+  },
+
+  async restoreOutcomer(id) {
+    return this.request(`/students/outcomers/${id}/restore`, {
+      method: 'PUT'
     });
   },
 

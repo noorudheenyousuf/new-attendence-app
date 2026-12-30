@@ -657,6 +657,7 @@ router.put('/outcomers/:id/approve', authMiddleware, async (req, res) => {
     }
 
     student.registrationStatus = 'approved';
+    student.rejectionReason = '';
     student.academicStatus = {
       ...(student.academicStatus || {}),
       admissionStatus: 'Confirmed'
@@ -707,6 +708,7 @@ router.delete('/outcomers/:id/reject', authMiddleware, async (req, res) => {
       await Student.retireStudentId(student);
     } else {
       student.registrationStatus = 'rejected';
+      student.rejectionReason = String(req.body?.reason || '').trim().slice(0, 300);
       student.academicStatus = {
         ...(student.academicStatus || {}),
         admissionStatus: 'Not Approved'
@@ -730,6 +732,42 @@ router.delete('/outcomers/:id/reject', authMiddleware, async (req, res) => {
         ? `Submission for ${studentName} permanently removed.`
         : `Submission for ${studentName} has been marked as Not Approved.`
     });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   PUT /api/students/outcomers/:id/restore
+// @desc    Moves a submission that was not approved back to pending
+router.put('/outcomers/:id/restore', authMiddleware, async (req, res) => {
+  try {
+    const student = await findOutcomer(req.params.id, ['rejected']);
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Outcomer student not found' });
+    }
+    student.registrationStatus = 'pending';
+    student.rejectionReason = '';
+    student.academicStatus = {
+      ...(student.academicStatus || {}),
+      admissionStatus: 'Pending Verification'
+    };
+    await student.save();
+    // Rejecting cleared this link; put it back unless the login has moved on
+    if (student.userId) {
+      await User.updateOne({ _id: student.userId, studentRef: null }, { studentRef: student._id });
+    }
+
+    await ActivityLog.create({
+      action: `Outcomer Moved Back To Pending: ${student.name}`,
+      details: `Class: ${student.class}`,
+      performedBy: req.user ? req.user.name : 'Teacher',
+      performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
+      role: req.user ? req.user.role : 'teacher',
+      entityType: 'student',
+      entityId: student._id.toString()
+    });
+
+    res.json({ success: true, data: student, message: 'Moved back to pending' });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }

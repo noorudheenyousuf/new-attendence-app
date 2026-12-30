@@ -123,6 +123,12 @@ const studentSchema = new mongoose.Schema({
     enum: ['pending', 'approved', 'rejected'],
     default: 'approved'
   },
+  rejectionReason: {
+    type: String,
+    trim: true,
+    maxlength: 300,
+    default: ''
+  },
   lifecycleStatus: {
     type: String,
     enum: ['active', 'alumni', 'tc'],

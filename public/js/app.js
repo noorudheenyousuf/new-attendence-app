@@ -5854,7 +5854,7 @@ async function selectTab(tab) {
     previousAppTab = currentActiveTab;
     currentActiveTab = tab;
   }
-  const allViews = ['home', 'attendance', 'report', 'settings', 'classes', 'subjects', 'students', 'teachers', 'admin', 'edit-profile', 'teacher-log', 'timetable', 'messages', 'announcements-board', 'workspace', 'student-portal', 'outcomers', 'outcomer-details'];
+  const allViews = ['home', 'attendance', 'report', 'settings', 'classes', 'subjects', 'students', 'teachers', 'admin', 'edit-profile', 'teacher-log', 'timetable', 'messages', 'announcements-board', 'workspace', 'student-portal', 'outcomers'];
   allViews.forEach(v => {
     const el = document.getElementById(`view-${v}`);
     if (el) el.classList.add('hidden');
@@ -5862,7 +5862,7 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
@@ -12726,331 +12726,15 @@ async function updateOutcomersBadges() {
       }
     }
 
-    const studentsBadge = document.getElementById('students-outcomers-count');
-    if (studentsBadge) {
-      studentsBadge.textContent = String(count);
-    }
-
-    const headerBadge = document.getElementById('outcomers-header-badge');
-    if (headerBadge) {
-      headerBadge.textContent = `${count} Pending`;
-    }
-
     const filterPendingCount = document.getElementById('outcomers-filter-pending-count');
     if (filterPendingCount) {
       filterPendingCount.textContent = String(count);
+      filterPendingCount.classList.toggle('hidden', !count);
+      document.getElementById('outcomers-count').textContent = `${count} waiting for approval`;
     }
   } catch (err) {
     console.warn('[Outcomers Badges Error]', err);
   }
-}
-
-async function loadOutcomers(status) {
-  if (status) currentOutcomersFilter = status;
-  const container = document.getElementById('outcomers-list-container');
-  if (container) {
-    container.innerHTML = '<div class="p-8 text-center text-xs text-[var(--text-sub)] font-bold">Loading outcomer submissions...</div>';
-  }
-
-  try {
-    const res = await API.getOutcomers(currentOutcomersFilter);
-    currentOutcomersList = res.data || [];
-    renderOutcomers(currentOutcomersList);
-    updateOutcomersBadges();
-  } catch (err) {
-    console.error('[Load Outcomers Error]', err);
-    if (container) {
-      container.innerHTML = `<div class="p-8 text-center text-xs text-rose-500 font-bold">Failed to load outcomers: ${err.message}</div>`;
-    }
-  }
-}
-
-function filterOutcomers(filter) {
-  currentOutcomersFilter = filter;
-  ['pending', 'approved', 'rejected', 'all'].forEach(f => {
-    const btn = document.getElementById(`outcomers-tab-${f}`);
-    if (btn) {
-      if (f === filter) {
-        const activeBg = f === 'rejected' ? 'bg-rose-600' : (f === 'approved' ? 'bg-teal-600' : 'bg-amber-500');
-        btn.className = `px-3 py-2 rounded-xl text-xs font-black ${activeBg} text-white shadow-2xs transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0`;
-      } else {
-        btn.className = "px-3 py-2 rounded-xl text-xs font-bold bg-[var(--card-bg)] text-[var(--text-sub)] hover:text-[var(--text-main)] border border-[var(--border-color)] transition flex items-center gap-1.5 whitespace-nowrap flex-shrink-0";
-      }
-    }
-  });
-  loadOutcomers(filter);
-}
-
-function handleOutcomersSearch(query) {
-  const q = (query || '').toLowerCase().trim();
-  if (!q) {
-    renderOutcomers(currentOutcomersList);
-    return;
-  }
-  const filtered = currentOutcomersList.filter(s => {
-    const name = (s.name || '').toLowerCase();
-    const cls = (s.class || '').toLowerCase();
-    const email = (s.personalDetails?.studentEmail || '').toLowerCase();
-    const phone = (s.familyDetails?.fatherMobile || '').toLowerCase();
-    return name.includes(q) || cls.includes(q) || email.includes(q) || phone.includes(q);
-  });
-  renderOutcomers(filtered);
-}
-
-function renderOutcomers(list) {
-  const container = document.getElementById('outcomers-list-container');
-  if (!container) return;
-
-  if (!list || list.length === 0) {
-    container.innerHTML = `
-      <div class="p-10 text-center rounded-3xl bg-[var(--card-bg)] border border-[var(--border-color)] shadow-sm space-y-2.5">
-        <div class="w-12 h-12 rounded-2xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center mx-auto">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"></polyline></svg>
-        </div>
-        <h4 class="text-sm sm:text-base font-black text-[var(--text-main)]">No Outcomers Found</h4>
-        <p class="text-xs text-[var(--text-sub)] max-w-md mx-auto">
-          ${currentOutcomersFilter === 'pending'
-            ? 'There are no pending student submissions waiting for verification. Share the Student Link above to let students submit their details.'
-            : 'No student registrations match this filter.'}
-        </p>
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = list.map(s => {
-    const status = s.registrationStatus || 'pending';
-    const isPending = status === 'pending';
-    const isRejected = status === 'rejected';
-
-    const borderClass = isPending
-      ? 'border-amber-500/40'
-      : (isRejected ? 'border-rose-500/35' : 'border-[var(--border-color)]');
-
-    const statusBadge = isPending
-      ? '<span class="px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-[11px] uppercase tracking-wide whitespace-nowrap">Pending</span>'
-      : (isRejected
-          ? '<span class="px-2 py-0.5 rounded-lg bg-rose-600 text-white font-black text-[11px] uppercase tracking-wide whitespace-nowrap">Not Approved</span>'
-          : '<span class="px-2 py-0.5 rounded-lg bg-teal-600 text-white font-black text-[11px] uppercase tracking-wide whitespace-nowrap">Enrolled</span>');
-
-    return `
-      <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border ${borderClass} shadow-sm transition-all">
-        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div class="flex items-center gap-3 min-w-0 flex-1">
-            <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '12796f')}" alt="${escapeHtml(s.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click photo to view student profile" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition">
-            <div class="min-w-0 flex-1">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <h4 class="font-black text-sm sm:text-base text-[var(--text-main)] truncate max-w-full">${escapeHtml(s.name)}</h4>
-                ${statusBadge}
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
-                <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/12 text-[#12796f] dark:text-cyan-300 font-extrabold text-[11px] whitespace-nowrap">Class: ${escapeHtml(s.class || 'Unassigned')}</span>
-                <span class="px-2 py-0.5 rounded-lg bg-slate-500/10 text-[var(--text-main)] font-bold text-[11px] whitespace-nowrap">Roll: #${s.roll ?? '-'}</span>
-                <span class="px-2 py-0.5 rounded-lg bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px] whitespace-nowrap">ID: ${escapeHtml(String(s.studentId ?? '-'))}</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Actions -->
-          <div class="flex items-center gap-2 w-full sm:w-auto sm:flex-shrink-0 justify-end flex-wrap">
-            <button type="button" onclick="openOutcomerDetailsPage('${s._id}')" class="px-3.5 py-2 rounded-xl bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] text-[var(--text-main)] font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap">
-              <svg class="w-3.5 h-3.5 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
-              <span>Details</span>
-            </button>
-            ${isPending ? `
-              <button type="button" onclick="openApproveOutcomerModal('${s._id}')" class="flex-1 sm:flex-none px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm active:scale-95 transition whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Approve & Add</span>
-              </button>
-              <button type="button" onclick="triggerRejectOutcomer('${s._id}', false)" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center justify-center gap-1 transition active:scale-95 whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-                <span>Reject</span>
-              </button>
-            ` : (isRejected ? `
-              <button type="button" onclick="openApproveOutcomerModal('${s._id}')" class="px-3 py-2 rounded-xl bg-teal-600/15 hover:bg-teal-600/25 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center gap-1 transition whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-                <span>Approve</span>
-              </button>
-              <button type="button" onclick="triggerRejectOutcomer('${s._id}', true)" class="px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center gap-1 transition whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                <span>Remove</span>
-              </button>
-            ` : '')}
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-let currentOutcomerDetailsId = null;
-
-function openOutcomerDetailsPage(id) {
-  const s = currentOutcomersList.find(st => String(st._id) === String(id));
-  if (!s) {
-    showToast('Student submission not found');
-    return;
-  }
-  currentOutcomerDetailsId = s._id;
-
-  const status = s.registrationStatus || 'pending';
-  const isPending = status === 'pending';
-  const isRejected = status === 'rejected';
-  const p = s.personalDetails || {};
-  const a = s.address || {};
-  const f = s.familyDetails || {};
-  const ac = s.academicStatus || {};
-  const createdDate = s.createdAt
-    ? new Date(s.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-    : '-';
-
-  const statusBadge = isPending
-    ? '<span class="px-2.5 py-1 rounded-full bg-amber-500 text-white font-black text-[11px] uppercase tracking-wider">Pending Verification</span>'
-    : (isRejected
-        ? '<span class="px-2.5 py-1 rounded-full bg-rose-600 text-white font-black text-[11px] uppercase tracking-wider">Not Approved</span>'
-        : '<span class="px-2.5 py-1 rounded-full bg-teal-600 text-white font-black text-[11px] uppercase tracking-wider">Enrolled</span>');
-
-  const actionsEl = document.getElementById('outcomer-details-actions');
-  if (actionsEl) {
-    if (isPending) {
-      actionsEl.innerHTML = `
-        <button type="button" onclick="openApproveOutcomerModal('${s._id}')" class="px-3.5 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition whitespace-nowrap">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          <span>Approve & Add</span>
-        </button>
-        <button type="button" onclick="triggerRejectOutcomer('${s._id}', false)" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center gap-1 transition active:scale-95 whitespace-nowrap">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-          <span>Reject</span>
-        </button>
-      `;
-    } else if (isRejected) {
-      actionsEl.innerHTML = `
-        <button type="button" onclick="openApproveOutcomerModal('${s._id}')" class="px-3.5 py-2 rounded-xl bg-teal-600/15 hover:bg-teal-600/25 text-teal-700 dark:text-teal-300 font-bold text-xs flex items-center gap-1.5 transition whitespace-nowrap">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          <span>Approve</span>
-        </button>
-        <button type="button" onclick="triggerRejectOutcomer('${s._id}', true)" class="px-3.5 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-xs flex items-center gap-1.5 transition whitespace-nowrap">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-          <span>Remove</span>
-        </button>
-      `;
-    } else {
-      actionsEl.innerHTML = `
-        <span class="px-3 py-1.5 rounded-xl bg-teal-500/10 text-teal-700 dark:text-teal-300 text-xs font-black flex items-center gap-1.5">
-          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          <span>Active in Roster</span>
-        </span>
-      `;
-    }
-  }
-
-  const fieldCard = (label, valueHtml) => `
-    <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)]">
-      <div class="text-[11px] font-bold text-[var(--text-sub)] uppercase tracking-wider">${label}</div>
-      <div class="text-xs font-extrabold text-[var(--text-main)] mt-1 break-words">${valueHtml || '-'}</div>
-    </div>
-  `;
-
-  const phoneLink = (num) => num
-    ? `<a href="tel:${escapeHtml(num)}" class="text-[#12796f] dark:text-cyan-400 underline font-black inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>${escapeHtml(num)}</a>`
-    : '-';
-
-  const contentEl = document.getElementById('outcomer-details-content');
-  if (contentEl) {
-    contentEl.innerHTML = `
-      <!-- Profile Hero Card -->
-      <div class="bg-[var(--card-bg)] rounded-3xl p-5 border border-[var(--border-color)] shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-        <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '12796f')}" alt="${escapeHtml(s.name)}" class="w-20 h-20 rounded-3xl object-cover border-2 border-[#12796f]/30 bg-slate-200 flex-shrink-0">
-        <div class="min-w-0 flex-1 space-y-2">
-          <div class="flex items-center gap-2 flex-wrap">
-            <h3 class="text-lg sm:text-xl font-black text-[var(--text-main)]">${escapeHtml(s.name)}</h3>
-            ${statusBadge}
-          </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-1 rounded-xl bg-[#12796f]/12 text-[#12796f] dark:text-cyan-300 font-extrabold text-xs">Class: ${escapeHtml(s.class || 'Unassigned')}</span>
-            <span class="px-2.5 py-1 rounded-xl bg-slate-500/10 text-[var(--text-main)] font-bold text-xs">Roll: #${s.roll ?? '-'}</span>
-            <span class="px-2.5 py-1 rounded-xl bg-slate-500/10 text-[var(--text-sub)] font-bold text-xs">ID: ${escapeHtml(String(s.studentId ?? '-'))}</span>
-          </div>
-          <p class="text-[11px] text-[var(--text-sub)] font-semibold">Submitted on ${escapeHtml(createdDate)}</p>
-        </div>
-      </div>
-
-      <!-- Personal Details -->
-      <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-          <span>Personal Information</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          ${fieldCard('Date of Birth', escapeHtml(p.dob || '-'))}
-          ${fieldCard('Gender', escapeHtml(p.gender || '-'))}
-          ${fieldCard('Blood Group', escapeHtml(p.bloodGroup || '-'))}
-          ${fieldCard('Student Email', escapeHtml(p.studentEmail || '-'))}
-          ${fieldCard('Student Phone', phoneLink(p.studentPhone))}
-        </div>
-      </div>
-
-      <!-- Family & Guardian Details -->
-      <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-          <span>Family & Guardian Details</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          ${fieldCard("Father's Name", escapeHtml(f.fatherName || '-'))}
-          ${fieldCard("Father's Mobile", phoneLink(f.fatherMobile))}
-          ${fieldCard("Mother's Name", escapeHtml(f.motherName || '-'))}
-          ${fieldCard("Mother's Mobile", phoneLink(f.motherNumber))}
-          ${fieldCard('Guardian', escapeHtml(f.guardian || '-'))}
-          ${fieldCard('Guardian Occupation', escapeHtml(f.guardianOccupation || '-'))}
-          ${f.guardian === 'Other' ? fieldCard('Guardian Name', escapeHtml(f.guardianName || '-')) : ''}
-          ${f.guardian === 'Other' ? fieldCard('Guardian Number', phoneLink(f.guardianNumber)) : ''}
-          ${f.guardian === 'Other' ? fieldCard('Guardian Relation', escapeHtml(f.guardianRelation || '-')) : ''}
-        </div>
-      </div>
-
-      <!-- Residential Address -->
-      <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
-          <span>Residential Address</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          <div class="sm:col-span-2 lg:col-span-3">${fieldCard('Full Address', escapeHtml(a.fullAddress || '-'))}</div>
-          ${fieldCard('Place', escapeHtml(a.place || '-'))}
-          ${fieldCard('District', escapeHtml(a.district || '-'))}
-          ${fieldCard('State', escapeHtml(a.state || '-'))}
-          ${fieldCard('PIN Code', escapeHtml(a.pinCode || '-'))}
-        </div>
-      </div>
-
-      <!-- Academic Details -->
-      <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-          <span>Academic Details</span>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
-          ${fieldCard('Admission No.', escapeHtml(ac.admissionNo || '-'))}
-          ${fieldCard('Admission Date', escapeHtml(ac.admissionDate || '-'))}
-          ${fieldCard('Year Joined', escapeHtml(ac.yearJoined || '-'))}
-          ${fieldCard('Admission Status', escapeHtml(ac.admissionStatus || '-'))}
-          ${ac.stream ? fieldCard('Stream', escapeHtml(ac.stream)) : ''}
-          ${ac.degreeYear ? fieldCard('Degree Year', escapeHtml(ac.degreeYear)) : ''}
-          ${fieldCard('Previous School / College', escapeHtml(ac.previousCollege || '-'))}
-          ${fieldCard('Rank / Merit', escapeHtml(ac.rank || '-'))}
-        </div>
-      </div>
-    `;
-  }
-
-  selectTab('outcomer-details');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function goBackToOutcomersFromDetails() {
-  currentOutcomerDetailsId = null;
-  selectTab('outcomers');
 }
 
 function openApproveOutcomerModal(id) {
@@ -13093,6 +12777,9 @@ function openApproveOutcomerModal(id) {
     rollInput.value = getNextRollForClassLocal(selectedCls);
     applyRollInputPermission('aom-roll');
   }
+  const idInput = document.getElementById('aom-id');
+  idInput.value = student.studentId ?? '';
+  applyRollInputPermission('aom-id');
 
   // Show "Link Login to Existing Student" merge option if outcomer has a Student App login
   const mergeBox = document.getElementById('aom-merge-existing-box');
@@ -13154,7 +12841,8 @@ async function submitApproveOutcomer(e) {
   try {
     const res = await API.approveOutcomer(currentApproveOutcomerId, {
       class: assignedClass,
-      roll: Number(roll)
+      roll: Number(roll),
+      ...(currentUser?.role === 'admin' ? { studentId: document.getElementById('aom-id').value.trim() } : {})
     });
 
     if (res.success) {
@@ -13163,9 +12851,6 @@ async function submitApproveOutcomer(e) {
       await loadOutcomers();
       await loadAttendanceRoster();
       renderStudentsDirectory();
-      if (currentActiveTab === 'outcomer-details') {
-        goBackToOutcomersFromDetails();
-      }
     } else {
       showToast(res.message || 'Approval failed');
     }
@@ -13183,21 +12868,20 @@ async function submitApproveOutcomer(e) {
 async function triggerRejectOutcomer(id, permanent = false) {
   const student = currentOutcomersList.find(s => String(s._id) === String(id));
   const sName = student ? student.name : 'this student';
-  const msg = permanent
-    ? `Permanently delete the rejected submission for ${sName}?`
-    : `Mark the registration for ${sName} as Not Approved? The student will see a message to verify their details and submit again.`;
-  if (!(await showCustomConfirm({ title: permanent ? 'Delete Submission' : 'Not Approved', badge: 'Outcomers', message: msg, isDanger: true }))) {
-    return;
+  let reason = '';
+  if (permanent) {
+    const message = `Permanently delete the rejected submission for ${sName}?`;
+    if (!(await showCustomConfirm({ title: 'Delete Submission', badge: 'Outcomers', message, isDanger: true }))) return;
+  } else {
+    reason = await askRejectReason(sName);
+    if (reason === null) return;
   }
 
   try {
-    const res = await API.rejectOutcomer(id, permanent);
+    const res = await API.rejectOutcomer(id, permanent, reason);
     if (res.success) {
       showToast(res.message || (permanent ? 'Submission removed' : 'Marked as Not Approved'));
       await loadOutcomers();
-      if (currentActiveTab === 'outcomer-details') {
-        goBackToOutcomersFromDetails();
-      }
     } else {
       showToast(res.message || 'Failed to update submission');
     }
@@ -13816,9 +13500,6 @@ async function handleMergeOutcomerToExisting() {
       showToast(res.message || 'Linked login to existing student!');
       closeApproveOutcomerModal();
       await loadOutcomers();
-      if (currentActiveTab === 'outcomer-details') {
-        goBackToOutcomersFromDetails();
-      }
     } else {
       showToast(res?.message || 'Failed to link to existing student', true);
     }

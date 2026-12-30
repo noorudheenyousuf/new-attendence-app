@@ -127,7 +127,7 @@
   .desk .tt-time { width: 78px; }
 
   /* ---------------- Classes, subjects, students and teachers ---------------- */
-  .desk:is([data-tab="classes"], [data-tab="subjects"], [data-tab="students"], [data-tab="teachers"]) { --hero-h: 134px; }
+  .desk:is([data-tab="classes"], [data-tab="subjects"], [data-tab="students"], [data-tab="teachers"], [data-tab="outcomers"]) { --hero-h: 134px; }
   .desk .ls-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 14px 16px 14px 20px; border-radius: 24px; background: var(--card-bg); box-shadow: 0 14px 30px -18px rgba(11,59,64,.6); }
   .desk .ls-bar { display: contents; }
   .desk .ls-title { flex: 0 1 auto; margin-right: auto; }
@@ -136,17 +136,32 @@
   .desk .ls-pick { flex: 0 0 150px; }
   .desk.desk .ls-tools :is(input, select) { background-color: var(--field) !important; }
   .desk .ls-add { order: 1; }
-  .desk .ls-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
-  .desk .ls-card { margin: 0; }
-  .desk .ls-groups { columns: 320px; column-gap: 20px; }
-  .desk .ls-group { padding-bottom: 20px; break-inside: avoid; }
+  .desk .ls-tabs { max-width: 520px; margin: 0 0 18px; }
+  .desk .ls-back:hover { color: #fff; background: #12796f; }
+  .desk .ls-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+  .desk .ls-group { padding-bottom: 20px; }
+  .desk .ls-group .ls-cards { margin-top: 8px; }
   .desk .ls-gh { margin-top: 0; }
-  .desk #student-directory-cards .ls-group { padding-bottom: 6px; }
-  .desk #student-directory-cards .ls-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 28px; padding: 4px 18px; }
-  .desk .ls-card { transition: box-shadow .16s; }
-  .desk .ls-card:hover { box-shadow: 0 18px 32px -20px rgba(11,59,64,.7); }
-  .desk .ls-ib:hover, .desk .ls-acts button:hover { color: #fff; background: #12796f; }
-  .desk .ls-ib.del:hover { background: #d8503e; }
+  .desk .ls-tile { position: relative; height: 184px; margin: 0; padding: 0; transition: box-shadow .16s, border-color .16s; }
+  .desk .ls-tile:hover { border-color: #7cc4b8; box-shadow: 0 18px 32px -20px rgba(11,59,64,.75); }
+  .desk .ls-open { display: flex; flex-direction: column; align-items: center; width: 100%; height: 100%; padding: 17px 12px 12px; border-radius: inherit; text-align: center; }
+  .desk .ls-open:active { transform: none; }
+  .desk .ls-open :is(.ls-mono, .ls-photo) { width: 58px; height: 58px; border-radius: 20px; font-size: 19px; }
+  .desk .ls-open .ls-mono.long { font-size: 14px; }
+  .desk .ls-open b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 9px; font-size: 14px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
+  .desk .ls-open b svg { display: inline; width: 12px; height: 12px; margin-right: 4px; vertical-align: -1px; }
+  .desk .ls-open small { flex-shrink: 0; width: 100%; margin-top: 2px; overflow: hidden; font-size: 11.5px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; color: var(--text-sub); }
+  .desk .ls-foot { flex-shrink: 0; max-width: 100%; margin-top: auto; padding: 3px 9px; overflow: hidden; border-radius: 9px; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; color: #12796f; background: #e8f6f1; }
+  .dark .desk .ls-foot { color: var(--mint); background: var(--pale); }
+  .desk .ls-foot span + span::before { content: '·'; margin: 0 3px; }
+  .desk .ls-foot:has(.ls-st) { padding: 0; background: none; }
+  .desk .ls-foot .ls-st { margin: 0; font-size: 11px; }
+  .desk .ls-tile .ls-grip { position: absolute; top: 8px; right: 6px; margin: 0; height: 30px; }
+
+  /* The opened tile grows out of the middle of the page */
+  #home-sheet.ls-large.ls-large { align-items: center !important; }
+  #home-sheet.ls-large.ls-large > .home-sheet-panel { border-radius: 30px !important; animation: ls-grow .22s cubic-bezier(.22, 1, .36, 1) !important; }
+  #home-sheet.ls-large .home-grab { visibility: hidden; }
 
   /* ---------------- Notices, events and messages ---------------- */
   .desk:is([data-tab="announcements-board"], [data-tab="messages"]) { --hero-h: 180px; }
@@ -196,3 +211,5 @@
   .desk .att-roster { display: grid; grid-template-columns: 1fr 1fr; }
 }
 @media (prefers-reduced-motion: reduce) { .desk * { transition: none !important; } }
+@keyframes ls-grow { from { transform: scale(.8); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #home-sheet.ls-large.ls-large > .home-sheet-panel { animation: none !important; } }

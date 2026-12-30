@@ -1,4 +1,4 @@
-// ================= CLASSES, SUBJECTS, STUDENTS AND TEACHERS =================
+// ================= CLASSES, SUBJECTS, STUDENTS, TEACHERS AND OUTCOMERS =================
 // Draws the four lists and lets their cards be moved. Uses the globals of app.js.
 
 const LIST_HUES = [170, 250, 215, 200, 35, 140, 320];
@@ -17,7 +17,8 @@ const listGrip = '<span class="ls-grip" title="Drag to reorder"><svg viewBox="0 
 const listNone = text => `<p class="ls-none">${escapeHtml(text)}</p>`;
 const listQuery = id => (document.getElementById(id)?.value || '').trim().toLowerCase();
 const listCount = (n, one, many) => `<span>${n} ${n === 1 ? one : many}</span>`;
-const listLetter = name => escapeHtml((Array.from(String(name || '').trim())[0] || '?').toUpperCase());
+const listFirst = name => (Array.from(String(name || '').trim())[0] || '?').toUpperCase();
+const listLetter = name => escapeHtml(listFirst(name));
 const listName = item => `${item.isPrivate ? listIcon('lock') : ''}${escapeHtml(item.name)}`;
 
 function listButtons(editCall, deleteCall, what) {
@@ -26,13 +27,41 @@ function listButtons(editCall, deleteCall, what) {
     <button type="button" class="ls-ib del" onclick="${deleteCall}" title="Delete ${what}" aria-label="Delete ${what}">${listIcon('del')}</button>`;
 }
 
+// ---------------- Desktop: tiles of one size; a click opens the tile large with everything else ----------------
+
+const listWide = matchMedia('(min-width: 1000px)');
+const listBox = () => listWide.matches ? 'ls-cards' : 'ls-box';
+let listDropped = false;   // A drop also ends in a click, which must not open the tile
+
+const listMono = (hue, text) => `<span class="ls-mono ${text.length > 3 ? 'long' : ''}" style="--h:${hue}" aria-hidden="true">${escapeHtml(text)}</span>`;
+
+function listTile({ open, id = '', move = false, art, name, sub, foot }) {
+  return `<article class="ls-card ls-tile"${id ? ` data-id="${escapeHtml(String(id))}"` : ''}><button type="button" class="ls-open" onclick="if (!listDropped) ${open}">${art}<b>${name}</b><small>${sub}</small>${foot ? `<span class="ls-foot">${foot}</span>` : ''}</button>${move ? listGrip : ''}</article>`;
+}
+
+function openListCard({ label, art, title, lines = [], body = '', buttons = '' }) {
+  const box = openHomeSheet(label);
+  box.closest('#home-sheet').classList.add('ls-sheet', 'ls-large');
+  box.innerHTML = `<button type="button" class="oc-x" onclick="closeHomeSheet()" aria-label="Close">✕</button>
+    <div class="oc-top">${art}<h3>${title}</h3>${lines.map(l => `<p>${l}</p>`).join('')}</div>${body}
+    ${buttons ? `<div class="ls-do">${buttons}</div>` : ''}`;
+}
+
+const listDo = (cls, call, label) => `<button type="button" class="${cls}" onclick="closeHomeSheet(); ${call}">${label}</button>`;
+const listChange = (editCall, deleteCall) => canUserEditDelete() ? listDo('ok', editCall, 'Edit') + listDo('no', deleteCall, 'Delete') : '';
+const listPart = (title, names) => names.length ? `<h4 class="oc-sec">${title}</h4><div class="ls-chips">${names.map((n, i) => `<span style="--h:${LIST_HUES[i % 7]}"><i></i>${escapeHtml(n)}</span>`).join('')}</div>` : '';
+
+listWide.addEventListener('change', () => {
+  const draw = { classes: renderClassesList, subjects: renderSubjectsList, students: renderStudentsDirectory, teachers: () => renderTeachersList(true), outcomers: renderOutcomers }[currentActiveTab];
+  if (draw) draw();
+});
+
 // The first three names; the rest open with a tap
-function listChips(names, key, none, dots) {
-  if (!names.length) return `<div class="ls-chips"><span class="no">${none}</span></div>`;
+function listChips(names, key, dots) {
   const open = listsOpen.has(key);
   const more = names.length - 3;
   return `<div class="ls-chips">${(open ? names : names.slice(0, 3)).map((n, i) => `<span${dots ? ` style="--h:${LIST_HUES[i % 7]}"` : ''}>${dots ? '<i></i>' : ''}${escapeHtml(n)}</span>`).join('')}${
-    more > 0 ? `<button type="button" class="more" data-more="${escapeHtml(key)}" aria-expanded="${open}">${open ? 'Show less' : `+${more} more`}</button>` : ''}</div>`;
+    more > 0 ? `<button type="button" class="more" data-more="${escapeHtml(key)}" aria-expanded="${open}">${open ? (dots ? 'Show less' : 'Less') : `+${more}${dots ? ' more' : ''}`}</button>` : ''}</div>`;
 }
 
 document.addEventListener('click', e => {
@@ -81,22 +110,53 @@ async function renderClassesList() {
     inClasses += students;
     if (query && ![c.name, c.classTeacher, ...subjects].join(' ').toLowerCase().includes(query)) return '';
     const mark = classMark(c.name);
+    if (listWide.matches) {
+      return listTile({ open: `openClassCard('${c._id}')`, id: c._id, move: true, art: listMono(MARK_HUES[i % 7], mark), name: listName(c), sub: c.classTeacher ? escapeHtml(c.classTeacher) : 'No Teacher Assigned', foot: listCount(students, 'student', 'students') + ' ' + listCount(subjects.length, 'subject', 'subjects') });
+    }
     return `<article class="ls-card" data-id="${escapeHtml(String(c._id))}">
       <div class="ls-line"><div class="ls-mono ${mark.length > 3 ? 'long' : ''}" style="--h:${MARK_HUES[i % 7]}" aria-hidden="true">${escapeHtml(mark)}</div>
         <div class="ls-name"><b>${listName(c)}</b><span>${c.classTeacher ? escapeHtml(c.classTeacher) : 'No Teacher Assigned'}</span></div>
         ${listButtons(`openEditClassModal('${c._id}')`, `deleteClass('${c._id}', '${escapeQuotes(c.name)}')`, 'Class')}</div>
       <div class="ls-meta"><span><b>${students}</b> <span>Students</span></span><span><b>${subjects.length}</b> <span>Subjects</span></span>${listGrip}</div>
-      ${listChips(subjects, `class:${c._id}`, 'No subjects assigned', true)}</article>`;
+      ${subjects.length ? listChips(subjects, `class:${c._id}`, true) : '<p class="ls-sub">No subjects assigned</p>'}</article>`;
   }).join('');
 
   document.getElementById('classes-count').innerHTML = listCount(classesList.length, 'class', 'classes') + ' ' + listCount(inClasses, 'student', 'students');
   container.innerHTML = cards || listNone(classesList.length ? 'No class found' : 'No classes added yet.');
 }
 
+function openClassCard(id) {
+  const i = classesList.findIndex(c => String(c._id) === String(id));
+  const c = classesList[i];
+  const students = (cachedAllStudents || []).filter(s => isClassEqual(s.class, c.name)).length;
+  const subjects = subjectNamesOfClass(c.name);
+  openListCard({
+    label: c.name, art: listMono(MARK_HUES[i % 7], classMark(c.name)), title: listName(c), lines: [c.classTeacher ? escapeHtml(c.classTeacher) : 'No Teacher Assigned'],
+    body: `<div class="ls-stats"><span><b>${students}</b><span>Students</span></span><span><b>${subjects.length}</b><span>Subjects</span></span></div>${listPart('Subjects', subjects)}`,
+    buttons: listChange(`openEditClassModal('${c._id}')`, `deleteClass('${c._id}', '${escapeQuotes(c.name)}')`)
+  });
+}
+
+const subjectEditCall = s => `openEditSubjectModal('${s._id}', '${escapeQuotes(s.name)}', '${escapeQuotes(s.subjectCode || '')}', '${escapeQuotes(s.teacher || '')}')`;
+const subjectDeleteCall = s => `deleteSubject('${s._id}', '${escapeQuotes(s.name)}')`;
+
+function openSubjectCard(id, hue) {
+  const s = subjectsList.find(x => String(x._id) === String(id));
+  openListCard({
+    label: s.name, art: listMono(hue, listFirst(s.name)), title: `${listName(s)}${s.subjectCode ? `<em class="ls-code">${escapeHtml(s.subjectCode)}</em>` : ''}`, lines: [s.teacher ? escapeHtml(s.teacher) : 'Teacher: —'],
+    body: listPart('Classes', s.assignedClasses || []),
+    buttons: listChange(subjectEditCall(s), subjectDeleteCall(s))
+  });
+}
+
 function subjectRowHtml(s, i) {
+  if (listWide.matches) {
+    const hue = LIST_HUES[i % 7];
+    return listTile({ open: `openSubjectCard('${s._id}', ${hue})`, id: s._id, move: true, art: listMono(hue, listFirst(s.name)), name: listName(s), sub: s.teacher ? escapeHtml(s.teacher) : 'Teacher: —', foot: s.subjectCode ? escapeHtml(s.subjectCode) : '' });
+  }
   return `<div class="ls-row" data-id="${escapeHtml(String(s._id))}">${listGrip}<i class="ls-dot" style="--h:${LIST_HUES[i % 7]}"></i>
-    <div class="ls-name"><b>${listName(s)}${s.subjectCode ? `<em class="ls-code">${escapeHtml(s.subjectCode)}</em>` : ''}</b><span>${s.teacher ? escapeHtml(s.teacher) : 'No Teacher Assigned'}</span></div>
-    ${listButtons(`openEditSubjectModal('${s._id}', '${escapeQuotes(s.name)}', '${escapeQuotes(s.subjectCode || '')}', '${escapeQuotes(s.teacher || '')}')`, `deleteSubject('${s._id}', '${escapeQuotes(s.name)}')`, 'Subject')}</div>`;
+    <div class="ls-name"><b>${listName(s)}${s.subjectCode ? `<em class="ls-code">${escapeHtml(s.subjectCode)}</em>` : ''}</b><span>${s.teacher ? escapeHtml(s.teacher) : 'Teacher: —'}</span></div>
+    ${listButtons(subjectEditCall(s), subjectDeleteCall(s), 'Subject')}</div>`;
 }
 
 // Subjects under their classes, in the order of the Classes page
@@ -116,24 +176,40 @@ function renderSubjectsList() {
     });
     subjects.forEach(s => shown.add(String(s._id)));
     return `<section class="ls-group"><div class="ls-gh"><b>${escapeHtml(name)}</b><span>${subjects.length}</span><button type="button" onclick="openSubjectModalForClass('${escapeQuotes(name)}')" aria-label="Add Subject">${listIcon('plus')}<span>Add</span></button></div>
-      <div class="ls-box">${subjects.map(subjectRowHtml).join('') || '<div class="ls-row"><div class="ls-name"><span>No subjects assigned yet.</span></div></div>'}</div></section>`;
+      <div class="${listBox()}">${subjects.map(subjectRowHtml).join('') || '<p class="ls-sub">No subjects assigned yet.</p>'}</div></section>`;
   }).join('');
 
   const others = subjectsList.filter(s => !shown.has(String(s._id)));
   if (others.length) {
-    html += `<section class="ls-group"><div class="ls-gh"><b>GENERAL / UNASSIGNED</b><span>${others.length}</span></div><div class="ls-box">${others.map(subjectRowHtml).join('')}</div></section>`;
+    html += `<section class="ls-group"><div class="ls-gh"><b>GENERAL / UNASSIGNED</b><span>${others.length}</span></div><div class="${listBox()}">${others.map(subjectRowHtml).join('')}</div></section>`;
   }
   document.getElementById('subjects-count').innerHTML = listCount(subjectsList.length, 'subject', 'subjects') + ' ' + listCount(publicClasses.length, 'class', 'classes');
   container.innerHTML = html || listNone('No subjects added yet.');
 }
 
+const studentPhoto = st => isCustomPhoto(st.photoUrl)
+  ? `<img class="ls-photo" src="${escapeHtml(st.photoUrl)}" alt="" loading="lazy">`
+  : `<span class="ls-mono" style="--h:170" aria-hidden="true">${listLetter(st.name)}</span>`;
+
+let listStudents = [];
+const studentEditCall = st => `openEditStudentModal('${escapeQuotes(String(st._id))}')`;
+const studentDeleteCall = st => `confirmDeleteStudent('${escapeQuotes(String(st._id))}', '${escapeQuotes(st.name)}', '${escapeQuotes(String(st.studentId))}')`;
+
+function openStudentCard(id) {
+  const st = listStudents.find(x => String(x._id) === String(id));
+  openListCard({
+    label: st.name, art: studentPhoto(st), title: listName(st), lines: [escapeHtml(st.class || '')],
+    body: `<div class="ls-stats"><span><b>${escapeHtml(String(st.roll ?? '-'))}</b><span>Roll</span></span><span><b>${escapeHtml(String(st.studentId))}</b><span>ID</span></span></div>
+      <div class="ls-do">${listDo('wide', `openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')`, 'Details')}</div>`,
+    buttons: listChange(studentEditCall(st), studentDeleteCall(st))
+  });
+}
+
 function studentRowHtml(st) {
-  const photo = isCustomPhoto(st.photoUrl)
-    ? `<img class="ls-photo" src="${escapeHtml(st.photoUrl)}" alt="" loading="lazy">`
-    : `<span class="ls-mono" style="--h:170" aria-hidden="true">${listLetter(st.name)}</span>`;
+  if (listWide.matches) return listTile({ open: `openStudentCard('${escapeQuotes(String(st._id))}')`, art: studentPhoto(st), name: listName(st), sub: `ID ${escapeHtml(String(st.studentId))}`, foot: `Roll ${escapeHtml(String(st.roll ?? ''))}` });
   return `<div class="ls-row" id="student-card-${escapeHtml(String(st.studentId))}">
-    <button type="button" class="ls-person" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">${photo}<span class="ls-name"><b>${listName(st)}</b><span>Roll ${escapeHtml(String(st.roll ?? ''))} · ID ${escapeHtml(String(st.studentId))}</span></span></button>
-    ${listButtons(`openEditStudentModal('${escapeQuotes(String(st._id))}')`, `confirmDeleteStudent('${escapeQuotes(String(st._id))}', '${escapeQuotes(st.name)}', '${escapeQuotes(String(st.studentId))}')`, 'Student')}</div>`;
+    <button type="button" class="ls-person" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">${studentPhoto(st)}<span class="ls-name"><b>${listName(st)}</b><span>Roll ${escapeHtml(String(st.roll ?? ''))} · ID ${escapeHtml(String(st.studentId))}</span></span></button>
+    ${listButtons(studentEditCall(st), studentDeleteCall(st), 'Student')}</div>`;
 }
 
 const STUDENT_SORTS = {
@@ -151,6 +227,7 @@ async function renderStudentsDirectory() {
   try {
     const res = await API.getStudents('all');
     const all = (res.success && res.data) ? res.data : [];
+    listStudents = all;
     const filterClass = document.getElementById('student-class-filter')?.value || 'all';
     const query = listQuery('student-search-input');
 
@@ -174,7 +251,7 @@ async function renderStudentsDirectory() {
       container.innerHTML = listNone('No students found.');
       return;
     }
-    const box = list => `<div class="ls-box">${list.map(studentRowHtml).join('')}</div>`;
+    const box = list => `<div class="${listBox()}">${list.map(studentRowHtml).join('')}</div>`;
     // USER DIRECTIVE: "All classes" shows the students under the name of their class, in the order of the
     // Classes page. One chosen class is shown without a heading.
     if (filterClass !== 'all') {
@@ -194,6 +271,28 @@ async function renderStudentsDirectory() {
   }
 }
 
+const teacherPhoto = t => isCustomPhoto(t.avatarUrl)
+  ? `<img class="ls-photo" src="${escapeHtml(t.avatarUrl)}" alt="" loading="lazy">`
+  : listMono(275, listFirst(t.name || t.email));
+const teacherTags = t => `<em class="ls-tag ${t.role === 'admin' ? 'gold' : ''}">${t.role === 'admin' ? 'Admin' : 'Teacher'}</em>${t.googleConnected ? '<em class="ls-tag green" title="Profile connected with verified Google account">✓ Google</em>' : ''}`;
+const teacherTimeCall = t => `openTeacherTimetable('${escapeQuotes(t.email || '')}', '${escapeQuotes(t.name || '')}')`;
+
+function teacherReport(t) {
+  const year = document.getElementById('teachers-filter-year')?.value || 'all';
+  const sessions = t.sessionCount || 0;
+  return year === 'all' ? `Report (${t.totalAllTimeSessions ?? sessions})` : `Report (${sessions} in ${year})`;
+}
+
+function openTeacherCard(id) {
+  const t = cachedTeachersList.find(x => String(x._id) === String(id));
+  const { assignedClasses, assignedSubjects } = getTeacherAssignments(t.name, t.email);
+  openListCard({
+    label: t.name, art: teacherPhoto(t), title: escapeHtml(t.name), lines: [teacherTags(t), t.email ? escapeHtml(t.email) : 'No email linked'],
+    body: `<div class="ls-do">${listDo('wide', teacherTimeCall(t), 'Timetable')}${listDo('wide', `openTeacherLogModal('${t._id}')`, teacherReport(t))}</div>${listPart('Classes', assignedClasses)}${listPart('Subjects', assignedSubjects)}`,
+    buttons: listChange(`openProfileEditPage('${t._id}')`, `handleDeleteTeacher('${t._id}', '${escapeQuotes(t.name)}')`)
+  });
+}
+
 async function renderTeachersList(skipFetch = false) {
   const container = document.getElementById('teachers-cards-container');
   if (!container) return;
@@ -201,29 +300,131 @@ async function renderTeachersList(skipFetch = false) {
     if (!skipFetch || !cachedTeachersList) await loadTeachersData();
     const all = cachedTeachersList || [];
     const query = listQuery('teacher-search-input');
-    const year = document.getElementById('teachers-filter-year')?.value || 'all';
     const canManage = canUserEditDelete();
     document.getElementById('teachers-count').innerHTML = listCount(all.length, 'teacher', 'teachers');
 
     container.innerHTML = all.map(t => {
       const { assignedClasses, assignedSubjects } = getTeacherAssignments(t.name, t.email);
       if (query && ![t.name, t.email, ...assignedClasses, ...assignedSubjects].some(v => v && v.toLowerCase().includes(query))) return '';
-      const sessions = t.sessionCount || 0;
-      const report = year === 'all' ? `Report (${t.totalAllTimeSessions ?? sessions})` : `Report (${sessions} in ${year})`;
-      const photo = isCustomPhoto(t.avatarUrl)
-        ? `<img class="ls-photo" src="${escapeHtml(t.avatarUrl)}" alt="" loading="lazy">`
-        : `<div class="ls-mono" style="--h:275" aria-hidden="true">${listLetter(t.name || t.email)}</div>`;
+      if (listWide.matches) return listTile({ open: `openTeacherCard('${t._id}')`, id: t._id, move: canManage, art: teacherPhoto(t), name: escapeHtml(t.name), sub: t.email ? escapeHtml(t.email) : 'No email linked', foot: t.role === 'admin' ? 'Admin' : 'Teacher' });
       return `<article class="ls-card" id="teacher-card-${t._id}" data-id="${escapeHtml(String(t._id))}">
-        <div class="ls-line">${photo}<div class="ls-name"><b>${escapeHtml(t.name)}</b><span><em class="ls-tag ${t.role === 'admin' ? 'gold' : ''}">${t.role === 'admin' ? 'Admin' : 'Teacher'}</em>${
-          t.googleConnected ? '<em class="ls-tag green" title="Profile connected with verified Google account">✓ Google</em>' : ''}</span></div>${canManage ? listGrip : ''}</div>
+        <div class="ls-line">${teacherPhoto(t)}<div class="ls-name"><b>${escapeHtml(t.name)}</b><span>${teacherTags(t)}</span></div>${canManage ? listGrip : ''}</div>
         <div class="ls-line"><div class="ls-mail">${t.email ? `${listIcon('mail')}<span>${escapeHtml(t.email)}</span>` : '<span>No email linked</span>'}</div>
           ${listButtons(`openProfileEditPage('${t._id}')`, `handleDeleteTeacher('${t._id}', '${escapeQuotes(t.name)}')`, 'Teacher')}</div>
-        <div class="ls-acts"><button type="button" onclick="openTeacherTimetable('${escapeQuotes(t.email || '')}', '${escapeQuotes(t.name || '')}')">Timetable</button><button type="button" onclick="openTeacherLogModal('${t._id}')">${report}</button></div>
-        <div class="ls-has"><small>Classes</small>${listChips(assignedClasses, `teacher:${t._id}:c`, 'None assigned')}</div>
-        <div class="ls-has"><small>Subjects</small>${listChips(assignedSubjects, `teacher:${t._id}:s`, 'None assigned')}</div></article>`;
+        <div class="ls-acts"><button type="button" onclick="${teacherTimeCall(t)}">Timetable</button><button type="button" onclick="openTeacherLogModal('${t._id}')">${teacherReport(t)}</button></div>
+        ${assignedClasses.length ? `<div class="ls-has"><small>Classes</small>${listChips(assignedClasses, `teacher:${t._id}:c`)}</div>` : ''}
+        ${assignedSubjects.length ? `<div class="ls-has"><small>Subjects</small>${listChips(assignedSubjects, `teacher:${t._id}:s`)}</div>` : ''}</article>`;
     }).join('') || listNone(all.length ? 'No teacher found' : 'No teachers added yet.');
   } catch (error) {
     console.error('[Render Teachers List Error]', error);
+  }
+}
+
+// ---------------- Outcomers: students who filled the registration form ----------------
+
+const OUTCOMER_STATUS = { pending: 'Pending', approved: 'Enrolled', rejected: 'Not Approved' };
+const outcomerStatus = s => OUTCOMER_STATUS[s.registrationStatus] ? s.registrationStatus : 'pending';
+const outcomerLine = s => `${escapeHtml(s.class || 'Unassigned')} · <span>Roll ${escapeHtml(String(s.roll ?? '-'))} · ID ${escapeHtml(String(s.studentId ?? '-'))}</span>`;
+
+async function loadOutcomers(status) {
+  if (status) currentOutcomersFilter = status;
+  const wanted = currentOutcomersFilter;
+  document.getElementById('outcomers-list-container').innerHTML = listNone('Loading outcomer submissions...');
+  try {
+    const res = await API.getOutcomers(wanted);
+    if (wanted !== currentOutcomersFilter) return;   // Another tab was opened meanwhile
+    currentOutcomersList = res.data || [];
+    renderOutcomers();
+    updateOutcomersBadges();
+  } catch (err) {
+    console.error('[Load Outcomers Error]', err);
+    if (wanted === currentOutcomersFilter) document.getElementById('outcomers-list-container').innerHTML = listNone(`Failed to load outcomers: ${err.message}`);
+  }
+}
+
+function filterOutcomers(filter) {
+  document.querySelectorAll('[id^="outcomers-tab-"]').forEach(btn => btn.setAttribute('aria-pressed', String(btn.id === `outcomers-tab-${filter}`)));
+  return loadOutcomers(filter);
+}
+
+function outcomerButtons(s, inSheet) {
+  const id = escapeQuotes(String(s._id));
+  const status = outcomerStatus(s);
+  const button = (cls, call, label) => `<button type="button" class="${cls}" onclick="${inSheet ? 'closeHomeSheet(); ' : ''}${call}">${label}</button>`;
+  const details = inSheet ? '' : button(status === 'approved' ? 'wide' : '', `openOutcomerDetails('${id}')`, 'Details');
+  const approve = button('ok', `openApproveOutcomerModal('${id}')`, 'Approve & Add');
+  if (status === 'pending') return details + approve + button('no', `triggerRejectOutcomer('${id}', false)`, 'Reject');
+  if (status === 'approved') return details;
+  return details + approve
+    + (inSheet ? button('wide', `restoreOutcomer('${id}')`, 'Move back to pending') : '')
+    + button('no', `triggerRejectOutcomer('${id}', true)`, 'Remove');
+}
+
+function renderOutcomers() {
+  const query = listQuery('outcomers-search-input');
+  const list = currentOutcomersList.filter(s => !query || [s.name, s.class, s.studentId, s.personalDetails?.studentEmail, s.familyDetails?.fatherMobile].some(v => v && String(v).toLowerCase().includes(query)));
+  const none = query ? 'No match found' : currentOutcomersFilter === 'pending' ? 'Nothing waiting for approval' : 'No students here yet';
+  document.getElementById('outcomers-list-container').innerHTML = list.map(s => {
+    const status = outcomerStatus(s);
+    if (listWide.matches) return listTile({ open: `openOutcomerDetails('${escapeQuotes(String(s._id))}')`, art: studentPhoto(s), name: escapeHtml(s.name), sub: outcomerLine(s), foot: `<em class="ls-st ${status}">${OUTCOMER_STATUS[status]}</em>` });
+    return `<article class="ls-card"><button type="button" class="ls-person" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click to view full student details">${studentPhoto(s)}<span class="ls-name"><b>${escapeHtml(s.name)}<em class="ls-st ${status}">${OUTCOMER_STATUS[status]}</em></b><span>${outcomerLine(s)}</span></span></button>
+      <div class="ls-do">${outcomerButtons(s, false)}</div></article>`;
+  }).join('') || listNone(none);
+}
+
+function openOutcomerDetails(id) {
+  const s = currentOutcomersList.find(o => String(o._id) === String(id));
+  if (!s) return showToast('Student submission not found', true);
+  const p = s.personalDetails || {}, a = s.address || {}, f = s.familyDetails || {}, ac = s.academicStatus || {};
+  const status = outcomerStatus(s);
+  const sent = s.createdAt ? new Date(s.createdAt).toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '-';
+  const phone = n => n ? `<a href="tel:${escapeHtml(n)}">${escapeHtml(n)}</a>` : '';
+  const part = (title, rows) => `<h4 class="oc-sec">${title}</h4><dl class="oc-kv">${rows.map(([label, value, html]) => `<div><dt>${label}</dt><dd${value ? '' : ' class="nil"'}>${value ? (html || escapeHtml(String(value))) : 'Not filled'}</dd></div>`).join('')}</dl>`;
+  const other = f.guardian === 'Other';
+
+  openListCard({
+    label: s.name, art: studentPhoto(s), title: `${escapeHtml(s.name)}<em class="ls-st ${status}">${OUTCOMER_STATUS[status]}</em>`,
+    lines: [outcomerLine(s), `<span>Submitted on</span> ${escapeHtml(sent)}`, ...(s.rejectionReason ? [`<span>Reason</span>: ${escapeHtml(s.rejectionReason)}`] : [])],
+    body: `${part('Personal Information', [['Date of Birth', p.dob], ['Gender', p.gender], ['Blood Group', p.bloodGroup], ['Student Email', p.studentEmail], ['Student Phone', p.studentPhone, phone(p.studentPhone)]])}
+    ${part('Family & Guardian Details', [["Father's Name", f.fatherName], ["Father's Mobile", f.fatherMobile, phone(f.fatherMobile)], ["Mother's Name", f.motherName], ["Mother's Mobile", f.motherNumber, phone(f.motherNumber)], ['Guardian', f.guardian], ['Guardian Occupation', f.guardianOccupation],
+      ...(other ? [['Guardian Name', f.guardianName], ['Guardian Number', f.guardianNumber, phone(f.guardianNumber)], ['Guardian Relation', f.guardianRelation]] : [])])}
+    ${part('Residential Address', [['Full Address', a.fullAddress], ['Place', a.place], ['District', a.district], ['State', a.state], ['PIN Code', a.pinCode]])}
+    ${part('Academic Details', [['Admission No.', ac.admissionNo], ['Admission Date', ac.admissionDate], ['Year Joined', ac.yearJoined], ['Admission Status', ac.admissionStatus], ...(ac.stream ? [['Stream', ac.stream]] : []), ...(ac.degreeYear ? [['Degree Year', ac.degreeYear]] : []), ['Previous School / College', ac.previousCollege], ['Rank / Merit', ac.rank]])}`,
+    buttons: outcomerButtons(s, true)
+  });
+}
+
+// Asks why a submission is refused. Gives the text, or null when closed.
+function askRejectReason(name) {
+  return new Promise(resolve => {
+    const body = openHomeSheet('Reject');
+    body.closest('#home-sheet').classList.add('ls-sheet');
+    body.innerHTML = `<h3>${escapeHtml(`Reject ${name}?`)}</h3><p>The student will see a message to verify their details and submit again.</p>
+      <textarea class="oc-why" maxlength="300" placeholder="Reason (optional)" aria-label="Reason (optional)"></textarea>
+      <div class="ls-do"><button type="button" class="wide">Cancel</button><button type="button" class="no wide">Reject</button></div>`;
+    const [cancel, reject] = body.querySelectorAll('button');
+    let answer = null;
+    cancel.onclick = closeHomeSheet;
+    reject.onclick = () => { answer = body.querySelector('textarea').value.trim(); closeHomeSheet(); };
+    // The sheet can also be closed by its backdrop, Escape or a change of page
+    const sheet = document.getElementById('home-sheet');
+    const watch = new MutationObserver(() => {
+      if (sheet.isConnected) return;
+      watch.disconnect();
+      resolve(answer);
+    });
+    watch.observe(document.body, { childList: true });
+  });
+}
+
+async function restoreOutcomer(id) {
+  try {
+    const res = await API.restoreOutcomer(id);
+    showToast(res.message || 'Moved back to pending');
+    await filterOutcomers('pending');
+  } catch (err) {
+    console.error('[Restore Outcomer Error]', err);
+    showToast(err.message || 'Error updating submission', true);
   }
 }
 
@@ -266,6 +467,8 @@ function initListSort(boxId, searchId, onDrop) {
     moving = false;
     if (!wasMoving) return;
     cancelAnimationFrame(frame);
+    listDropped = true;
+    setTimeout(() => { listDropped = false; }, 50);
     moved.classList.remove('moving');
     document.body.classList.remove('ls-moving');
     if (moved.nextElementSibling === startNext) return;
@@ -276,7 +479,7 @@ function initListSort(boxId, searchId, onDrop) {
 
   box.addEventListener('pointerdown', e => {
     const card = e.target.closest('[data-id]');
-    if (item || !card || e.button || e.target.closest('button, a, input') || !card.querySelector('.ls-grip')) return;
+    if (item || !card || e.button || e.target.closest('button:not(.ls-open), a, input') || !card.querySelector('.ls-grip')) return;
     if (searchId && listQuery(searchId)) return;
     item = card;
     x = e.clientX; y = e.clientY;

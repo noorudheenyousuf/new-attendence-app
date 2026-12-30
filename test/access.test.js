@@ -66,6 +66,18 @@ test('pending submissions can still be rejected and then removed', async () => {
   assert.equal(await Student.findById(s._id), null);
 });
 
+test('a refused submission keeps its reason and can go back to pending', async () => {
+  const teacher = await makeUser('teacher', 'Teacher One');
+  const s = await student({ registrationStatus: 'pending' });
+  await teacher.as.put(`/api/students/outcomers/${s._id}/restore`).expect(404);
+  await teacher.as.delete(`/api/students/outcomers/${s._id}/reject`).send({ reason: ' Wrong class ' }).expect(200);
+  assert.equal((await Student.findById(s._id)).rejectionReason, 'Wrong class');
+  await teacher.as.put(`/api/students/outcomers/${s._id}/restore`).expect(200);
+  const after = await Student.findById(s._id);
+  assert.equal(after.registrationStatus, 'pending');
+  assert.equal(after.rejectionReason, '');
+});
+
 test('merge refuses an enrolled source and a private target', async () => {
   const teacher = await makeUser('teacher', 'Teacher One');
   const login = await makeUser('student', 'Login');

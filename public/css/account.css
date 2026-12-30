@@ -112,6 +112,11 @@ div.ac-li { cursor: default; }
 .ac-seg:not(.hidden) { display: flex; flex-shrink: 0; padding: 3px; border-radius: 12px; background: rgba(18,121,111,.1); }
 .ac-seg button { min-height: 30px; padding: 0 13px; border-radius: 9px; font-size: 12px; font-weight: 700; color: var(--text-sub); }
 .ac-seg [aria-pressed="true"] { color: var(--text-main); background: var(--card-bg); }
+.ac-li > .ac-lang { display: flex; flex: 0 0 auto; gap: 2px; margin-left: auto; padding: 3px; border-radius: 12px; background: #eaf2f0; }
+.dark .ac-li > .ac-lang { background: rgba(255,255,255,.08); }
+.ac-lang button { min-height: 32px; padding: 0 11px; border-radius: 10px; font-size: 12px; font-weight: 700; color: var(--text-sub); }
+.ac-lang [aria-pressed="true"] { color: #fff; background: #0b3b40; }
+.dark .ac-lang [aria-pressed="true"] { background: #12796f; }
 .ac-tools { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .ac-tool { position: relative; min-width: 0; padding: 14px 4px 12px; border-radius: 20px; text-align: center; background: var(--card-bg); box-shadow: var(--lift2); }
 .ac-tool b { display: block; margin-top: 8px; font-size: 11.5px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
