@@ -324,8 +324,10 @@ const API = {
     return this.request(`/reports/months?${params.toString()}`);
   },
 
-  async getStudentLogs(studentId) {
-    return this.request(`/reports/student-logs/${studentId}`);
+  // isPrivate picks the right student when a private and a public one share an id
+  async getStudentLogs(studentId, isPrivate) {
+    const own = isPrivate === undefined ? '' : `?private=${isPrivate ? 1 : 0}`;
+    return this.request(`/reports/student-logs/${studentId}${own}`);
   },
 
   // Admin
