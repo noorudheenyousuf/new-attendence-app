@@ -231,6 +231,8 @@ const APP_TRANSLATIONS = {
 
 // Exact English text -> Malayalam. A trailing "*", ":", "!", "." or "..." is handled by translatePhraseML().
 const APP_PHRASES_ML = {
+  'List': 'ലിസ്റ്റ്',
+  'Large icons': 'വലിയ ഐക്കണുകൾ',
   // Attendance, notices, events and messages pages
   "Notices": "അറിയിപ്പുകൾ",
   "All present": "എല്ലാവരും ഹാജർ",

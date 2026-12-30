@@ -171,3 +171,4 @@
 [lang="ml"] .ls-tabs { gap: 2px; padding: 4px; }
 [lang="ml"] .ls-tabs button { padding: 4px 5px; font-size: 11px; }
 @media (max-width: 350px) { [lang="ml"] .ls-tabs button { padding: 4px 3px; font-size: 10px; gap: 3px; } }
+.ls-look { display: none; }

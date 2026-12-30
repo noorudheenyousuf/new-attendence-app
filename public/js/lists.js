@@ -8,7 +8,9 @@ const LIST_ICONS = {
   del: '<path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/>',
   mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7l8 6 8-6"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-  plus: '<path d="M12 5v14M5 12h14"/>'
+  plus: '<path d="M12 5v14M5 12h14"/>',
+  rows: '<path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/>',
+  tiles: '<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'
 };
 const listsOpen = new Set();   // Cards that show all their chips
 
@@ -38,6 +40,25 @@ const listMono = (hue, text) => `<span class="ls-mono ${text.length > 3 ? 'long'
 function listTile({ open, id = '', move = false, art, name, sub, foot }) {
   return `<article class="ls-card ls-tile"${id ? ` data-id="${escapeHtml(String(id))}"` : ''}><button type="button" class="ls-open" onclick="if (!listDropped) ${open}">${art}<b>${name}</b><small>${sub}</small>${foot ? `<span class="ls-foot">${foot}</span>` : ''}</button>${move ? listGrip : ''}</article>`;
 }
+
+// Each page remembers whether its tiles show as large icons or as a compact list
+['classes', 'subjects', 'students', 'teachers', 'outcomers'].forEach(page => {
+  const view = document.getElementById(`view-${page}`);
+  const key = `list_view_${page}`;
+  view.querySelector('.ls-head').insertAdjacentHTML('beforeend', `<div class="ls-look" role="group" aria-label="View">
+    <button type="button" data-look="rows" title="List" aria-label="List">${listIcon('rows')}</button>
+    <button type="button" data-look="tiles" title="Large icons" aria-label="Large icons">${listIcon('tiles')}</button></div>`);
+  const buttons = view.querySelectorAll('[data-look]');
+  const show = look => {
+    view.classList.toggle('ls-rows', look === 'rows');
+    buttons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === look)));
+  };
+  buttons.forEach(b => b.addEventListener('click', () => {
+    localStorage.setItem(key, b.dataset.look);
+    show(b.dataset.look);
+  }));
+  show(localStorage.getItem(key) === 'rows' ? 'rows' : 'tiles');
+});
 
 function openListCard({ label, art, title, lines = [], body = '', buttons = '' }) {
   const box = openHomeSheet(label);

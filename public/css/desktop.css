@@ -158,6 +158,23 @@
   .desk .ls-foot .ls-st { margin: 0; font-size: 11px; }
   .desk .ls-tile .ls-grip { position: absolute; top: 8px; right: 6px; margin: 0; height: 30px; }
 
+  /* List or large icons */
+  .desk .ls-look { display: flex; flex-shrink: 0; gap: 3px; padding: 3px; border-radius: 14px; background: var(--field); }
+  .desk .ls-look button { display: grid; place-items: center; width: 36px; height: 38px; border-radius: 11px; color: var(--text-sub); }
+  .desk .ls-look svg { width: 18px; height: 18px; }
+  .desk .ls-look [aria-pressed="true"] { color: #fff; background: #12796f; }
+  .desk .ls-rows .ls-cards { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px 12px; }
+  .desk #view-classes.ls-rows .ls-cards { grid-template-columns: repeat(auto-fill, minmax(400px, 1fr)); }
+  .desk .ls-rows .ls-tile { height: 54px; border-radius: 15px; box-shadow: none; }
+  .desk .ls-rows .ls-open { display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; column-gap: 11px; align-content: center; padding: 0 12px 0 8px; text-align: left; }
+  .desk .ls-rows .ls-tile:has(.ls-grip) .ls-open { padding-right: 32px; }
+  .desk .ls-rows .ls-open :is(.ls-mono, .ls-photo) { grid-row: 1 / span 2; width: 38px; height: 38px; border-radius: 12px; font-size: 14px; }
+  .desk .ls-rows .ls-open .ls-mono.long { font-size: 11px; }
+  .desk .ls-rows .ls-open b { display: block; grid-column: 2; margin: 0; font-size: 13.5px; text-overflow: ellipsis; white-space: nowrap; }
+  .desk .ls-rows .ls-open small { grid-column: 2; margin: 0; }
+  .desk .ls-rows .ls-foot { grid-column: 3; grid-row: 1 / span 2; margin: 0; }
+  .desk .ls-rows .ls-grip { top: 12px; right: 4px; }
+
   /* The opened tile grows out of the middle of the page */
   #home-sheet.ls-large.ls-large { align-items: center !important; }
   #home-sheet.ls-large.ls-large > .home-sheet-panel { border-radius: 30px !important; animation: ls-grow .22s cubic-bezier(.22, 1, .36, 1) !important; }
@@ -184,6 +201,7 @@
 @media screen and (min-width: 1000px) and (max-width: 1199px) {
   .desk .home-tile { gap: 9px; padding: 12px 10px; }
   .desk .ls-head { gap: 10px; }
+  .desk .ls-look button { width: 32px; }
   .desk .ls-tools { gap: 7px; }
   .desk .ls-tools input { padding: 0 12px; }
   .desk .ls-pick { flex-basis: 112px; }
