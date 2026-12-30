@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registerly-cache-v44';
+const CACHE_NAME = 'registerly-cache-v45';
 const STATIC_ASSETS = [
   '/',
   '/index.html',

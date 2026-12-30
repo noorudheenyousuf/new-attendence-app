@@ -12,7 +12,8 @@ html { font-family: 'Plus Jakarta Sans App', 'Noto Sans Malayalam App', system-u
 :root.workspace-pink-mode { --hero-shade: linear-gradient(135deg, #be185d, #9d174d); }
 #app-shell { --hero-h: 440px; }
 #app-shell[data-tab="home"] { --hero-h: 300px; }
-#app-shell[data-tab="report"] { --hero-h: 381px; }
+#app-shell[data-tab="report"] { --hero-h: 406px; }
+#app-shell { border-width: 0; }
 #app-main-header { min-height: var(--bar-h); padding: calc(20px + env(safe-area-inset-top)) 20px 12px; box-shadow: none; }
 :root:not(.workspace-pink-mode) #app-main-header { background: var(--hero-shade), #08262d !important; background-size: 100% var(--hero-h) !important; }
 .home-top, .pg-top { position: relative; background: var(--hero-shade), #08262d; background-size: 100% var(--hero-h); background-position: 0 calc(-1 * var(--bar-h)); background-repeat: no-repeat; }
@@ -224,3 +225,4 @@ html, body { background-color: #08262d; }
 .glass button:is(.custom-gradient-btn, [class~="from-[#12796f]"]) :is(p, span, small, b, h4) { color: inherit !important; }
 .glass .home-cal button.sun { color: #ffab9e; }
 .glass .home-cal button.sel { color: var(--on-go); background: var(--go); }
+@media (max-width: 350px) { #app-bottom-nav button, #student-bottom-nav button { padding: 0 13px; } }

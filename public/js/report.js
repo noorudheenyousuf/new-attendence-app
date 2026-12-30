@@ -174,7 +174,6 @@ async function loadReport() {
     renderReportPlaceholder();
     return;
   }
-  document.getElementById('report-class').parentElement.dataset.prefix = /^\d/.test(repClass) ? tPhrase('Class') : '';
   const range = getReportRange();
   const request = ++reportRequest;
   const label = document.getElementById('report-period-label');
