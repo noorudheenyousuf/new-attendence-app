@@ -24,9 +24,9 @@
   <link rel="stylesheet" href="/css/theme.css?v=2">
   <link rel="stylesheet" href="/css/home.css?v=41">
   <link rel="stylesheet" href="/css/pages.css?v=9">
-  <link rel="stylesheet" href="/css/account.css?v=5">
+  <link rel="stylesheet" href="/css/account.css?v=6">
   <link rel="stylesheet" href="/css/lists.css?v=4">
-  <link rel="stylesheet" href="/css/desktop.css?v=4">
+  <link rel="stylesheet" href="/css/desktop.css?v=5">
   <script>
     (function() {
       try {
@@ -588,78 +588,24 @@
         </div>
       </section>
 
-      <!-- 10. TEACHER / PROFILE LOGS FULL PAGE VIEW -->
-      <section id="view-teacher-log" class="hidden space-y-4 max-w-3xl lg:max-w-none mx-auto pb-12">
-        <!-- Top Navigation Bar inside Teacher Log Page -->
-        <div class="flex items-center justify-between bg-[var(--card-bg)] p-3.5 sm:p-4 rounded-3xl border border-[var(--border-color)] shadow-sm gap-2 flex-wrap">
-          <div class="flex items-center gap-3 min-w-0">
-            <button type="button" onclick="closeTeacherLogModal()" class="touch-btn w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition shadow-xs flex-shrink-0" title="Back">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <div class="flex items-center gap-3 min-w-0">
-              <img id="tlog-avatar" src="/icons/logo.png" class="w-11 h-11 rounded-2xl object-cover border border-[#12796f] shadow-sm flex-shrink-0">
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h2 id="tlog-name" class="font-extrabold text-base text-[var(--text-main)] truncate">Teacher Name</h2>
-                  <span id="tlog-google-status" class="px-2 py-0.5 rounded-lg text-[11px] font-bold"></span>
-                </div>
-                <p id="tlog-email" class="text-xs text-[var(--text-sub)] truncate">email@domain.com</p>
-              </div>
+      <!-- 10. TEACHER REPORT / PROFILE LOGS (filled by js/teacherlog.js) -->
+      <section id="view-teacher-log" class="ac-view hidden">
+        <div class="pg-top"></div>
+        <div class="ac-body">
+          <div class="tl-top">
+            <div class="tl-who">
+              <button type="button" onclick="closeTeacherLogModal()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <img id="tlog-avatar" src="/default_avatar.jpg" alt="">
+              <div><h2 id="tlog-name"></h2><p id="tlog-total"></p></div>
+            </div>
+            <div class="tl-acts">
+              <button type="button" class="go" onclick="printTeacherLogDirect()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg><span>Print report</span></button>
+              <button type="button" onclick="exportTeacherLogCSVDirect()"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg><span>CSV</span></button>
             </div>
           </div>
-          <!-- Action Buttons in Teacher Log Header: Print Report & CSV -->
-          <div class="flex items-center gap-2 flex-shrink-0 ml-auto">
-            <button type="button" onclick="printTeacherLogDirect()" class="touch-btn px-3 py-2 rounded-xl bg-[#12796f] hover:bg-[#0c4f4c] text-white font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition" title="Print this teacher's activity report">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-              <span>Print Report</span>
-            </button>
-            <button type="button" onclick="exportTeacherLogCSVDirect()" class="touch-btn px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition" title="Export CSV">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              <span>CSV</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Quick Summary Badges (Sessions, Days) -->
-        <div class="grid grid-cols-2 gap-3">
-          <div class="bg-[var(--card-bg)] p-3.5 rounded-2xl border border-[var(--border-color)] text-center shadow-xs">
-            <p class="text-[11px] font-bold text-[var(--text-sub)] uppercase">Total Sessions</p>
-            <p id="tlog-total-sessions" class="text-2xl font-black text-[#12796f] dark:text-cyan-400">0</p>
-          </div>
-          <div class="bg-[var(--card-bg)] p-3.5 rounded-2xl border border-[var(--border-color)] text-center shadow-xs">
-            <p class="text-[11px] font-bold text-[var(--text-sub)] uppercase">Days Attended</p>
-            <p id="tlog-total-days" class="text-2xl font-black text-emerald-600 dark:text-emerald-400">0</p>
-          </div>
-        </div>
-
-        <!-- Assigned Classes & Subjects display -->
-        <div class="bg-[var(--card-bg)] p-4 rounded-2xl border border-[var(--border-color)] space-y-2 shadow-xs">
-          <div class="flex items-start gap-2 text-xs">
-            <span class="font-bold text-[var(--text-sub)] min-w-[75px] pt-0.5">Classes:</span>
-            <div id="tlog-assigned-classes" class="flex flex-wrap gap-1.5"></div>
-          </div>
-          <div class="flex items-start gap-2 text-xs">
-            <span class="font-bold text-[var(--text-sub)] min-w-[75px] pt-0.5">Subjects:</span>
-            <div id="tlog-assigned-subjects" class="flex flex-wrap gap-1.5"></div>
-          </div>
-        </div>
-
-        <!-- Filters inside Log: Year + Class filter -->
-        <div class="flex items-center justify-between gap-2 flex-wrap">
-          <h3 class="text-xs font-extrabold text-[var(--text-main)] uppercase tracking-wider">Attendance Sessions History</h3>
-          <div class="flex items-center gap-2">
-            <select id="tlog-filter-year" onchange="filterTeacherLogSessions()" class="touch-input text-xs font-bold bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1 text-[var(--text-main)]">
-              <option value="all">All Years</option>
-            </select>
-            <select id="tlog-filter-class" onchange="filterTeacherLogSessions()" class="touch-input text-xs font-bold bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 py-1 text-[var(--text-main)]">
-              <option value="all">All Classes</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- Sessions List -->
-        <div id="tlog-sessions-container" class="space-y-2.5">
-          <!-- Dynamic session rows -->
+          <button type="button" id="tlog-pick" class="tl-pick hidden" onclick="openPickSheet('tlog-period', 'Choose a month')"><span id="tlog-period-name"></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <select id="tlog-period" class="hidden" aria-label="Month" onchange="changeTeacherLogPeriod()"></select>
+          <div id="tlog-body" onclick="teacherLogClick(event)"></div>
         </div>
       </section>
 
@@ -5758,13 +5704,14 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js?v=9"></script>
+  <script src="/js/i18n.js?v=10"></script>
   <script src="/js/api.js?v=3"></script>
-  <script src="/js/app.js?v=39"></script>
+  <script src="/js/app.js?v=40"></script>
   <script src="/js/home.js?v=29"></script>
   <script src="/js/pages.js?v=4"></script>
   <script src="/js/lists.js?v=3"></script>
   <script src="/js/report.js?v=3"></script>
+  <script src="/js/teacherlog.js?v=1"></script>
   <script src="/js/workspace.js?v=3"></script>
   <script src="/js/promotion.js?v=3"></script>
   <script src="/js/guide-pdf.js?v=2"></script>

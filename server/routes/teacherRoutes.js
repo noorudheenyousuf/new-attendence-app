@@ -243,6 +243,20 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
       filteredSessions = filteredSessions.filter(s => s.class === classFilter);
     }
 
+    // The timetable, everything taken for its classes (whoever took it) and the days the school worked,
+    // to tell which periods were not marked
+    const timetable = emailLower
+      ? await Timetable.find({ teacherEmail: emailLower }).select('day days timeSlot class subject createdAt startedOn').sort({ order: 1 }).lean()
+      : [];
+    const isPublic = { isPrivate: { $ne: true } };
+    const [taken, schoolDays] = timetable.length ? await Promise.all([
+      Attendance.find({ class: { $in: [...new Set(timetable.map(t => t.class))].map(caseInsensitiveRegex) }, ...isPublic }).select('date class subject summary').lean(),
+      Attendance.distinct('date', isPublic)
+    ]) : [[], []];
+    const marks = taken.map(({ date, class: cls, subject, summary = {} }) => ({
+      date, class: cls, subject, present: summary.present || 0, absent: summary.absent || 0, leave: summary.leave || summary.late || 0
+    }));
+
     // Compute stats
     const uniqueDates = new Set();
     const uniqueClasses = new Set();
@@ -290,6 +304,9 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
         totalLate
       },
       availableYears,
+      timetable,
+      marks,
+      schoolDays,
       sessions: filteredSessions.map(s => {
         const sumTotal = s.summary ? (s.summary.total || 0) : 0;
         const sumPresent = s.summary ? (s.summary.present || 0) : 0;
@@ -300,6 +317,7 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
           date: s.date,
           class: s.class,
           subject: s.subject,
+          isPrivate: Boolean(s.isPrivate),
           totalStudents: sumTotal,
           presentCount: sumPresent,
           absentCount: sumAbsent,

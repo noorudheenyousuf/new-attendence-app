@@ -985,6 +985,25 @@ const APP_PHRASES_ML = {
   "Sun": "ഞായർ",
 
   // Months
+  "Print report": "റിപ്പോർട്ട് പ്രിന്റ്",
+  "Choose a month": "മാസം തിരഞ്ഞെടുക്കുക",
+  "All time": "ഇതുവരെ മുഴുവൻ",
+  "Periods marked": "എടുത്ത പീരിയഡുകൾ",
+  "Periods marked this month": "ഈ മാസം എടുത്ത പീരിയഡുകൾ",
+  "Periods marked this year": "ഈ വർഷം എടുത്ത പീരിയഡുകൾ",
+  "Periods marked so far": "ഇതുവരെ എടുത്ത പീരിയഡുകൾ",
+  "Every period is marked ✓": "എല്ലാ പീരിയഡും എടുത്തു ✓",
+  "The timetable was added later, so the total is not known.": "ടൈംടേബിൾ പിന്നീടാണ് ചേർത്തത്, അതിനാൽ ആകെ എണ്ണം അറിയില്ല.",
+  "Add your timetable to see how many classes there are in total.": "ആകെ എത്ര ക്ലാസുണ്ടെന്ന് കാണാൻ നിങ്ങളുടെ ടൈംടേബിൾ ചേർക്കുക.",
+  "No timetable yet, so the total is not known.": "ടൈംടേബിൾ ചേർത്തിട്ടില്ല, അതിനാൽ ആകെ എണ്ണം അറിയില്ല.",
+  "No classes in this time.": "ഈ സമയത്ത് ക്ലാസുകളില്ല.",
+  "Not marked": "എടുക്കാത്തവ",
+  "Not marked yet": "ഇതുവരെ എടുത്തിട്ടില്ല",
+  "Class by class": "ഓരോ ക്ലാസും",
+  "Average student attendance": "കുട്ടികളുടെ ശരാശരി ഹാജർ",
+  "Low student attendance, needs follow-up": "ഹാജർ കുറവാണ്, ശ്രദ്ധിക്കണം",
+  "No attendance was taken in this time.": "ഈ സമയത്ത് ഹാജർ എടുത്തിട്ടില്ല.",
+  "Days on which nobody took attendance count as holidays.": "ആരും ഹാജർ എടുക്കാത്ത ദിവസങ്ങൾ അവധിയായി കണക്കാക്കുന്നു.",
   "January": "ജനുവരി",
   "February": "ഫെബ്രുവരി",
   "March": "മാർച്ച്",
@@ -1572,6 +1591,14 @@ const APP_PATTERNS_ML = [
   [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/, m => ML_SHORT_MONTHS[m]],
   [/^(?:[A-Z][a-z]{2}(?:, | – ))+[A-Z][a-z]{2} \d{4}$/, m => m.replace(/[A-Z][a-z]{2}/g, mon => ML_SHORT_MONTHS[mon] || mon)],
   [/^Year (\d{4})$/, 'വർഷം $1'],
+  [/^(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})$/, (m, mon, y) => `${APP_PHRASES_ML[mon]} ${y}`],
+  [/^All time: (\d+) sessions? · (\d+) days?$/, 'ആകെ: $1 ക്ലാസ് · $2 ദിവസം'],
+  [/^of (\d+)$/, '/ $1'],
+  [/^(\d+) periods? (?:is|are) not marked yet$/, '$1 പീരിയഡ് ഇനിയും എടുക്കാനുണ്ട്'],
+  [/^(\d+) of (\d+) periods marked$/, '$2-ൽ $1 പീരിയഡ് എടുത്തു'],
+  [/^(\d+) periods? marked$/, '$1 പീരിയഡ് എടുത്തു'],
+  [/^Show all (\d+)$/, 'എല്ലാം കാണിക്കുക ($1)'],
+  [/^Counted from (.+), when the timetable was added$/, '$1 മുതലുള്ള കണക്ക് (ടൈംടേബിൾ ചേർത്ത ദിവസം)'],
   [/^(\d+) months (\d{4})$/, '$1 മാസം, $2'],
   [/^Show (\d+) months$/, '$1 മാസം കാണിക്കുക'],
   [/^Month by month, (\d{4})$/, 'ഓരോ മാസവും, $1'],
@@ -1655,7 +1682,7 @@ let currentAppLanguage = 'en';
 let i18nObserver = null;
 
 // Printed records, the English guide and the PDF guide keep their own language
-const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet:not(.ls-sheet), textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
+const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet:not(.ls-sheet), textarea, #tlog-name, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
 
 function getAppLanguage() {
   try {

@@ -9,6 +9,25 @@ const { caseInsensitiveRegex } = require('../utils/caseHelper');
 
 router.use(authMiddleware, staffMiddleware);
 
+const WEEK = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+function weekDaysOf(slot) {
+  const names = (slot.days && slot.days.length ? slot.days : String(slot.day || '').split(',')).map(d => String(d).trim().toLowerCase());
+  return names.includes('all days') || names.includes('all') ? WEEK : WEEK.filter(d => names.includes(d.toLowerCase()));
+}
+
+// A day added to a class counts from now on, so that earlier weeks are not shown as missed in the teacher report
+function startsAfterEdit(before, slot) {
+  const same = ['class', 'subject', 'teacherEmail'].every(k => String(before[k]).trim().toLowerCase() === String(slot[k]).trim().toLowerCase());
+  const had = same ? weekDaysOf(before) : [];
+  const starts = {};
+  for (const day of weekDaysOf(slot)) {
+    const start = had.includes(day) ? (before.startedOn || {})[day] : new Date();
+    if (start) starts[day] = start;
+  }
+  return Object.keys(starts).length ? starts : undefined;
+}
+
 // @route   GET /api/timetable
 // @desc    Get timetable slots, solely filtered by class, day, teacherEmail, or mine
 router.get('/', async (req, res) => {
@@ -194,6 +213,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
       }
     }
 
+    slot.startedOn = startsAfterEdit(previousSnapshot, slot);
     await slot.save();
 
     await ActivityLog.create({

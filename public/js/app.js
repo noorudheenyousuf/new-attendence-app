@@ -5852,7 +5852,7 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'teacher-log', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
@@ -6660,8 +6660,6 @@ let availableTeacherYears = [];
 let newTeacherPhotoUrl = '';
 let editTeacherPhotoUrl = '';
 let activeEditTeacherId = null;
-let currentTeacherLogData = null;
-let currentTeacherSessions = [];
 
 // Helper to load teachers list into memory
 async function loadTeachersData() {
@@ -6891,167 +6889,6 @@ async function handleDeleteTeacher(id, name) {
     showToast(err.message || 'Error deleting teacher', true);
   }
 }
-
-// =========================================================================
-// TEACHER ACTIVITY & SESSION LOG MODAL
-// USER DIRECTIVE: "also a 'log' button for how many class attended in which days in which class also how many sessions"
-// =========================================================================
-async function openTeacherLogModal(teacherId) {
-  selectTab('teacher-log');
-  const mainViewport = document.querySelector('main');
-  if (mainViewport) mainViewport.scrollTop = 0;
-
-  // Loading placeholders
-  const nameEl = document.getElementById('tlog-name');
-  const emailEl = document.getElementById('tlog-email');
-  const avatarEl = document.getElementById('tlog-avatar');
-  const sessionsCountEl = document.getElementById('tlog-total-sessions');
-  const daysCountEl = document.getElementById('tlog-total-days');
-  const classesCountEl = document.getElementById('tlog-classes-count');
-  const sessionsContainer = document.getElementById('tlog-sessions-container');
-  const filterSelect = document.getElementById('tlog-filter-class');
-
-  if (nameEl) nameEl.innerText = 'Loading teacher logs...';
-  if (emailEl) emailEl.innerText = '';
-  if (avatarEl) avatarEl.src = DEFAULT_AVATAR;
-  if (sessionsContainer) sessionsContainer.innerHTML = `<div class="p-4 text-center text-xs text-[var(--text-sub)]">Fetching attendance sessions...</div>`;
-
-  try {
-    // Always fetch all sessions - filters applied inside log modal
-    const res = await API.getTeacherLogs(teacherId, 'all', 'all');
-    if (res.success) {
-      currentTeacherLogData = res;
-      currentTeacherSessions = res.sessions || [];
-
-      const teacher = res.teacher;
-      const stats = res.stats;
-
-      if (nameEl) nameEl.innerText = teacher.name;
-      if (emailEl) emailEl.innerText = teacher.email || 'No email linked';
-      if (avatarEl) avatarEl.src = isCustomPhoto(teacher.avatarUrl) ? teacher.avatarUrl : getEmailAvatarPreview(teacher.email, teacher.name);
-
-      const statusEl = document.getElementById('tlog-google-status');
-      if (statusEl) {
-        if (teacher.googleConnected) {
-          statusEl.innerText = 'Google Linked';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
-        } else if (teacher.email) {
-          statusEl.innerText = 'Email Connected';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-500/10 text-slate-500 border border-[var(--border-color)]';
-        } else {
-          statusEl.innerText = 'No Email Linked';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
-        }
-      }
-
-      if (sessionsCountEl) sessionsCountEl.innerText = stats.totalSessions;
-      if (daysCountEl) daysCountEl.innerText = stats.totalDays;
-      if (classesCountEl) classesCountEl.innerText = stats.classesCount;
-
-      // Assigned Classes & Subjects derived dynamically
-      const classesWrap = document.getElementById('tlog-assigned-classes');
-      const subjectsWrap = document.getElementById('tlog-assigned-subjects');
-      const tLogAssign = getTeacherAssignments(teacher.name, teacher.email);
-      if (classesWrap) {
-        classesWrap.innerHTML = tLogAssign.assignedClasses.length > 0
-          ? tLogAssign.assignedClasses.map(c => `<span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-xs">${escapeHtml(c)}</span>`).join('')
-          : `<span class="text-xs text-[var(--text-sub)] italic">None</span>`;
-      }
-      if (subjectsWrap) {
-        subjectsWrap.innerHTML = tLogAssign.assignedSubjects.length > 0
-          ? tLogAssign.assignedSubjects.map(s => `<span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-xs">${escapeHtml(s)}</span>`).join('')
-          : `<span class="text-xs text-[var(--text-sub)] italic">None</span>`;
-      }
-
-      // Populate Year Filter inside Log Modal
-      const yearFilterInLog = document.getElementById('tlog-filter-year');
-      if (yearFilterInLog) {
-        const years = res.availableYears || [];
-        let yearOpts = `<option value="all">All Years</option>`;
-        years.forEach(yr => {
-          yearOpts += `<option value="${escapeHtml(yr)}">${escapeHtml(yr)}</option>`;
-        });
-        yearFilterInLog.innerHTML = yearOpts;
-      }
-
-      // Populate Class Filter inside Log Modal
-      if (filterSelect) {
-        let optionsHtml = `<option value="all">All Classes</option>`;
-        (stats.classesList || []).forEach(cl => {
-          optionsHtml += `<option value="${escapeHtml(cl)}">${escapeHtml(cl)}</option>`;
-        });
-        filterSelect.innerHTML = optionsHtml;
-      }
-
-      renderTeacherLogSessionsList();
-    }
-  } catch (err) {
-    console.error('[Teacher Logs Error]', err);
-    if (sessionsContainer) {
-      sessionsContainer.innerHTML = `<div class="p-4 text-center text-xs text-rose-500">Failed to load teacher logs: ${err.message}</div>`;
-    }
-  }
-}
-
-function filterTeacherLogSessions() {
-  renderTeacherLogSessionsList();
-}
-
-function renderTeacherLogSessionsList() {
-  const sessionsContainer = document.getElementById('tlog-sessions-container');
-  const classFilter = document.getElementById('tlog-filter-class');
-  const yearFilter = document.getElementById('tlog-filter-year');
-  const selectedClass = classFilter ? classFilter.value : 'all';
-  const selectedYear = yearFilter ? yearFilter.value : 'all';
-
-  if (!sessionsContainer) return;
-
-  let filtered = currentTeacherSessions || [];
-
-  // Filter by year (date string starts with year e.g. "2025-03-15")
-  if (selectedYear !== 'all') {
-    filtered = filtered.filter(s => s.date && String(s.date).startsWith(selectedYear));
-  }
-  if (selectedClass !== 'all') {
-    filtered = filtered.filter(s => isClassEqual(s.class, selectedClass));
-  }
-
-  if (filtered.length === 0) {
-    sessionsContainer.innerHTML = `<div class="p-4 text-center text-xs text-[var(--text-sub)]">No attendance sessions recorded for this selection.</div>`;
-    return;
-  }
-
-  sessionsContainer.innerHTML = filtered.map(s => {
-    const summary = s.summary || { total: 0, present: 0, absent: 0, late: 0, percentage: 0 };
-    return `
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] flex items-center justify-between gap-3 text-xs hover:border-[#12796f] transition shadow-sm">
-        <div class="space-y-1 min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-extrabold text-[var(--text-main)] text-xs">${escapeHtml(s.date)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(s.class)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">${escapeHtml(s.subject || 'All Subjects')}</span>
-          </div>
-          
-        </div>
-
-        <!-- Present / Absent / Leave Badges -->
-        <div class="flex items-center gap-1.5 flex-shrink-0 text-[11px] font-bold">
-          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">${summary.present} P</span>
-          <span class="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">${summary.absent} A</span>
-          <span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">${summary.leave !== undefined ? summary.leave : summary.late} Leave</span>
-          <span class="px-2 py-0.5 rounded-lg bg-[#12796f] text-white font-extrabold">${summary.percentage}%</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function closeTeacherLogModal() {
-  currentTeacherLogData = null;
-  currentTeacherSessions = [];
-  goBackFromSubPage('settings');
-}
-
 
 // ================= MESSAGES MODULE =================
 let cachedMessages = [];
@@ -9735,7 +9572,7 @@ function closeTeacherActivityExportModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
+function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal, log) {
   const teacher = res.teacher || currentUser || { name: 'Teacher' };
   const stats = res.stats || {};
   const sessions = res.sessions || [];
@@ -9789,12 +9626,16 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
         <div style="text-align: right; font-size: 10px; color: #64748b; font-weight: 600; line-height: 1.3;">
           <div>Teacher: <b style="color:#0f172a;">${escapeHtml(teacher.name || '')}</b></div>
           <div>Email: ${escapeHtml(teacher.email || '-')}</div>
-          <div>Year: <b style="color:#0f172a;">${escapeHtml(yearVal === 'all' ? 'All Years' : yearVal)}</b></div>
+          <div>${log ? 'Period' : 'Year'}: <b style="color:#0f172a;">${escapeHtml(yearVal === 'all' ? 'All Years' : yearVal)}</b></div>
           <div>Printed: ${dateStr}</div>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
+      <div style="display:grid; grid-template-columns: repeat(${log ? 4 : 3}, 1fr); gap: 6px; margin-bottom: 8px;">
+        ${log ? `<div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
+          <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Periods Marked</div>
+          <div style="font-size: 12pt; font-weight: 900; color: #12796f; margin-top: 1px;">${log.marked}${log.knows ? ` of ${log.total}` : ''}</div>
+        </div>` : ''}
         <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
           <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Sessions</div>
           <div style="font-size: 12pt; font-weight: 900; color: #12796f; margin-top: 1px;">${stats.totalSessions || sessions.length}</div>
@@ -9809,6 +9650,14 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
         </div>
       </div>
 
+      ${log && log.rows.length ? `<table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 12px;">
+        <thead><tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1.5px solid #64748b; font-weight: 800;">
+          <th style="padding: 4px 6px; text-align: left;">Class</th><th style="padding: 4px 6px; text-align: left;">Subject</th>
+          <th style="padding: 4px 6px; text-align: center;">Marked</th><th style="padding: 4px 6px; text-align: center;">Total</th><th style="padding: 4px 6px; text-align: center;">Attendance</th>
+        </tr></thead>
+        <tbody>${log.rows.map(r => `<tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 3.5px 6px; font-weight: 700;">${escapeHtml(r.class)}</td><td style="padding: 3.5px 6px;">${escapeHtml(tlogSubject(r.subject))}</td>
+          <td style="padding: 3.5px 6px; text-align: center;">${r.marked}</td><td style="padding: 3.5px 6px; text-align: center;">${log.knows ? r.total : '-'}</td><td style="padding: 3.5px 6px; text-align: center; font-weight: 700;">${r.percent === null ? '-' : `${Math.round(r.percent)}%`}</td></tr>`).join('')}</tbody>
+      </table>` : ''}
       <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt;">
         <thead>
           <tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1.5px solid #64748b;">
@@ -9850,16 +9699,22 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
   setTimeout(() => { window.print(); }, 250);
 }
 
-function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions) {
-  if (!sessions || sessions.length === 0) {
+function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions, log) {
+  if ((!sessions || sessions.length === 0) && !(log && log.total)) {
     showToast('No sessions found to export', true);
     return;
   }
 
   const csvRows = [
     `"Teacher",${csvSafe(teacherName)}`,
-    `"Year",${csvSafe(yearVal)}`,
-    `"Class Filter",${csvSafe(classVal)}`,
+    `"${log ? 'Period' : 'Year'}",${csvSafe(yearVal)}`,
+    ...(log ? [
+      `"Periods Marked",${log.marked}`,
+      `"Total Periods",${log.knows ? log.total : ''}`,
+      `""`,
+      `"Class","Subject","Marked","Total","Attendance %"`,
+      ...log.rows.map(r => [csvSafe(r.class), csvSafe(tlogSubject(r.subject)), r.marked, log.knows ? r.total : '', r.percent === null ? '' : Math.round(r.percent)].join(','))
+    ] : [`"Class Filter",${csvSafe(classVal)}`]),
     `""`,
     `"Date","Class","Subject","Period","Total Students","Present","Absent","Leave"`
   ];
@@ -9937,36 +9792,6 @@ async function executeTeacherActivityExportCSV() {
   } catch (err) {
     showToast('Export failed: ' + (err.message || 'Error'), true);
   }
-}
-
-async function printTeacherLogDirect() {
-  if (!currentTeacherLogData || !currentTeacherLogData.teacher) {
-    showToast('No teacher log data loaded', true);
-    return;
-  }
-  const teacherId = currentTeacherLogData.teacher.id || currentTeacherLogData.teacher._id;
-  const yearVal = document.getElementById('tlog-filter-year')?.value || 'all';
-  const classVal = document.getElementById('tlog-filter-class')?.value || 'all';
-
-  try {
-    showToast('Preparing Teacher Activity Sheet...');
-    const res = await API.getTeacherLogs(teacherId, yearVal, classVal);
-    _renderAndPrintTeacherActivitySheet(res, yearVal, classVal);
-  } catch (err) {
-    showToast('Failed to print teacher report: ' + (err.message || 'Error'), true);
-  }
-}
-
-async function exportTeacherLogCSVDirect() {
-  if (!currentTeacherLogData || !currentTeacherLogData.teacher) {
-    showToast('No teacher log data loaded', true);
-    return;
-  }
-  const teacherName = currentTeacherLogData.teacher.name || 'Teacher';
-  const yearVal = document.getElementById('tlog-filter-year')?.value || 'all';
-  const classVal = document.getElementById('tlog-filter-class')?.value || 'all';
-
-  _downloadTeacherActivityCSV(teacherName, yearVal, classVal, currentTeacherSessions);
 }
 
 // ================= TIMETABLE NOTIFICATION SCHEDULER =================
@@ -10538,12 +10363,11 @@ function closeTodayScheduleModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-async function jumpToTakeAttendance(className, subjectName) {
+async function jumpToTakeAttendance(className, subjectName, dateStr) {
   closeTodayScheduleModal();
 
   attendanceReadyToLoad = true;
-  const activeDateStr = getActiveAppDateStr();
-  syncAttendanceDateWithActiveDate(activeDateStr);
+  syncAttendanceDateWithActiveDate(dateStr);
   if (className) {
     currentClass = className;
     const selClass = document.getElementById('sel-class');
