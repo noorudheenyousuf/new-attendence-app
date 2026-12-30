@@ -17,7 +17,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=29">
+  <link rel="stylesheet" href="/css/style.css?v=30">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=23">
@@ -39,38 +39,26 @@
 
   <!-- ================= APP LAUNCH SPLASH LOADER ================= -->
   <div id="app-splash-loader">
-    <div class="splash-teal"><div class="splash-waves"><i></i><i></i><i></i></div></div>
+    <div class="splash-teal"><div class="splash-waves" aria-hidden="true"><svg viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="#1c8c7c" opacity=".35" d="M0 70q100 -60 200 0t200 0t200 0t200 0t200 0t200 0V200H0Z"/></svg><svg viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="#5fe0bd" opacity=".2" d="M0 95q100 -50 200 0t200 0t200 0t200 0t200 0t200 0V200H0Z"/></svg><svg viewBox="0 0 1200 200" preserveAspectRatio="none"><path fill="#5fe0bd" opacity=".14" d="M0 125q100 -40 200 0t200 0t200 0t200 0t200 0t200 0V200H0Z"/></svg></div></div>
     <div id="splash-icon-letter" class="splash-card"></div>
-    <div class="splash-text"><b id="splash-app-name">MAMBA HAJAR APP</b><span class="splash-loading"><span>Loading</span><i></i><i></i><i></i></span></div>
+    <div class="splash-text"><b id="splash-app-name">MAMBA HAJAR APP</b><small id="splash-school-name"></small>
+      <span class="splash-loading" role="status" aria-label="Loading"><i style="--i:0"></i><i style="--i:1"></i><i style="--i:2"></i><i style="--i:3"></i><i style="--i:4"></i><i style="--i:5"></i><i style="--i:6"></i><i style="--i:7"></i><i style="--i:8"></i></span></div>
   </div>
   <script>
-    // The app's own logo is put together from its pieces; any other logo appears whole
     window.setSplashLogo = function(src) {
       if (src === window.splashLogo) return;
       window.splashLogo = src;
       window.splashLoads = true;
-      var card = document.getElementById('splash-icon-letter');
       var img = new Image();
       img.alt = 'Logo';
-      var done = function() {
+      img.onload = img.onerror = function() {
         if (window.splashLogo !== src) return;
         window.splashLoads = false;
-        var joins = src === '/icons/mamba-logo.png' && img.naturalWidth > 0;
-        card.textContent = '';
-        if (joins) {
-          ['bl', 'br', 'gl', 'gr', 'lp', 'wd'].forEach(function(part) {
-            var piece = document.createElement('i');
-            piece.className = part;
-            card.appendChild(piece);
-          });
-        } else {
-          card.appendChild(img);
-        }
-        window.splashNeeds = joins ? 1900 : 1000;
+        document.getElementById('splash-icon-letter').replaceChildren(img);
+        // Long enough to see the waves, also when the app is ready at once
+        window.splashNeeds = 1800;
         window.splashReadyAt = performance.now() + window.splashNeeds;
       };
-      img.onload = done;
-      img.onerror = done;
       img.src = src;
     };
     (function() {
@@ -83,6 +71,7 @@
         var finalName = (cachedName && cachedName !== 'REGISTERLY') ? cachedName : 'MAMBA HAJAR APP';
         var elName = document.getElementById('splash-app-name');
         if (elName) elName.textContent = finalName;
+        document.getElementById('splash-school-name').textContent = localStorage.getItem('registerly_school_name') || '';
         setSplashLogo(cachedLogo);
         var fav = document.getElementById('dynamic-favicon');
         var apple = document.getElementById('dynamic-apple-icon');
@@ -6616,7 +6605,7 @@
   <!-- SCRIPTS -->
   <script src="/js/i18n.js?v=4"></script>
   <script src="/js/api.js?v=2"></script>
-  <script src="/js/app.js?v=30"></script>
+  <script src="/js/app.js?v=31"></script>
   <script src="/js/home.js?v=28"></script>
   <script src="/js/pages.js?v=3"></script>
   <script src="/js/report.js?v=2"></script>

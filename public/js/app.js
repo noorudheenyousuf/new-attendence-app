@@ -514,6 +514,7 @@ function showSplashLoader() {
   splashTimer = null;
   loader.classList.remove('splash-open', 'splash-fade-out');
   loader.removeAttribute('style');
+  loader.querySelector('.splash-card').removeAttribute('style');
   window.splashReadyAt = performance.now() + (window.splashNeeds || 0);
 }
 
@@ -534,6 +535,11 @@ function hideSplashLoader() {
       const mark = logo.getBoundingClientRect();
       Object.entries({ x: area.left, w: area.width, h: area.bottom, lx: mark.left, ly: mark.top, ls: mark.width })
         .forEach(([key, value]) => loader.style.setProperty(`--${key}`, `${value}px`));
+      // The logo leaves from where it floats at this moment
+      const card = loader.querySelector('.splash-card');
+      card.style.transform = getComputedStyle(card).transform;
+      card.style.animation = 'none';
+      card.getBoundingClientRect();
       loader.classList.add('splash-open');
     }
     splashTimer = setTimeout(() => {
@@ -542,7 +548,7 @@ function hideSplashLoader() {
         loader.style.display = 'none';
         splashTimer = null;
       }, 320);
-    }, opens ? 720 : 0);
+    }, opens ? 800 : 0);
   }, wait);
 }
 
@@ -1424,6 +1430,7 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
   // 1. Keep localStorage cached for instantaneous launch display
   try {
     localStorage.setItem('registerly_app_name', rawApp);
+    localStorage.setItem('registerly_school_name', rawSchool);
     if (rawLogo) {
       localStorage.setItem('registerly_app_logo', rawLogo);
     } else {
@@ -1445,6 +1452,8 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
   // 3. Place 2: Opening App Launch Animation (Splash Screen) & Auth Modal
   const splashName = document.getElementById('splash-app-name');
   if (splashName) splashName.textContent = rawApp;
+  const splashSchool = document.getElementById('splash-school-name');
+  if (splashSchool) splashSchool.textContent = rawSchool;
   if (typeof setSplashLogo === 'function') setSplashLogo(activeLogo);
   const authName = document.getElementById('auth-app-name');
   const authIcon = document.getElementById('auth-brand-icon');
