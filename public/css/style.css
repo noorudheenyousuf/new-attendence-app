@@ -557,10 +557,10 @@ body.dark-mode .status-critical {
 .splash-teal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: #245b70; transition: height .72s cubic-bezier(.7, 0, .2, 1), border-radius .72s cubic-bezier(.7, 0, .2, 1); }
 .splash-open .splash-teal { left: var(--x); width: var(--w); height: var(--h); border-radius: 0 0 32px 32px; }
 .splash-waves { position: absolute; left: 0; top: 0; width: 100%; height: 89vh; height: 89dvh; transition: opacity .2s; }
-.splash-waves i { position: absolute; left: 50%; top: 50%; width: 168px; height: 168px; margin: -84px; border-radius: 48px; opacity: 0; background: linear-gradient(140deg, rgba(94,224,196,.55), rgba(74,154,240,.32)); animation: splashWave 2.4s 1.35s infinite cubic-bezier(.2, .6, .4, 1); }
+.splash-waves i { position: absolute; left: 50%; top: 50%; width: 116px; height: 116px; margin: -58px; border-radius: 34px; opacity: 0; background: linear-gradient(140deg, rgba(94,224,196,.55), rgba(74,154,240,.32)); animation: splashWave 2.4s 1.35s infinite cubic-bezier(.2, .6, .4, 1); }
 .splash-waves i:nth-child(2) { animation-delay: 2.15s; }
 .splash-waves i:nth-child(3) { animation-delay: 2.95s; }
-.splash-card { position: absolute; left: calc(50% - 84px); top: calc(44.5vh - 84px); top: calc(44.5dvh - 84px); width: 168px; height: 168px; overflow: hidden; border-radius: 48px; background: #fff; box-shadow: 0 26px 50px -18px rgba(0,0,0,.5); animation: splashPop .5s .1s cubic-bezier(.3, 1.5, .5, 1) backwards; transition: all .72s cubic-bezier(.7, 0, .2, 1); }
+.splash-card { position: absolute; left: calc(50% - 58px); top: calc(44.5vh - 58px); top: calc(44.5dvh - 58px); width: 116px; height: 116px; overflow: hidden; border-radius: 34px; background: #fff; box-shadow: 0 26px 50px -18px rgba(0,0,0,.5); animation: splashPop .5s .1s cubic-bezier(.3, 1.5, .5, 1) backwards; transition: all .72s cubic-bezier(.7, 0, .2, 1); }
 .splash-open .splash-card { left: var(--lx); top: var(--ly); width: var(--ls); height: var(--ls); border-radius: 16px; box-shadow: none; }
 .splash-card img { width: 86%; height: 86%; margin: 7%; border-radius: 22%; object-fit: contain; animation: splashIn .4s .3s backwards; }
 .splash-card i { position: absolute; inset: 0; background: url(/icons/mamba-logo.png) 0 0 / 100% no-repeat; transform: translateY(3%); animation: .6s cubic-bezier(.2, .9, .25, 1) backwards; }
@@ -570,19 +570,26 @@ body.dark-mode .status-critical {
 .splash-card .br { clip-path: polygon(49.8% 36.4%, 49.8% 38.6%, 62.9% 51.9%, 64.5% 55%, 75.6% 55%, 73.8% 51.7%, 65.5% 43.1%, 60.4% 38.5%, 57.5% 36.8%, 55.4% 36.7%); animation-name: splashFromRight; animation-delay: .6s; }
 .splash-card .lp { clip-path: polygon(43.2% 24.5%, 56% 24.5%, 56% 36%, 43.2% 36%); animation-name: splashDrop; animation-delay: .95s; }
 .splash-card .wd { clip-path: inset(55.4% 11% 32% 11%); animation-name: splashWrite; animation-delay: 1.2s; }
-.splash-text { position: absolute; left: 16px; right: 16px; top: calc(44.5vh + 110px); top: calc(44.5dvh + 110px); text-align: center; color: #fff; animation: splashRise .5s 1.4s backwards; transition: opacity .2s; }
-.splash-text b { display: block; font-size: 21px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
-.splash-text span { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .8; }
+.splash-text { position: absolute; left: 16px; right: 16px; top: calc(44.5vh + 76px); top: calc(44.5dvh + 76px); display: grid; justify-items: center; color: #fff; transition: opacity .2s; }
+.splash-text > * { grid-area: 1 / 1; }
+/* The name is written once and goes; "Loading" stays until the app is ready */
+.splash-text b { font-size: 13px; line-height: 20px; font-weight: 700; text-align: center; animation: splashName 1.5s .4s both; }
+.splash-loading { display: flex; align-items: center; gap: 5px; font-size: 13px; line-height: 20px; font-weight: 600; animation: splashIn .3s 1.95s backwards; }
+.splash-loading span { margin-right: 3px; }
+.splash-loading i { width: 6px; height: 6px; border-radius: 50%; background: #3fe0b8; opacity: .25; animation: splashDot 1.2s 2s infinite ease-in-out; }
+.splash-loading i:nth-of-type(2) { animation-delay: 2.2s; }
+.splash-loading i:nth-of-type(3) { animation-delay: 2.4s; }
 .splash-open .splash-waves, .splash-open .splash-text { opacity: 0; }
 @keyframes splashWave { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 0; transform: scale(3.1); } }
 @keyframes splashPop { from { opacity: 0; transform: scale(.4); } }
 @keyframes splashIn { from { opacity: 0; } }
-@keyframes splashRise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes splashName { 0% { clip-path: inset(0 100% 0 0); } 40% { clip-path: inset(0 0 0 0); } 80% { opacity: 1; } 100% { clip-path: inset(0 0 0 0); opacity: 0; } }
+@keyframes splashDot { 0%, 60%, 100% { opacity: .25; } 25% { opacity: 1; box-shadow: 0 0 8px #3fe0b8; } }
 @keyframes splashFromLeft { from { transform: translate(-55%, 58%); } }
 @keyframes splashFromRight { from { transform: translate(55%, 58%); } }
 @keyframes splashDrop { from { transform: translateY(-45%); } }
 @keyframes splashWrite { from { clip-path: inset(55.4% 89% 32% 11%); } }
-@media (prefers-reduced-motion: reduce) { #app-splash-loader * { animation: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { #app-splash-loader * { animation: none; transition: none; } .splash-text b { display: none; } }
 
 /* ==========================================================================
    INTERACTIVE SUBJECT BADGE / TAG CHIPS

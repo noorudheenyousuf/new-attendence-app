@@ -269,6 +269,7 @@ const APP_PHRASES_ML = {
   "No messages match your search": "തിരഞ്ഞത് കണ്ടെത്തിയില്ല",
   "Edited": "തിരുത്തിയത്",
   "Seen by": "കണ്ടവർ:",
+  "Loading": "ലോഡ് ചെയ്യുന്നു",
   "Loading…": "ലോഡ് ചെയ്യുന്നു…",
 
   // Navigation & Shell

@@ -507,7 +507,7 @@ let appStudentFormFields = JSON.parse(JSON.stringify(DEFAULT_STUDENT_FORM_FIELDS
 
 let splashTimer = null;
 
-function showSplashLoader(msg = '') {
+function showSplashLoader() {
   const loader = document.getElementById('app-splash-loader');
   if (!loader) return;
   clearTimeout(splashTimer);
@@ -515,8 +515,6 @@ function showSplashLoader(msg = '') {
   loader.classList.remove('splash-open', 'splash-fade-out');
   loader.removeAttribute('style');
   window.splashReadyAt = performance.now() + (window.splashNeeds || 0);
-  const sub = document.getElementById('splash-status-text');
-  if (sub) sub.textContent = msg;
 }
 
 // Waits until the logo is complete, then opens into the home page once.
@@ -7711,7 +7709,7 @@ async function handleGoogleTokenResponse(tokenResponse) {
       selectTab('home');
 
       // Show animation during loading (no dashboard preview)
-      showSplashLoader('Signing in & setting up portal...');
+      showSplashLoader();
 
       try {
         await loadCurrentUser();
@@ -7767,7 +7765,7 @@ async function handleGoogleCredentialResponse(response) {
       selectTab('home');
 
       // Show animation during loading (no dashboard preview)
-      showSplashLoader('Signing in & setting up portal...');
+      showSplashLoader();
 
       try {
         await loadCurrentUser();
@@ -7835,7 +7833,7 @@ async function handleEmailLogin(e) {
       selectTab('home');
 
       // Show animation during loading (no dashboard preview)
-      showSplashLoader('Signing in & setting up portal...');
+      showSplashLoader();
 
       try {
         await loadCurrentUser();
@@ -7925,7 +7923,7 @@ async function handleEmailRegister(e) {
       selectTab('home');
 
       // Show animation during loading (no dashboard preview)
-      showSplashLoader('Creating account & setting up portal...');
+      showSplashLoader();
 
       try {
         await loadCurrentUser();
