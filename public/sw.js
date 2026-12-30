@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registerly-cache-v46';
+const CACHE_NAME = 'registerly-cache-v47';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -15,6 +15,7 @@ const STATIC_ASSETS = [
   '/js/pages.js',
   '/js/report.js',
   '/css/pages.css',
+  '/css/account.css',
   '/js/workspace.js',
   '/js/promotion.js',
   '/js/guide-pdf.js',

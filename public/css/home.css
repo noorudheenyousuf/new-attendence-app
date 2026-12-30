@@ -34,7 +34,6 @@ html { font-family: 'Plus Jakarta Sans App', 'Noto Sans Malayalam App', system-u
 #app-shell:not(.teal-page) :is(#header-notif-btn, #dark-mode-btn) { width: 40px; height: 40px; }
 @media (max-width: 400px) {
   #app-shell:not(.teal-page) #header-app-name { font-size: 13px; line-height: 1.2; letter-spacing: 0; white-space: normal; }
-  #view-settings button .truncate { white-space: normal; letter-spacing: -.02em; }
 }
 @media (max-width: 1023px) { #app-shell { background: var(--bg-page); } }
 @media (max-width: 350px) { #app-main-header { padding-left: 14px; padding-right: 14px; } #header-brand-icon { width: 42px; height: 42px; } #header-app-name { font-size: 13px; } }
@@ -219,7 +218,7 @@ html, body { background-color: #08262d; }
 .glass button:is(.custom-gradient-btn, [class~="from-[#12796f]"]) :is(p, span, small, b, h4) { color: inherit !important; }
 .glass .home-cal button.sun { color: #ffab9e; }
 .glass .home-cal button.sel { color: var(--on-go); background: var(--go); }
-@media (max-width: 350px) { #app-bottom-nav button, #student-bottom-nav button { padding: 0 13px; } }
+@media (max-width: 350px) { #app-bottom-nav button, #student-bottom-nav button { padding: 0 13px; } [lang="ml"] :is(#app-bottom-nav, #student-bottom-nav) button { padding: 0 9px; } }
 .glass [class*="text-pink-8"] { color: #fff; }
 .glass .pw-gradient-btn { color: var(--on-go) !important; background: var(--go) !important; }
 #view-workspace { padding-top: 14px; }

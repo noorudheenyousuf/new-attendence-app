@@ -485,6 +485,7 @@ function addBoardItem() {
   openAdminPanel();
   openAdminSection('announcements');
   switchAdminAETab(events ? 'events' : 'announcements');
+  newAdminNotice();
 }
 
 document.getElementById('teacher-announcements-board-list').addEventListener('click', event => {

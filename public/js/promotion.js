@@ -119,14 +119,12 @@
   // ==========================================================================
   async function syncAdminPromotionCard() {
     const yearInput = document.getElementById('admin-input-academic-year');
-    const yearBadge = document.getElementById('admin-academic-year-badge');
     const backupStatusEl = document.getElementById('admin-year-backup-status');
     const cleanupBtn = document.getElementById('btn-safe-cleanup-year');
     const recentContainer = document.getElementById('admin-recent-promotion-batches');
 
     const yr = getCurrentAcademicYearLabel();
     if (yearInput && !yearInput.value) yearInput.value = yr;
-    if (yearBadge) yearBadge.textContent = yr;
 
     if (!isAdminUser()) return;
 
@@ -136,27 +134,22 @@
       PromoState.overview = res.data;
 
       if (yearInput) yearInput.value = res.data.currentAcademicYear;
-      if (yearBadge) yearBadge.textContent = res.data.currentAcademicYear;
 
       const dashYr = document.getElementById('dashboard-academic-year');
       if (dashYr) dashYr.textContent = res.data.currentAcademicYear;
 
       // Backup status & Safe Cleanup Gate
       const hasBackup = Boolean(res.data.lastYearBackupAt);
+      const logsCount = document.getElementById('admin-year-logs-count');
+      if (logsCount) logsCount.textContent = `· ${res.data.attendanceCount} attendance logs`;
       if (backupStatusEl) {
-        if (hasBackup) {
-          const dt = new Date(res.data.lastYearBackupAt).toLocaleString();
-          backupStatusEl.innerHTML = `<span class="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-bold">${ICON.check} Backup Ready (${esc(res.data.lastYearBackupYear || res.data.currentAcademicYear)})</span> · ${esc(dt)} · ${res.data.attendanceCount} attendance logs`;
-        } else {
-          backupStatusEl.innerHTML = `<span class="inline-flex items-center gap-1 text-amber-600 dark:text-amber-400 font-bold">${ICON.alert} Download Full Year JSON Archive first to unlock Safe Cleanup</span> · ${res.data.attendanceCount} attendance logs`;
-        }
+        backupStatusEl.textContent = hasBackup
+          ? `Downloaded · ${new Date(res.data.lastYearBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
+          : 'Download this first';
       }
-
-      if (cleanupBtn) {
-        cleanupBtn.disabled = !hasBackup;
-        cleanupBtn.classList.toggle('opacity-50', !hasBackup);
-        cleanupBtn.classList.toggle('cursor-not-allowed', !hasBackup);
-      }
+      const purgeStatus = document.getElementById('admin-year-purge-status');
+      if (purgeStatus) purgeStatus.textContent = hasBackup ? 'Ready' : 'Locked until archived';
+      if (cleanupBtn) cleanupBtn.disabled = !hasBackup;
 
       // Directory counts badge
       const dirBadge = document.getElementById('admin-directory-counts-badge');
@@ -168,23 +161,16 @@
       if (recentContainer) {
         const batches = res.data.recentBatches || [];
         if (batches.length === 0) {
-          recentContainer.innerHTML = `<div class="text-[11px] text-[var(--text-sub)] italic">No recent promotion batches.</div>`;
+          recentContainer.innerHTML = '<p class="ac-note">No recent batches. New ones can be undone here.</p>';
         } else {
-          recentContainer.innerHTML = batches.map(b => `
-            <div class="flex items-center justify-between gap-2 p-2.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)]">
-              <div class="min-w-0">
-                <div class="text-xs font-bold text-[var(--text-main)] truncate flex items-center gap-1.5">
-                  ${b.mode === 'reorder' ? `${ICON.award}<span>Roll Reorder</span>` : `${ICON.grad}<span>${esc(b.fromAcademicYear)} → ${esc(b.toAcademicYear)}</span>`}
-                </div>
-                <div class="text-[11px] text-[var(--text-sub)] truncate">
-                  ${b.summary ? `${b.summary.promoted || 0} Promoted · ${b.summary.retained || 0} Retained · ${b.summary.graduated || 0} Alumni · ${b.summary.tc || 0} TC` : ''}
-                </div>
-              </div>
-              <button type="button" onclick="undoPromotionBatch('${escJs(b._id)}')" class="touch-btn flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-700 dark:text-amber-300 font-bold text-[11px] transition">
-                ↩ Undo
-              </button>
-            </div>
-          `).join('');
+          recentContainer.innerHTML = `<div class="ac-group">${batches.map(b => `
+            <div class="ac-li">
+              <span>
+                <b>${b.mode === 'reorder' ? 'Roll Reorder' : `${esc(b.fromAcademicYear)} → ${esc(b.toAcademicYear)}`}</b>
+                <small>${b.summary ? `${b.summary.promoted || 0} Promoted · ${b.summary.retained || 0} Retained · ${b.summary.graduated || 0} Alumni · ${b.summary.tc || 0} TC` : ''}</small>
+              </span>
+              <button type="button" onclick="undoPromotionBatch('${escJs(b._id)}')" class="ac-mini px-3">Undo</button>
+            </div>`).join('')}</div>`;
         }
       }
     } catch (err) {
@@ -944,12 +930,7 @@
   }
 
   async function triggerSafeYearCleanup() {
-    const ok = await confirmDialog({
-      title: 'Safe Cleanup — Free Database Space',
-      badge: 'Render Free Tier Optimizer',
-      message: 'This will purge old Attendance session logs to keep MongoDB & Render fast. Students, Classes, Teachers, and Alumni/TC Directory will remain 100% untouched. Make sure you saved your downloaded Year-End JSON Archive safely!',
-      isDanger: true
-    });
+    const ok = await confirmByTyping({ title: 'Purge old logs', message: 'Old attendance logs will be deleted. Check that your archive file opens first.', word: 'PURGE' });
     if (!ok) return;
 
     try {

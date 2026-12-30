@@ -17,13 +17,14 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=32">
+  <link rel="stylesheet" href="/css/style.css?v=33">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=25">
   <link rel="stylesheet" href="/css/theme.css?v=2">
-  <link rel="stylesheet" href="/css/home.css?v=37">
+  <link rel="stylesheet" href="/css/home.css?v=38">
   <link rel="stylesheet" href="/css/pages.css?v=7">
+  <link rel="stylesheet" href="/css/account.css?v=1">
   <script>
     (function() {
       try {
@@ -342,309 +343,71 @@
         </div>
       </section>
 
-      <!-- 3. SETTINGS VIEW -->
-      <section id="view-settings" class="hidden space-y-3.5">
-        <!-- 1. REDESIGNED PROFILE CARD (Unified Student Theme) -->
-        <div class="bg-gradient-to-br from-[#12796f]/25 via-[#12796f]/15 to-[var(--card-bg)] dark:from-[#12796f]/35 dark:via-[#12796f]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#12796f]/35 dark:border-[#12796f]/40 shadow-md relative overflow-hidden space-y-3.5 transition-all">
-          <div class="flex items-center gap-4">
-            <!-- Profile Photograph (Click to Open Edit Profile Page) -->
-            <div onclick="openProfileEditPage()" class="relative flex-shrink-0 group cursor-pointer touch-btn" title="Click to Edit Profile">
-              <img id="settings-avatar-img" src="/icons/logo.png" alt="Profile" class="w-20 h-20 sm:w-22 sm:h-22 rounded-2xl sm:rounded-3xl object-cover border-2 border-[#12796f]/30 shadow-md transition group-hover:scale-105 group-hover:ring-4 group-hover:ring-[#12796f]/20">
-              <div class="absolute inset-0 rounded-2xl sm:rounded-3xl bg-black/25 opacity-0 group-hover:opacity-100 flex items-center justify-center transition backdrop-blur-[1px]">
-                <div class="w-8 h-8 rounded-full bg-white/90 text-[#12796f] flex items-center justify-center shadow-md">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                </div>
+      <!-- 3. PROFILE VIEW -->
+      <section id="view-settings" class="ac-view ac-me hidden">
+        <div class="pg-top"></div>
+        <div class="ac-body">
+          <section class="ac-card">
+            <button type="button" class="ac-photo" onclick="openProfileEditPage()" aria-label="Edit Profile"><img id="settings-avatar-img" src="/icons/logo.png" alt=""></button>
+            <h2 id="settings-name-display">Teacher</h2>
+            <div class="ac-badges">
+              <span id="settings-role-badge">Teacher</span>
+              <span id="settings-classteacher-badge" class="gold hidden">★ <span id="settings-classteacher-text">Class Teacher</span></span>
+            </div>
+            <p id="settings-email-display">email@example.com</p>
+            <p id="settings-phone-display" class="hidden"></p>
+            <div id="settings-assignments-strip">
+              <div class="ac-stats">
+                <button type="button" onclick="toggleProfileChips('classes')" aria-expanded="false" aria-controls="settings-classes-pills"><b id="settings-classes-count">0</b><small><span>Classes</span> ▾</small></button>
+                <button type="button" onclick="toggleProfileChips('subjects')" aria-expanded="false" aria-controls="settings-subjects-pills"><b id="settings-subjects-count">0</b><small><span>Subjects</span> ▾</small></button>
+                <button type="button" onclick="showAllMyActivities()"><b id="settings-activities-count">0</b><small>Activities</small></button>
               </div>
-              <div id="settings-status-indicator" class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-[var(--card-bg)] flex items-center justify-center shadow-xs" title="Account Active">
-                <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+              <div id="settings-classes-pills" class="ac-chips hidden"></div>
+              <div id="settings-subjects-pills" class="ac-chips hidden"></div>
+            </div>
+          </section>
+
+          <div id="settings-admin-only-block" class="hidden">
+            <button type="button" id="admin-settings-section" class="ac-admin" onclick="openAdminPanel()"><i><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-2.8 1.17V21a2 2 0 0 1-4 0v-.09a1.65 1.65 0 0 0-2.8-1.17l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 3.09 14H3a2 2 0 0 1 0-4h.09a1.65 1.65 0 0 0 1.17-2.8l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 10 3.09V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 2.8 1.17l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 20.91 10H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></i><span><b>Admin Panel</b><small>Students, teachers, classes &amp; subjects</small></span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+
+          <div class="ac-head"><h3>Tools</h3></div>
+          <div class="ac-tools">
+            <button type="button" class="ac-tool" onclick="openOutcomersPage()"><span class="ac-ic" style="--h:35"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M19 8v6M16 11h6"/></svg></span><b>Outcomers</b><small>New Registrations</small><u id="settings-outcomers-badge" class="hidden">0</u></button>
+            <button type="button" class="ac-tool" onclick="openMyTimetable()"><span class="ac-ic" style="--h:250"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4M16 3v4M3 10h18"/></svg></span><b>Timetable</b><small>My Schedule</small></button>
+            <button type="button" class="ac-tool" id="student-export-section" onclick="openPrintDataChoiceModal()"><span class="ac-ic" style="--h:145"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg></span><b>Print Reports</b><small>Students &amp; Data</small></button>
+            <button type="button" class="ac-tool" onclick="openAnnouncementsBoardModal()"><span class="ac-ic" style="--h:195"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l11 5V5L7 10zM7 14l1 6h3"/></svg></span><b>Announcements</b><small>Notices &amp; Events</small></button>
+            <button type="button" class="ac-tool" onclick="openMessagesModal()"><span class="ac-ic" style="--h:170"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v13H9l-5 4z"/></svg></span><b>Messages</b><small>Teacher notice</small></button>
+            <button type="button" class="ac-tool" onclick="openProfileEditPage()"><span class="ac-ic" style="--h:170"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><b>Edit Profile</b><small>Name &amp; photo</small></button>
+          </div>
+
+          <div class="ac-head"><h3>Settings</h3></div>
+          <div class="ac-group">
+            <button type="button" class="ac-li" onclick="openChangePasswordModal()"><span class="ac-ic" style="--h:30"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Change Password</b></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="openNotificationSettingsModal()"><span class="ac-ic" style="--h:190"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9M10 21h4"/></svg></span><span><b>Notifications</b></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="openLanguageSettingsModal()"><span class="ac-ic" style="--h:265"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18-3-3-3-15 0-18"/></svg></span><span><b>Language</b></span><em id="current-language-badge">English</em><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" id="settings-dark-row" role="switch" aria-checked="false" onclick="toggleDarkMode()"><span class="ac-ic" style="--h:225"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></span><span><b>Dark mode</b></span><span class="ac-sw"></span></button>
+            <button type="button" class="ac-li" onclick="openCurrentUserLogs()"><span class="ac-ic" style="--h:160"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7M9 8h3"/></svg></span><span><b>Profile Logs</b></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="openAppGuideModal()"><span class="ac-ic" style="--h:200"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg></span><span><b>App Guide</b></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+
+          <div id="settings-activity-log-card">
+            <div class="ac-head">
+              <h3 id="settings-activity-log-title">Recent activity</h3>
+              <div id="settings-log-filter-pills" class="ac-seg hidden">
+                <button type="button" id="btn-log-filter-all" onclick="setActivityLogFilter('all')" aria-pressed="true">All</button>
+                <button type="button" id="btn-log-filter-mine" onclick="setActivityLogFilter('mine')" aria-pressed="false">Mine</button>
               </div>
             </div>
-
-            <!-- User Information -->
-            <div class="flex-1 min-w-0 flex flex-col justify-center space-y-1">
-              <!-- Name: starts with photo -->
-              <h3 class="font-black text-base sm:text-lg text-[var(--text-main)] truncate text-left" id="settings-name-display">Teacher</h3>
-              <!-- Role Badge: in the middle of name and email, perfectly aligned at the start with both -->
-              <div class="flex flex-col items-start gap-1 py-0.5">
-                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-[#12796f]/15 text-[#12796f] dark:text-cyan-300 border border-[#12796f]/20" id="settings-role-badge">Teacher</span>
-                <span id="settings-classteacher-badge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-black uppercase tracking-wider bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 text-amber-800 dark:text-amber-300 border border-amber-500/35 shadow-xs">
-                  <svg class="w-3 h-3 text-amber-500 flex-shrink-0 animate-pulse" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"></path></svg>
-                  <span id="settings-classteacher-text">CLASS TEACHER</span>
-                </span>
-              </div>
-              <!-- Email: starts with photo -->
-              <p class="text-xs text-[var(--text-sub)] font-medium truncate text-left" id="settings-email-display">email@example.com</p>
-              <p class="text-xs text-[var(--text-sub)] font-semibold truncate text-left hidden" id="settings-phone-display"></p>
-            </div>
+            <div class="ac-group" id="activity-logs-container"><!-- Filled by renderActivityLogsList() --></div>
           </div>
 
-          <!-- Assigned Classes & Subjects strip in Profile Card -->
-          <div id="settings-assignments-strip" class="mt-3 pt-3 border-t border-[var(--border-color)]/70 space-y-2">
-            <div>
-              <div class="text-[11px] font-black uppercase tracking-wider text-[var(--text-sub)] flex items-center gap-1 mb-1">
-                <svg class="w-3 h-3 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
-                <span>Assigned Classes</span>
-              </div>
-              <div id="settings-classes-pills" class="flex flex-wrap gap-1.5"></div>
-            </div>
-            <div>
-              <div class="text-[11px] font-black uppercase tracking-wider text-[var(--text-sub)] flex items-center gap-1 mb-1">
-                <svg class="w-3 h-3 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-                <span>Assigned Subjects</span>
-              </div>
-              <div id="settings-subjects-pills" class="flex flex-wrap gap-1.5"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. DAILY TOOLS (Timetable, Messages, Outcomers, Profile Logs) -->
-        <div class="space-y-2">
-          <div class="flex items-center gap-1.5 px-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#12796f] dark:bg-cyan-400"></span>
-            <span class="text-[11px] font-black uppercase tracking-wider text-[var(--text-sub)]">Daily Tools</span>
+          <!-- Shown only when the browser can install the app -->
+          <div id="settings-install-card" class="ac-group ac-install hidden">
+            <div class="ac-li"><span class="ac-ic" style="--h:40"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg></span><span><b>Install REGISTERLY App</b></span><button type="button" class="ac-mini" onclick="triggerPwaInstall()">Install</button></div>
           </div>
 
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <!-- Outcomers -->
-            <button type="button" onclick="openOutcomersPage()" class="relative touch-btn bg-amber-500/10 hover:bg-amber-500/15 p-3 rounded-2xl border border-amber-500/30 shadow-xs flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="Review incoming students who self-registered via link">
-              <span id="settings-outcomers-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1.5 rounded-full bg-amber-500 text-white font-black text-[11px] flex items-center justify-center shadow-md ring-2 ring-[var(--bg-page)]">0</span>
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-amber-500 text-white flex items-center justify-center flex-shrink-0 shadow-xs group-hover:scale-105 transition">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="8.5" cy="7" r="4"></circle><line x1="20" y1="8" x2="20" y2="14"></line><line x1="23" y1="11" x2="17" y2="11"></line></svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-[var(--text-main)] truncate">Outcomers</div>
-                  <div class="text-[11px] text-[var(--text-sub)] leading-tight">New Registrations</div>
-                </div>
-              </div>
-              <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 group-hover:translate-x-0.5 transition flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- Announcements & Events -->
-            <button type="button" onclick="openAnnouncementsBoardModal()" class="touch-btn bg-[var(--card-bg)] hover:bg-[#12796f]/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="View school announcements & upcoming events">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-cyan-500/10 text-[#12796f] dark:text-cyan-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-[var(--text-main)] leading-tight">Announcements</div>
-                  <div class="text-[11px] text-[var(--text-sub)] leading-tight">Notices & Events</div>
-                </div>
-              </div>
-              <svg class="w-3.5 h-3.5 text-[var(--text-sub)] group-hover:translate-x-0.5 transition flex-shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- Timetable -->
-            <button type="button" onclick="openMyTimetable()" class="touch-btn bg-[var(--card-bg)] hover:bg-[#12796f]/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="Open your personal timetable schedule">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-[var(--text-main)] truncate" data-i18n="timetable">Timetable</div>
-                  <div class="text-[11px] text-[var(--text-sub)] truncate" data-i18n="my_schedule">My Schedule</div>
-                </div>
-              </div>
-              <svg class="w-3.5 h-3.5 text-[var(--text-sub)] group-hover:translate-x-0.5 transition flex-shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- Messages -->
-            <button type="button" onclick="openMessagesModal()" class="touch-btn bg-[var(--card-bg)] hover:bg-[#12796f]/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="Open teacher notifications & chat">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="relative w-9 h-9 rounded-xl bg-teal-500/10 text-[#12796f] dark:text-teal-300 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-[var(--text-main)] truncate" data-i18n="messages">Messages</div>
-                  <div class="text-[11px] text-[var(--text-sub)] truncate" data-i18n="teacher_notice">Staff Chat</div>
-                </div>
-              </div>
-              <svg class="w-3.5 h-3.5 text-[var(--text-sub)] group-hover:translate-x-0.5 transition flex-shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- 3. REPORTS & LOGS (Print Reports, Profile Logs) -->
-        <div class="space-y-2">
-          <div class="flex items-center gap-1.5 px-1">
-            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-            <span class="text-[11px] font-black uppercase tracking-wider text-[var(--text-sub)]">Reports & Logs</span>
-          </div>
-
-          <div class="grid grid-cols-2 gap-2.5">
-            <!-- Print Reports -->
-            <div id="student-export-section" class="w-full">
-              <button type="button" onclick="openPrintDataChoiceModal()" class="touch-btn w-full h-full bg-[var(--card-bg)] hover:bg-emerald-500/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="Print students data & export attendance report">
-                <div class="flex items-center gap-2.5 min-w-0">
-                  <div class="w-9 h-9 rounded-xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                  </div>
-                  <div class="min-w-0">
-                    <div class="text-xs font-black text-[var(--text-main)] truncate" data-i18n="print_reports">Print Reports</div>
-                    <div class="text-[11px] text-[var(--text-sub)] leading-tight" data-i18n="students_data">Students & Data</div>
-                  </div>
-                </div>
-                <svg class="w-3.5 h-3.5 text-[var(--text-sub)] group-hover:translate-x-0.5 transition flex-shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </button>
-            </div>
-
-            <!-- Profile Logs -->
-            <button type="button" onclick="openCurrentUserLogs()" class="touch-btn bg-[var(--card-bg)] hover:bg-[#12796f]/5 p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2 transition active:scale-98 group text-left" title="View your personal attendance and session logs">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-[#12796f]/10 text-[#12796f] dark:text-cyan-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="text-xs font-black text-[var(--text-main)] truncate" data-i18n="profile_logs">Profile Logs</div>
-                  <div class="text-[11px] text-[var(--text-sub)] truncate" data-i18n="my_activity_log">My Session Log</div>
-                </div>
-              </div>
-              <svg class="w-3.5 h-3.5 text-[var(--text-sub)] group-hover:translate-x-0.5 transition flex-shrink-0 opacity-60" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- 4. ACCOUNT SETTINGS -->
-        <div class="space-y-1.5 pt-1">
-          <div class="text-[11px] font-black uppercase tracking-wider text-[var(--text-sub)] px-1" data-i18n="account_settings">Account Settings</div>
-          <div class="bg-[var(--card-bg)] rounded-2xl border border-[var(--border-color)] shadow-sm divide-y divide-[var(--border-color)] overflow-hidden">
-            <!-- Edit Profile -->
-            <button type="button" onclick="openProfileEditPage()" class="touch-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-page)]/50 transition active:scale-98">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-[#12796f]/10 text-[#12796f] dark:text-cyan-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-[var(--text-main)]" data-i18n="edit_profile">Edit Profile</div>
-                  <div class="text-[11px] text-[var(--text-sub)]" data-i18n="edit_profile_sub">Update your name, contact details & photo</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-[var(--text-sub)] opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- Change Password -->
-            <button type="button" onclick="openChangePasswordModal()" class="touch-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-page)]/50 transition active:scale-98">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-[var(--text-main)]" data-i18n="change_password">Change Password</div>
-                  <div class="text-[11px] text-[var(--text-sub)]" data-i18n="change_password_sub">Update your account login password</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-[var(--text-sub)] opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- Notification Settings -->
-            <button type="button" onclick="openNotificationSettingsModal()" class="touch-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-page)]/50 transition active:scale-98">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-[#12796f] dark:text-teal-300 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-[var(--text-main)]" data-i18n="notification_settings">Notification Settings</div>
-                  <div class="text-[11px] text-[var(--text-sub)]" data-i18n="notification_settings_sub">Configure schedule & alert triggers</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-[var(--text-sub)] opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- Language Settings -->
-            <button type="button" onclick="openLanguageSettingsModal()" class="touch-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-page)]/50 transition active:scale-98" title="Language / ഭാഷ മാറ്റുക">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-violet-500/10 text-violet-600 dark:text-violet-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-[var(--text-main)]" data-i18n="language_settings">Language</div>
-                  <div class="text-[11px] text-[var(--text-sub)]" data-i18n="language_settings_sub">Choose application display language</div>
-                </div>
-              </div>
-              <div class="flex items-center gap-2">
-                <span id="current-language-badge" class="px-2 py-0.5 rounded-lg bg-violet-500/10 text-violet-600 dark:text-violet-300 text-[11px] font-bold">English</span>
-                <svg class="w-4 h-4 text-[var(--text-sub)] opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-              </div>
-            </button>
-
-            <!-- Theme Settings -->
-            <button type="button" onclick="toggleDarkMode()" class="touch-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-page)]/50 transition active:scale-98">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"></path></svg>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-[var(--text-main)]" data-i18n="theme_settings">Theme Settings</div>
-                  <div class="text-[11px] text-[var(--text-sub)]" data-i18n="theme_settings_sub">Toggle Light & Dark display mode</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-[var(--text-sub)] opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-
-            <!-- App Guide & Instructions -->
-            <button type="button" onclick="openAppGuideModal()" class="touch-btn w-full p-3.5 flex items-center justify-between text-left hover:bg-[var(--bg-page)]/50 transition active:scale-98">
-              <div class="flex items-center gap-3">
-                <div class="w-8 h-8 rounded-xl bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 flex items-center justify-center flex-shrink-0">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>
-                </div>
-                <div>
-                  <div class="text-xs font-bold text-[var(--text-main)]" data-i18n="app_guide_title">App Guide & Instructions</div>
-                  <div class="text-[11px] text-[var(--text-sub)]" data-i18n="app_guide_sub">Step-by-step tutorial on how to use Registerly</div>
-                </div>
-              </div>
-              <svg class="w-4 h-4 text-[var(--text-sub)] opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- 5. ACTIVITY LOG (Admin: All/My Actions; Teachers: Only their own activities) & ADMIN PANEL BUTTON -->
-        <div id="settings-activity-log-card" class="bg-[var(--card-bg)] p-3.5 sm:p-4 rounded-2xl border border-[var(--border-color)] shadow-sm space-y-2">
-          <div class="flex items-center justify-between gap-2 pb-1.5 border-b border-[var(--border-color)]">
-            <h3 id="settings-activity-log-title" class="font-extrabold text-sm text-[var(--text-main)]" data-i18n="activity_log">Activity Log</h3>
-            <div id="settings-log-filter-pills" class="hidden flex items-center gap-1 bg-[var(--bg-page)] p-0.5 rounded-full border border-[var(--border-color)] text-[11px] font-bold">
-              <button type="button" id="btn-log-filter-all" onclick="setActivityLogFilter('all')" class="px-2.5 py-0.5 rounded-full bg-[#12796f] text-white shadow-xs font-bold transition" data-i18n="all_logs">All</button>
-              <button type="button" id="btn-log-filter-mine" onclick="setActivityLogFilter('mine')" class="px-2.5 py-0.5 rounded-full text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition" data-i18n="my_actions">My Actions</button>
-            </div>
-          </div>
-          <div class="divide-y divide-[var(--border-color)] text-xs" id="activity-logs-container">
-            <!-- Populated via loadActivityLogs() -->
-          </div>
-        </div>
-
-        <div id="settings-admin-only-block" class="hidden lg:hidden pt-1">
-          <div id="admin-settings-section" class="lg:hidden">
-            <button onclick="openAdminPanel()" class="touch-btn w-full custom-gradient-btn font-extrabold text-xs sm:text-sm rounded-2xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition py-3">
-              <svg class="w-4 h-4 text-cyan-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"></path><path d="M2 17l10 5 10-5"></path><path d="M2 12l10 5 10-5"></path></svg>
-              <span>Open Admin Panel</span>
-            </button>
-          </div>
-        </div>
-
-        
-
-        <!-- 6. SESSION CONTROLS & SIGN OUT -->
-        <div class="space-y-2 pt-1">
-          <!-- Install App Card (Shows if installable in Chrome) -->
-          <div id="settings-install-card" class="hidden bg-gradient-to-r from-amber-500/10 to-teal-500/10 p-3.5 rounded-2xl border border-amber-300 dark:border-amber-900/60 shadow-sm flex items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-amber-400 text-slate-900 flex items-center justify-center font-black shadow-sm flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
-              </div>
-              <div>
-                <div class="font-extrabold text-xs text-[var(--text-main)]">Install REGISTERLY App</div>
-                <div class="text-[11px] text-[var(--text-sub)]">Use standalone on your home screen or desktop</div>
-              </div>
-            </div>
-            <button onclick="triggerPwaInstall()" class="px-3 py-1.5 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-900 font-black text-xs shadow-sm transition active:scale-95 flex-shrink-0">
-              Install
-            </button>
-          </div>
-
-          <!-- Refined Sign Out Button (Clean Outline Rose Pill) -->
-          <button onclick="handleSignout()" class="touch-btn w-full py-2.5 rounded-2xl border border-rose-500/30 bg-rose-500/5 hover:bg-rose-500/10 active:scale-98 text-rose-600 dark:text-rose-400 font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition shadow-xs" title="Sign out of your account">
-            <svg class="w-4 h-4 text-rose-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path><polyline points="16 17 21 12 16 7"></polyline><line x1="21" y1="12" x2="9" y2="12"></line></svg>
-            <span data-i18n="sign_out">Sign Out</span>
-          </button>
+          <button type="button" class="ac-out" onclick="handleSignout()">Sign Out</button>
         </div>
       </section>
 
@@ -795,535 +558,114 @@
         </div>
       </section>
 
-      <!-- ================= 8. ADMIN PANEL VIEW (FULL PAGE VIEW) ================= -->
-      <section id="view-admin" class="hidden space-y-4 max-w-5xl lg:max-w-none mx-auto pb-10">
-        <!-- Top Navigation Bar inside Admin Page -->
-        <div class="flex items-center justify-between bg-[var(--card-bg)] p-4 rounded-3xl border border-[var(--border-color)] shadow-sm">
-          <div class="flex items-center gap-3">
-            <button type="button" id="admin-header-back-btn" onclick="handleAdminBackClick()" class="touch-btn w-10 h-10 rounded-2xl bg-slate-100 dark:bg-slate-800 text-[var(--text-main)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition shadow-xs" title="Back">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <div>
-              <div class="flex items-center gap-2">
-                <h2 id="admin-header-title" class="font-extrabold text-lg sm:text-xl text-[var(--text-main)]">Admin Control Center</h2>
-                <span class="text-[11px] font-black px-2 py-0.5 rounded-full bg-[#12796f]/15 text-[#12796f] dark:text-cyan-300 border border-[#12796f]/25 uppercase tracking-wider select-none">Admin</span>
-              </div>
-              <p id="admin-header-subtitle" class="text-xs text-[var(--text-sub)] font-medium">Choose a category below to manage settings &amp; controls</p>
+      <!-- ================= 8. ADMIN PANEL VIEW (it brings its own header) ================= -->
+      <section id="view-admin" class="ac-view hidden">
+        <header class="ac-bar">
+          <button type="button" id="admin-header-back-btn" onclick="handleAdminBackClick()" aria-label="Back"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+          <div><h2 id="admin-header-title">Admin Panel</h2><p id="admin-header-subtitle">MAMBA HAJAR APP</p></div>
+          <span id="admin-header-pill">ADMIN</span>
+          <img id="admin-header-logo" src="/icons/mamba-logo.png" alt="">
+        </header>
+        <div class="pg-top"></div>
+        <div class="ac-body">
+        <div id="admin-hub-grid" class="ac-hub">
+          <button type="button" onclick="openAdminSection('branding')"><span class="ac-ic" style="--h:170"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.4"/><circle cx="13" cy="7.5" r="1.4"/><circle cx="16.5" cy="11.5" r="1.4"/><path d="M12 21c-2-3 3-3 1-6"/></svg></span><b>App &amp; Branding</b><small>Logo, icon and names</small></button><button type="button" onclick="openAdminSection('permissions')"><span class="ac-ic" style="--h:245"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM9 12l2 2 4-4"/></svg></span><b>Permissions</b><small>What teachers can do</small></button><button type="button" onclick="openAdminSection('teachers')"><span class="ac-ic" style="--h:270"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.6 3.5 2.4 3.5 5.2"/></svg></span><b>Teachers &amp; Roles</b><small>Accounts and admins</small></button><button type="button" onclick="openAdminSection('academic')"><span class="ac-ic" style="--h:160"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/></svg></span><b>Year &amp; Promotion</b><small>Academic year, alumni</small></button><button type="button" onclick="openAdminSection('announcements')"><span class="ac-ic" style="--h:200"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10v4h4l11 5V5L7 10zM7 14l1 6h3"/></svg></span><b>Notices &amp; Events</b><small>Publish and edit</small></button><button type="button" onclick="openAdminSection('backup')"><span class="ac-ic" style="--h:28"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></span><b>Backup &amp; Data</b><small>Export, restore, reset</small></button>
+        </div>
+        <div id="admin-hub-activity-log">
+          <h4>Recent activity</h4>
+          <div class="ac-group" id="admin-activity-logs-container"><!-- Filled by renderActivityLogsList() --></div>
+        </div>
+
+        <!-- App & branding -->
+        <div id="admin-subpage-branding" class="admin-subpage hidden">
+          <div class="ac-group">
+            <div class="ac-li">
+              <div class="ac-logo"><div id="admin-logo-preview-box"><img src="/icons/mamba-logo.png" alt="App Logo"></div><div id="admin-logo-upload-spinner" class="hidden"><i class="animate-spin"></i></div></div>
+              <span><b>App logo</b><small>Home screen, splash, header</small></span>
+              <button type="button" class="ac-mini" onclick="document.getElementById('admin-input-app-logo').click()" aria-label="Change Photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M4 20h16"/></svg></button>
+              <input type="file" id="admin-input-app-logo" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleAdminAppLogoSelect(event)">
             </div>
+            <div id="admin-preset-icons-grid" class="ac-icons"><button type="button" data-preset-logo="/icons/mamba-logo.png" onclick="selectAdminPresetAppLogo('/icons/mamba-logo.png')" class="admin-preset-icon-btn"><img src="/icons/mamba-logo.png" alt="">White</button><button type="button" data-preset-logo="/icons/mamba-icon-teal.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-teal.jpg')" class="admin-preset-icon-btn"><img src="/icons/mamba-icon-teal.jpg" alt="">Teal M</button><button type="button" data-preset-logo="/icons/mamba-icon-peach.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-peach.jpg')" class="admin-preset-icon-btn"><img src="/icons/mamba-icon-peach.jpg" alt="">Peach</button><button type="button" data-preset-logo="/icons/mamba-icon-mint.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-mint.jpg')" class="admin-preset-icon-btn"><img src="/icons/mamba-icon-mint.jpg" alt="">Mint</button></div>
           </div>
-          <button type="button" id="admin-hub-back-pill" onclick="backToAdminHub()" class="hidden touch-btn px-3 py-1.5 rounded-xl bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] text-xs font-bold text-[var(--text-main)] transition items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            <span>All Settings</span>
-          </button>
-        </div>
-
-        <!-- ADMIN SETTINGS GRID HUB (6 Clickable Grid Boxes) -->
-        <div id="admin-hub-grid" class="grid grid-cols-2 lg:grid-cols-3 gap-3">
-          <!-- 1. Branding -->
-          <button type="button" onclick="openAdminSection('branding')" class="touch-btn bg-[var(--card-bg)] hover:border-[#12796f]/60 p-4 rounded-3xl border border-[var(--border-color)] shadow-sm flex flex-col items-start gap-2.5 text-left transition active:scale-98 group">
-            <div class="w-10 h-10 rounded-2xl bg-[#12796f]/12 text-[#12796f] dark:text-cyan-400 flex items-center justify-center group-hover:scale-105 transition">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            </div>
-            <div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)]">App &amp; Branding</div>
-              <div class="text-[11px] text-[var(--text-sub)] leading-snug mt-0.5">Logo, icons, app &amp; campus name</div>
-            </div>
-          </button>
-
-          <!-- 2. Access & Permissions -->
-          <button type="button" onclick="openAdminSection('permissions')" class="touch-btn bg-[var(--card-bg)] hover:border-[#12796f]/60 p-4 rounded-3xl border border-[var(--border-color)] shadow-sm flex flex-col items-start gap-2.5 text-left transition active:scale-98 group">
-            <div class="w-10 h-10 rounded-2xl bg-indigo-500/12 text-indigo-600 dark:text-indigo-400 flex items-center justify-center group-hover:scale-105 transition">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-            </div>
-            <div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)]">Permissions</div>
-              <div class="text-[11px] text-[var(--text-sub)] leading-snug mt-0.5">Teachers tab, edit/delete &amp; print access</div>
-            </div>
-          </button>
-
-          <!-- 3. Teachers & Accounts -->
-          <button type="button" onclick="openAdminSection('teachers')" class="touch-btn bg-[var(--card-bg)] hover:border-[#12796f]/60 p-4 rounded-3xl border border-[var(--border-color)] shadow-sm flex flex-col items-start gap-2.5 text-left transition active:scale-98 group">
-            <div class="w-10 h-10 rounded-2xl bg-purple-500/12 text-purple-600 dark:text-purple-400 flex items-center justify-center group-hover:scale-105 transition">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            </div>
-            <div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)]">Teachers &amp; Roles</div>
-              <div class="text-[11px] text-[var(--text-sub)] leading-snug mt-0.5">Promote admin, edit or remove accounts</div>
-            </div>
-          </button>
-
-          <!-- 4. Academic Year & Promotion -->
-          <button type="button" onclick="openAdminSection('academic')" class="touch-btn bg-[var(--card-bg)] hover:border-[#12796f]/60 p-4 rounded-3xl border border-[var(--border-color)] shadow-sm flex flex-col items-start gap-2.5 text-left transition active:scale-98 group">
-            <div class="w-10 h-10 rounded-2xl bg-teal-500/12 text-teal-600 dark:text-teal-400 flex items-center justify-center group-hover:scale-105 transition">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-            </div>
-            <div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)]">Year &amp; Promotion</div>
-              <div class="text-[11px] text-[var(--text-sub)] leading-snug mt-0.5">Academic year, promotion &amp; alumni</div>
-            </div>
-          </button>
-
-          <!-- 5. Announcements & Events -->
-          <button type="button" onclick="openAdminSection('announcements')" class="touch-btn bg-[var(--card-bg)] hover:border-[#12796f]/60 p-4 rounded-3xl border border-[var(--border-color)] shadow-sm flex flex-col items-start gap-2.5 text-left transition active:scale-98 group">
-            <div class="w-10 h-10 rounded-2xl bg-cyan-500/12 text-cyan-600 dark:text-cyan-400 flex items-center justify-center group-hover:scale-105 transition">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-            </div>
-            <div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)]">Notices &amp; Events</div>
-              <div class="text-[11px] text-[var(--text-sub)] leading-snug mt-0.5">Publish announcements &amp; school events</div>
-            </div>
-          </button>
-
-          <!-- 6. Backup, Archive & Data -->
-          <button type="button" onclick="openAdminSection('backup')" class="touch-btn bg-[var(--card-bg)] hover:border-[#12796f]/60 p-4 rounded-3xl border border-[var(--border-color)] shadow-sm flex flex-col items-start gap-2.5 text-left transition active:scale-98 group">
-            <div class="w-10 h-10 rounded-2xl bg-amber-500/12 text-amber-600 dark:text-amber-400 flex items-center justify-center group-hover:scale-105 transition">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-            </div>
-            <div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)]">Backup &amp; Data</div>
-              <div class="text-[11px] text-[var(--text-sub)] leading-snug mt-0.5">Archives, JSON/CSV export &amp; reset</div>
-            </div>
-          </button>
-        </div>
-
-        <!-- SUB-PAGE 1: BRANDING -->
-        <div id="admin-subpage-branding" class="admin-subpage hidden space-y-4">
-            <!-- Campus Identity (Editable App Name, App Photo/Logo & Campus Name) -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-3.5">
-              <div class="flex items-center justify-between">
-                <div class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wide flex items-center gap-2">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                  <span>App & Campus Branding</span>
-                </div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">Mobile & Header Sync</span>
-              </div>
-
-              <!-- App Logo / Photo Upload & Preview (Updates mobile icon, animation icon & header icon) -->
-              <div class="flex items-center gap-3.5 bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)]">
-                <div class="relative w-14 h-14 rounded-2xl border border-[#12796f]/30 overflow-hidden shadow-sm flex-shrink-0 bg-white flex items-center justify-center p-1 cursor-pointer group" onclick="document.getElementById('admin-input-app-logo').click()" title="Click to change App Photo / Icon">
-                  <div id="admin-logo-preview-box" class="w-full h-full flex items-center justify-center">
-                    <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-xl" alt="App Logo">
-                  </div>
-                  <div id="admin-logo-upload-spinner" class="hidden absolute inset-0 bg-slate-900/60 flex items-center justify-center">
-                    <span class="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></span>
-                  </div>
-                </div>
-                <input type="file" id="admin-input-app-logo" accept="image/png,image/jpeg,image/webp" class="hidden" onchange="handleAdminAppLogoSelect(event)">
-                <div class="min-w-0 flex-1 space-y-1">
-                  <div class="text-xs font-black text-[var(--text-main)]">App Photo (Mobile, Launch & Header Icon)</div>
-                  <p class="text-[11px] text-[var(--text-sub)] leading-snug">Updates mobile home-screen icon, opening animation icon, and top header logo.</p>
-                  <div class="flex items-center gap-2 pt-0.5 flex-wrap">
-                    <button type="button" onclick="document.getElementById('admin-input-app-logo').click()" class="px-2.5 py-1 rounded-lg bg-[#12796f] hover:bg-[#0c4f4c] text-white font-bold text-[11px] flex items-center gap-1 transition active:scale-95">
-                      <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                      <span>Change Photo</span>
-                    </button>
-                    <button type="button" id="btn-admin-reset-logo" onclick="handleAdminResetAppLogo()" class="hidden px-2.5 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] transition active:scale-95">
-                      Reset to Mamba Logo
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Quick Preset Icon Switcher (App Icon, Header Icon & Animation Icon) -->
-              <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-2">
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-[11px] font-black text-[var(--text-main)]">Choose App, Header & Animation Icon</span>
-                  <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300">1-Tap Switch</span>
-                </div>
-                <div id="admin-preset-icons-grid" class="grid grid-cols-4 gap-2">
-                  <button type="button" data-preset-logo="/icons/mamba-logo.png" onclick="selectAdminPresetAppLogo('/icons/mamba-logo.png')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-[#12796f] flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Default Mamba White">
-                    <img src="/icons/mamba-logo.png" class="w-10 h-10 object-contain rounded-lg bg-white" alt="Default White">
-                    <span class="text-[11px] font-extrabold text-slate-700 truncate w-full text-center">White</span>
-                  </button>
-                  <button type="button" data-preset-logo="/icons/mamba-icon-teal.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-teal.jpg')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-transparent hover:border-[#12796f]/50 flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Teal M Icon">
-                    <img src="/icons/mamba-icon-teal.jpg" class="w-10 h-10 object-cover rounded-lg" alt="Teal M">
-                    <span class="text-[11px] font-extrabold text-slate-700 truncate w-full text-center">Teal M</span>
-                  </button>
-                  <button type="button" data-preset-logo="/icons/mamba-icon-peach.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-peach.jpg')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-transparent hover:border-[#12796f]/50 flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Peach Mamba Icon">
-                    <img src="/icons/mamba-icon-peach.jpg" class="w-10 h-10 object-cover rounded-lg" alt="Peach Mamba">
-                    <span class="text-[11px] font-extrabold text-slate-700 truncate w-full text-center">Peach</span>
-                  </button>
-                  <button type="button" data-preset-logo="/icons/mamba-icon-mint.jpg" onclick="selectAdminPresetAppLogo('/icons/mamba-icon-mint.jpg')" class="admin-preset-icon-btn relative p-1.5 rounded-xl bg-white border-2 border-transparent hover:border-[#12796f]/50 flex flex-col items-center gap-1 transition active:scale-95 shadow-2xs" title="Mint Mamba Icon">
-                    <img src="/icons/mamba-icon-mint.jpg" class="w-10 h-10 object-cover rounded-lg" alt="Mint Mamba">
-                    <span class="text-[11px] font-extrabold text-slate-700 truncate w-full text-center">Mint</span>
-                  </button>
-                </div>
-              </div>
-
-              <!-- App Name Input -->
-              <div>
-                <label for="admin-input-app-name" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">App Name</label>
-                <input type="text" id="admin-input-app-name" value="MAMBA HAJAR APP" placeholder="e.g. MAMBA HAJAR APP" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-main)]">
-                <p class="text-[11px] text-[var(--text-sub)] mt-1">Main application title shown in the header, splash screen, and mobile app icon.</p>
-              </div>
-
-              <!-- Campus Name Input -->
-              <div>
-                <label for="admin-input-school-name" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Campus / Institution Name <span class="text-[11px] font-normal text-[var(--text-sub)]">(Optional)</span></label>
-                <input type="text" id="admin-input-school-name" value="" placeholder="Enter campus name (e.g. Mamba Ul Uloom)" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-main)]">
-                <p class="text-[11px] text-[var(--text-sub)] mt-1">Displays beneath the app name in the top header and on printed reports.</p>
-              </div>
-
-              <button onclick="saveAdminSchoolSettings()" class="touch-btn w-full bg-[#12796f] hover:bg-[#0c4f4c] text-white font-bold text-xs py-2.5 rounded-xl transition shadow-sm active:scale-95">
-                Save App Name & Branding
-              </button>
-            </div>
-        </div>
-
-        <!-- SUB-PAGE 2: PERMISSIONS -->
-        <div id="admin-subpage-permissions" class="admin-subpage hidden space-y-4">
-            <!-- Access & Visibility Permissions -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-3">
-              <div class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wide">Access & Permissions</div>
-
-              <!-- Teachers Tab Visibility Toggle -->
-              <div class="flex items-center justify-between gap-3 pt-2 border-t border-[var(--border-color)]">
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
-                    <svg class="w-4 h-4 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                    <span>Show Teachers Tab to All Users</span>
-                  </div>
-                  <div class="text-[11px] text-[var(--text-sub)] mt-0.5">When disabled, Teachers tab is hidden for non-admin accounts</div>
-                </div>
-                <label class="switch-label flex-shrink-0" title="Toggle Teachers tab visibility">
-                  <input type="checkbox" id="admin-toggle-teachers-tab" onchange="handleAdminToggleTeachersTab(this.checked)" checked>
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-
-              <!-- Access for Edit / Delete Buttons -->
-              <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--border-color)]">
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
-                    <svg class="w-4 h-4 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
-                    <span>Access for Edit / Delete Buttons</span>
-                  </div>
-                  <div class="text-[11px] text-[var(--text-sub)] mt-0.5">Enable or disable edit & delete buttons for non-admin accounts</div>
-                </div>
-                <label class="switch-label flex-shrink-0" title="Toggle edit/delete button visibility">
-                  <input type="checkbox" id="admin-toggle-edit-delete" onchange="handleAdminToggleEditDelete(this.checked)">
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-
-              <!-- Access for Student Details Print / Export -->
-              <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--border-color)]">
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold text-[var(--text-main)] flex items-center gap-1.5">
-                    <svg class="w-4 h-4 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7"></path><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-                    <span>Allow Student Details Print / Export</span>
-                  </div>
-                  <div class="text-[11px] text-[var(--text-sub)] mt-0.5">Show or hide student details print & CSV export button in Settings</div>
-                </div>
-                <label class="switch-label flex-shrink-0" title="Toggle student details print visibility">
-                  <input type="checkbox" id="admin-toggle-student-print" onchange="handleAdminToggleStudentPrint(this.checked)" checked>
-                  <span class="switch-slider"></span>
-                </label>
-              </div>
-
-              <!-- First class of the course that ends with Class 10 -->
-              <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--border-color)]">
-                <div class="min-w-0 flex-1">
-                  <div class="text-xs font-bold text-[var(--text-main)]">Junior course starts from</div>
-                  <div class="text-[11px] text-[var(--text-sub)] mt-0.5">Reports can show the whole course up to Class 10 together</div>
-                </div>
-                <select id="admin-junior-course-start" aria-label="Junior course starts from" onchange="handleAdminCourseStart(this.value)" class="touch-input flex-shrink-0 bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-                  <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option>
-                </select>
-              </div>
-            </div>
-        </div>
-
-        <!-- SUB-PAGE 3: TEACHERS & ROLES -->
-        <div id="admin-subpage-teachers" class="admin-subpage hidden space-y-4">
-            <!-- Teachers & Entering Accounts -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <div>
-                  <div class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase">Teachers & Accounts</div>
-                  <p class="text-[11px] text-[var(--text-sub)]">Manage credentials & teacher profiles</p>
-                </div>
-              </div>
-              <div class="space-y-2 text-xs max-h-96 overflow-y-auto pr-1" id="admin-teachers-list">
-                <!-- Populated via loadAdminTeachersList() -->
-              </div>
-            </div>
-        </div>
-
-        <!-- SUB-PAGE 4: ACADEMIC YEAR & PROMOTION -->
-        <div id="admin-subpage-academic" class="admin-subpage hidden space-y-4">
-            <!-- Academic Year & Student Promotion Card -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#12796f]/30 shadow-sm space-y-3.5">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wide flex items-center gap-2">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                  <span>Academic Year & Promotion</span>
-                </div>
-                <span id="admin-academic-year-badge" class="text-[11px] font-black px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/25">2026-27</span>
-              </div>
-
-              <div class="flex items-center gap-2">
-                <input type="text" id="admin-input-academic-year" value="2026-27" placeholder="e.g. 2026-27" class="touch-input flex-1 bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-2 text-xs font-bold text-[var(--text-main)]">
-                <button type="button" onclick="saveAcademicYearSetting()" class="touch-btn px-3.5 py-2 rounded-xl bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] text-[var(--text-main)] font-bold text-xs transition">
-                  Save Year
-                </button>
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button type="button" onclick="openPromotionWizard('public')" class="touch-btn bg-[#12796f] hover:bg-[#0c4f4c] text-white rounded-2xl p-3 flex items-center justify-center gap-2 font-black text-xs shadow-sm transition">
-                  <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"></path><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"></path></svg>
-                  <span>Promotion Wizard</span>
-                </button>
-                <button type="button" onclick="openAlumniDirectoryModal()" class="touch-btn bg-[var(--bg-page)] hover:bg-[#12796f]/10 text-[var(--text-main)] border border-[var(--border-color)] rounded-2xl p-3 flex flex-col items-center justify-center transition">
-                  <span class="font-bold text-xs inline-flex items-center gap-1.5">
-                    <svg class="w-3.5 h-3.5 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                    <span>Alumni & TC Directory</span>
-                  </span>
-                  <span id="admin-directory-counts-badge" class="text-[11px] text-[var(--text-sub)] font-semibold">0 Alumni · 0 TC</span>
-                </button>
-              </div>
-
-              <div class="pt-2 border-t border-[var(--border-color)] space-y-2">
-                <div class="text-[11px] font-black text-[var(--text-sub)] uppercase tracking-wide">Recent Promotion Batches (1-Click Undo)</div>
-                <div id="admin-recent-promotion-batches" class="space-y-1.5">
-                  <div class="text-[11px] text-[var(--text-sub)] italic">Loading batches...</div>
-                </div>
-              </div>
-            </div>
-        </div>
-
-        <!-- SUB-PAGE 6: BACKUP, ARCHIVE & DATA -->
-        <div id="admin-subpage-backup" class="admin-subpage hidden space-y-4">
-            <!-- Year-End Archive & Render Free-Tier Cleanup Center -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-amber-500/30 shadow-sm space-y-3">
-              <div class="flex items-center justify-between gap-2">
-                <div class="text-xs font-black text-amber-700 dark:text-amber-400 uppercase tracking-wide">Year-End Archive & Cleanup</div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">Free-Tier Safe</span>
-              </div>
-
-              <div id="admin-year-backup-status" class="text-[11px] text-[var(--text-sub)] bg-[var(--bg-page)] p-2.5 rounded-xl border border-[var(--border-color)]">
-                Checking year-end backup status...
-              </div>
-
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <button type="button" onclick="downloadYearEndJsonArchive()" class="touch-btn bg-amber-600 hover:bg-amber-700 text-white rounded-2xl p-2.5 font-black text-xs shadow-xs transition inline-flex items-center justify-center gap-1.5">
-                  <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"></path><polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline><line x1="12" y1="22.08" x2="12" y2="12"></line></svg>
-                  <span>Full Year JSON Archive</span>
-                </button>
-                <button type="button" onclick="openOfflineArchiveViewer()" class="touch-btn bg-[var(--bg-page)] hover:bg-amber-500/10 text-[var(--text-main)] border border-[var(--border-color)] rounded-2xl p-2.5 font-bold text-xs transition inline-flex items-center justify-center gap-1.5">
-                  <svg class="w-4 h-4 text-amber-600 dark:text-amber-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path></svg>
-                  <span>Open Archive Viewer</span>
-                </button>
-              </div>
-
-              <div class="space-y-1.5">
-                <div class="text-[11px] font-bold text-[var(--text-sub)]">Excel-Ready CSV Pack (UTF-8 BOM · Malayalam Safe)</div>
-                <div class="grid grid-cols-3 gap-1.5">
-                  <button type="button" onclick="downloadYearCsvPack('students')" class="touch-btn bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] rounded-xl py-2 px-1.5 text-[11px] font-bold text-[var(--text-main)] transition inline-flex items-center justify-center gap-1">
-                    <svg class="w-3.5 h-3.5 text-[#12796f] dark:text-cyan-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
-                    <span>Students</span>
-                  </button>
-                  <button type="button" onclick="downloadYearCsvPack('attendance')" class="touch-btn bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] rounded-xl py-2 px-1.5 text-[11px] font-bold text-[var(--text-main)] transition inline-flex items-center justify-center gap-1">
-                    <svg class="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-                    <span>Attendance</span>
-                  </button>
-                  <button type="button" onclick="downloadYearCsvPack('alumni')" class="touch-btn bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] rounded-xl py-2 px-1.5 text-[11px] font-bold text-[var(--text-main)] transition inline-flex items-center justify-center gap-1">
-                    <svg class="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
-                    <span>Alumni/TC</span>
-                  </button>
-                </div>
-              </div>
-
-              <button type="button" id="btn-safe-cleanup-year" onclick="triggerSafeYearCleanup()" disabled class="touch-btn w-full py-2.5 rounded-2xl bg-rose-600/15 hover:bg-rose-600/25 text-rose-700 dark:text-rose-300 border border-rose-500/30 font-black text-xs transition opacity-50 cursor-not-allowed inline-flex items-center justify-center gap-1.5">
-                <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-                <span>Safe Cleanup: Purge Old Attendance Logs</span>
-              </button>
-            </div>
-
-            <!-- Admin Backup & Restore -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wide">Backup & Restore</div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-700 dark:text-amber-300">Admin Only</span>
-              </div>
-              <p class="text-[11px] text-[var(--text-sub)]">
-                Export full database snapshot as JSON, or restore school data from backup.
-              </p>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button onclick="exportBackupData()" class="touch-btn bg-[var(--bg-page)] hover:bg-[#12796f]/10 text-[var(--text-main)] border border-[var(--border-color)] rounded-2xl p-3 flex items-center justify-center gap-2 text-center transition font-bold text-xs shadow-xs">
-                  <svg class="w-4 h-4 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                  <span>Export Backup</span>
-                </button>
-
-                <label class="touch-btn cursor-pointer bg-[var(--bg-page)] hover:bg-[#12796f]/10 text-[var(--text-main)] border border-[var(--border-color)] rounded-2xl p-3 flex items-center justify-center gap-2 text-center transition font-bold text-xs shadow-xs">
-                  <input type="file" class="hidden" accept=".json" onchange="importBackupData(event)">
-                  <svg class="w-4 h-4 text-emerald-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                  <span>Import / Restore</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Admin Data Controls -->
-            <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-rose-200 dark:border-rose-950/60 shadow-sm space-y-3">
-              <div class="flex items-center justify-between">
-                <div class="text-xs font-black text-rose-700 dark:text-rose-400 uppercase tracking-wide">Data Controls</div>
-                <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/15 text-rose-700 dark:text-rose-300">Danger Zone</span>
-              </div>
-              <p class="text-[11px] text-[var(--text-sub)] leading-relaxed">
-                • <b>Clear Data:</b> Clears attendance records of whole class.<br>
-                • <b>Reset App:</b> Resets the application completely.
-              </p>
-              <div class="grid grid-cols-2 gap-2 pt-1">
-                <button onclick="handleClearDataPrompt()" class="touch-btn btn-clear-data rounded-2xl p-3 flex flex-col items-center justify-center gap-1 text-center transition font-bold text-xs shadow-xs">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                  <span>Clear Attendance</span>
-                </button>
-
-                <button onclick="handleResetAppPrompt()" class="touch-btn btn-reset-app rounded-2xl p-3 flex flex-col items-center justify-center gap-1 text-center transition font-bold text-xs shadow-xs">
-                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2.5 2v6h6M21.5 22v-6h-6"/><path d="M22 11.5A10 10 0 0 0 3.2 7.2M2 12.5a10 10 0 0 0 18.8 4.2"/></svg>
-                  <span>Reset App</span>
-                </button>
-              </div>
-            </div>
-        </div>
-
-        <!-- SUB-PAGE 5: ANNOUNCEMENTS & EVENTS -->
-        <div id="admin-subpage-announcements" class="admin-subpage hidden space-y-4">
-        <!-- Announcements & Events Manager (Full Create / Edit / Delete) -->
-        <div class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--border-color)] pb-3">
-            <div class="flex items-center gap-2.5">
-              <div class="w-9 h-9 rounded-2xl bg-[#12796f]/12 text-[#12796f] dark:text-cyan-400 flex items-center justify-center flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-              </div>
-              <div>
-                <h3 class="text-xs sm:text-sm font-black text-[var(--text-main)] uppercase tracking-wide">Announcements & Events</h3>
-                <p class="text-[11px] text-[var(--text-sub)] font-medium">Create, edit, and publish school notices & upcoming events for teachers and students</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
-              <button type="button" id="admin-ae-tab-announcements" onclick="switchAdminAETab('announcements')" class="px-3 py-1.5 rounded-lg text-xs font-black bg-[#12796f] text-white transition">Announcements</button>
-              <button type="button" id="admin-ae-tab-events" onclick="switchAdminAETab('events')" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition">Events</button>
-            </div>
+          <div class="ac-group ac-form">
+            <label for="admin-input-app-name">App name</label><input type="text" id="admin-input-app-name" value="MAMBA HAJAR APP">
+            <label for="admin-input-school-name">Institution name</label><input type="text" id="admin-input-school-name" value="">
           </div>
+          <button type="button" class="ac-btn" onclick="saveAdminSchoolSettings()">Save changes</button>
+        </div>
 
-          <!-- ANNOUNCEMENTS PANEL -->
-          <div id="admin-ae-panel-announcements" class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <form id="admin-announcement-form" onsubmit="handleSaveAdminAnnouncement(event)" class="bg-[var(--bg-page)] p-4 rounded-2xl border border-[var(--border-color)] space-y-3">
-              <input type="hidden" id="admin-ann-id" value="">
-              <div class="flex items-center justify-between">
-                <span id="admin-ann-form-title" class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">New Announcement</span>
-                <button type="button" id="admin-ann-cancel-btn" onclick="resetAdminAnnouncementForm()" class="hidden text-[11px] font-bold text-rose-500 hover:underline">Cancel Edit</button>
-              </div>
-              <div>
-                <label for="admin-ann-title" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Title <span class="text-rose-500">*</span></label>
-                <input type="text" id="admin-ann-title" required placeholder="e.g. Exam Timetable Published" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
-              </div>
-              <div>
-                <label for="admin-ann-desc" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Description <span class="text-rose-500">*</span></label>
-                <textarea id="admin-ann-desc" required rows="3" placeholder="Write the announcement details..." class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl p-2.5 text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#12796f]"></textarea>
-              </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label for="admin-ann-priority" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Priority</label>
-                  <select id="admin-ann-priority" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-                    <option value="normal">Normal</option>
-                    <option value="important">Important</option>
-                  </select>
-                </div>
-                <div class="flex items-end pb-1">
-                  <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-[var(--text-main)]">
-                    <input type="checkbox" id="admin-ann-published" checked class="w-4 h-4 rounded accent-[#12796f]">
-                    <span>Published</span>
-                  </label>
-                </div>
-              </div>
-              <button type="submit" id="admin-ann-submit-btn" class="touch-btn w-full py-2.5 rounded-xl bg-[#12796f] hover:bg-[#0c4f4c] text-white font-black text-xs transition shadow-sm active:scale-95">
-                Publish Announcement
-              </button>
-            </form>
-
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-[var(--text-main)] uppercase tracking-wider">Existing Announcements</span>
-                <button type="button" onclick="loadAdminAnnouncementsAndEvents()" class="text-[11px] font-bold text-[#12796f] dark:text-cyan-400 hover:underline">Refresh</button>
-              </div>
-              <div id="admin-announcements-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
-                <div class="p-4 text-center text-xs text-[var(--text-sub)]">Loading announcements...</div>
-              </div>
-            </div>
+        <!-- Permissions -->
+        <div id="admin-subpage-permissions" class="admin-subpage hidden">
+          <div class="ac-group">
+            <label class="ac-li"><span class="ac-ic" style="--h:270"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.6 3.5 2.4 3.5 5.2"/></svg></span><span><b>Teachers tab</b><small>Visible to all users</small></span><input type="checkbox" role="switch" class="ac-sw" id="admin-toggle-teachers-tab" onchange="handleAdminToggleTeachersTab(this.checked)" checked></label>
+            <label class="ac-li"><span class="ac-ic" style="--h:190"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg></span><span><b>Edit &amp; delete</b><small>Allowed for non-admins</small></span><input type="checkbox" role="switch" class="ac-sw" id="admin-toggle-edit-delete" onchange="handleAdminToggleEditDelete(this.checked)"></label>
+            <label class="ac-li"><span class="ac-ic" style="--h:145"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg></span><span><b>Print &amp; export</b><small>Student details, CSV</small></span><input type="checkbox" role="switch" class="ac-sw" id="admin-toggle-student-print" onchange="handleAdminToggleStudentPrint(this.checked)" checked></label>
           </div>
+          <div class="ac-group ac-form">
+            <label for="admin-junior-course-start">Junior course starts from</label>
+            <select id="admin-junior-course-start" onchange="handleAdminCourseStart(this.value)"><option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option></select>
+          </div>
+          <p class="ac-note">Changes save automatically.</p>
+        </div>
 
-          <!-- EVENTS PANEL -->
-          <div id="admin-ae-panel-events" class="hidden grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <form id="admin-event-form" onsubmit="handleSaveAdminEvent(event)" class="bg-[var(--bg-page)] p-4 rounded-2xl border border-[var(--border-color)] space-y-3">
-              <input type="hidden" id="admin-evt-id" value="">
-              <div class="flex items-center justify-between">
-                <span id="admin-evt-form-title" class="text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">New Event</span>
-                <button type="button" id="admin-evt-cancel-btn" onclick="resetAdminEventForm()" class="hidden text-[11px] font-bold text-rose-500 hover:underline">Cancel Edit</button>
-              </div>
-              <div>
-                <label for="admin-evt-name" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Event Name <span class="text-rose-500">*</span></label>
-                <input type="text" id="admin-evt-name" required placeholder="e.g. Annual Sports Meet" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
-              </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label for="admin-evt-date" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Date <span class="text-rose-500">*</span></label>
-                  <input type="date" id="admin-evt-date" required class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="admin-evt-time" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Time</label>
-                  <input type="text" id="admin-evt-time" placeholder="e.g. 09:30 AM" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-                </div>
-              </div>
-              <div class="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label for="admin-evt-location" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Location</label>
-                  <input type="text" id="admin-evt-location" placeholder="e.g. Main Auditorium" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-                </div>
-                <div>
-                  <label for="admin-evt-status" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Status</label>
-                  <select id="admin-evt-status" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-                    <option value="upcoming">Upcoming</option>
-                    <option value="completed">Completed</option>
-                    <option value="cancelled">Cancelled</option>
-                  </select>
-                </div>
-              </div>
-              <div>
-                <label for="admin-evt-desc" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">Description</label>
-                <textarea id="admin-evt-desc" rows="2" placeholder="Optional event details..." class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl p-2.5 text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#12796f]"></textarea>
-              </div>
-              <button type="submit" id="admin-evt-submit-btn" class="touch-btn w-full py-2.5 rounded-xl bg-[#12796f] hover:bg-[#0c4f4c] text-white font-black text-xs transition shadow-sm active:scale-95">
-                Create Event
-              </button>
-            </form>
+        <!-- Teachers & roles -->
+        <div id="admin-subpage-teachers" class="admin-subpage hidden">
+          <input type="search" id="admin-teachers-search" class="ac-search" placeholder="Search teachers" aria-label="Search teachers" oninput="renderAdminTeachersList()">
+          <div class="ac-group" id="admin-teachers-list"><!-- Filled by loadAdminTeachersList() --></div>
+          <p class="ac-note">Tap a person to edit, change role, reset password or remove.</p>
+        </div>
 
-            <div class="space-y-2.5">
-              <div class="flex items-center justify-between">
-                <span class="text-xs font-black text-[var(--text-main)] uppercase tracking-wider">Existing Events</span>
-                <button type="button" onclick="loadAdminAnnouncementsAndEvents()" class="text-[11px] font-bold text-[#12796f] dark:text-cyan-400 hover:underline">Refresh</button>
-              </div>
-              <div id="admin-events-list" class="space-y-2 max-h-80 overflow-y-auto pr-1">
-                <div class="p-4 text-center text-xs text-[var(--text-sub)]">Loading events...</div>
-              </div>
-            </div>
+        <!-- Year & promotion -->
+        <div id="admin-subpage-academic" class="admin-subpage hidden">
+          <div class="ac-group ac-form">
+            <label for="admin-input-academic-year">Academic year</label><input type="text" id="admin-input-academic-year" value="2026-27" placeholder="e.g. 2026-27">
+            <button type="button" class="ac-btn soft" onclick="saveAcademicYearSetting()">Save Year</button>
+          </div>
+          <div class="ac-group">
+            <button type="button" class="ac-li" onclick="openPromotionWizard('public')"><span class="ac-ic" style="--h:160"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 3 9 3 12 0v-5M22 9v6"/></svg></span><span><b>Promotion Wizard</b><small>Move a class to the next one</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="openAlumniDirectoryModal()"><span class="ac-ic" style="--h:270"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-5.5 6.5-5.5s6.5 2 6.5 5.5M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.8c2.2.6 3.5 2.4 3.5 5.2"/></svg></span><span><b>Alumni &amp; TC Directory</b><small id="admin-directory-counts-badge">0 Alumni · 0 TC</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <h4>Promotion history</h4>
+          <div id="admin-recent-promotion-batches"><p class="ac-note">Loading...</p></div>
+        </div>
+
+        <!-- Notices & events -->
+        <div id="admin-subpage-announcements" class="admin-subpage hidden">
+          <div class="ac-tabs">
+            <button type="button" id="admin-ae-tab-announcements" onclick="switchAdminAETab('announcements')" aria-pressed="true">Announcements</button>
+            <button type="button" id="admin-ae-tab-events" onclick="switchAdminAETab('events')" aria-pressed="false">Events</button>
+          </div>
+          <div id="admin-ae-panel-announcements"><div id="admin-announcements-list"><p class="ac-note">Loading...</p></div></div>
+          <div id="admin-ae-panel-events" class="hidden"><div id="admin-events-list"><p class="ac-note">Loading...</p></div></div>
+          <button type="button" class="ac-fab" onclick="newAdminNotice()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New</span></button>
+        </div>
+
+        <!-- Backup & data -->
+        <div id="admin-subpage-backup" class="admin-subpage hidden">
+          <h4><span>Year end</span> <span id="admin-year-logs-count"></span></h4>
+          <div class="ac-group">
+            <button type="button" class="ac-li" onclick="downloadYearEndJsonArchive()"><span class="ac-ic" style="--h:28"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg></span><span><b>1. Full year archive</b><small id="admin-year-backup-status">Download this first</small></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg></button>
+            <button type="button" class="ac-li" id="btn-safe-cleanup-year" onclick="triggerSafeYearCleanup()" disabled><span class="ac-ic" style="--h:5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></svg></span><span><b>2. Purge old logs</b><small id="admin-year-purge-status">Locked until archived</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="openOfflineArchiveViewer()"><span class="ac-ic" style="--h:190"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16 16l5 5"/></svg></span><span><b>Archive viewer</b><small>Open old years</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+          </div>
+          <h4>Export CSV (Excel)</h4>
+          <div class="ac-tabs">
+            <button type="button" onclick="downloadYearCsvPack('students')">Students</button>
+            <button type="button" onclick="downloadYearCsvPack('attendance')">Attendance</button>
+            <button type="button" onclick="downloadYearCsvPack('alumni')">Alumni/TC</button>
+          </div>
+          <h4>Backup</h4>
+          <div class="ac-group">
+            <button type="button" class="ac-li" onclick="exportBackupData()"><span class="ac-ic" style="--h:170"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M4 20h16"/></svg></span><span><b>Export Backup</b><small>Full database, JSON</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="document.getElementById('admin-restore-file').click()"><span class="ac-ic" style="--h:145"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V5M7 9l5-5 5 5M4 20h16"/></svg></span><span><b>Import / Restore</b><small>Replace data from a file</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <input type="file" id="admin-restore-file" class="hidden" accept=".json" onchange="importBackupData(event)">
+          </div>
+          <h4 class="danger">Danger Zone</h4>
+          <div class="ac-group">
+            <button type="button" class="ac-li" onclick="handleClearDataPrompt()"><span class="ac-ic" style="--h:5"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></svg></span><span><b>Clear Attendance</b><small>Removes attendance records</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="ac-li" onclick="handleResetAppPrompt()"><span class="ac-ic" style="--h:40"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/></svg></span><span><b>Reset App</b><small>Erases everything</small></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
         </div>
-        </div>
-
-        <!-- BOTTOM NEW LINE IN ADMIN PANEL: Minimalist Activity Log (Admin Only) -->
-        <div id="admin-hub-activity-log" class="bg-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[var(--border-color)] shadow-sm space-y-2">
-          <div class="flex items-center justify-between gap-2 pb-2 border-b border-[var(--border-color)]">
-            <h3 class="font-extrabold text-sm sm:text-base text-[var(--text-main)]">Activity Log</h3>
-            <div class="flex items-center gap-1 bg-[var(--bg-page)] p-0.5 rounded-full border border-[var(--border-color)] text-[11px] font-bold">
-              <button type="button" id="admin-btn-log-filter-all" onclick="setActivityLogFilter('all')" class="px-2.5 py-0.5 rounded-full bg-[#12796f] text-white shadow-xs font-bold transition">All</button>
-              <button type="button" id="admin-btn-log-filter-mine" onclick="setActivityLogFilter('mine')" class="px-2.5 py-0.5 rounded-full text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition">My Actions</button>
-            </div>
-          </div>
-          <div class="divide-y divide-[var(--border-color)] text-xs" id="admin-activity-logs-container">
-            <!-- Populated via loadActivityLogs() -->
-          </div>
         </div>
       </section>
 
@@ -4638,6 +3980,33 @@
     </div>
   </div>
 
+  <!-- ================= ADMIN: WRITE A NOTICE OR AN EVENT ================= -->
+  <div id="modal-admin-ann" class="glass dark fixed inset-0 z-50 hidden no-print" onclick="if (event.target === this) closeAdminNoticeSheets()">
+    <div class="ac-sheet p-5" role="dialog" aria-modal="true" aria-labelledby="admin-ann-form-title">
+      <h3 id="admin-ann-form-title">New Announcement</h3>
+      <form id="admin-announcement-form" class="ac-form" onsubmit="handleSaveAdminAnnouncement(event)">
+        <input type="hidden" id="admin-ann-id" value="">
+        <div><label for="admin-ann-title">Title</label><input type="text" id="admin-ann-title" required></div><div><label for="admin-ann-desc">Description</label><textarea id="admin-ann-desc" required rows="4"></textarea></div>
+        <div class="ac-two"><div><label for="admin-ann-priority">Priority</label><select id="admin-ann-priority"><option value="normal">Normal</option><option value="important">Important</option></select></div><div><label for="admin-ann-published">Status</label><select id="admin-ann-published"><option value="1">Published</option><option value="">Draft</option></select></div></div>
+        <button type="submit" id="admin-ann-submit-btn" class="ac-btn">Save</button>
+        <button type="button" class="ac-btn soft" onclick="closeAdminNoticeSheets()">Cancel</button>
+      </form>
+    </div>
+  </div>
+  <div id="modal-admin-evt" class="glass dark fixed inset-0 z-50 hidden no-print" onclick="if (event.target === this) closeAdminNoticeSheets()">
+    <div class="ac-sheet p-5" role="dialog" aria-modal="true" aria-labelledby="admin-evt-form-title">
+      <h3 id="admin-evt-form-title">New Event</h3>
+      <form id="admin-event-form" class="ac-form" onsubmit="handleSaveAdminEvent(event)">
+        <input type="hidden" id="admin-evt-id" value="">
+        <div><label for="admin-evt-name">Event Name</label><input type="text" id="admin-evt-name" required></div>
+        <div class="ac-two"><div><label for="admin-evt-date">Date</label><input type="date" id="admin-evt-date" required></div><div><label for="admin-evt-time">Time</label><input type="text" id="admin-evt-time" placeholder="e.g. 09:30 AM"></div><div><label for="admin-evt-location">Location</label><input type="text" id="admin-evt-location"></div><div><label for="admin-evt-status">Status</label><select id="admin-evt-status"><option value="upcoming">Upcoming</option><option value="completed">Completed</option><option value="cancelled">Cancelled</option></select></div></div>
+        <div><label for="admin-evt-desc">Description</label><textarea id="admin-evt-desc" rows="3"></textarea></div>
+        <button type="submit" id="admin-evt-submit-btn" class="ac-btn">Save</button>
+        <button type="button" class="ac-btn soft" onclick="closeAdminNoticeSheets()">Cancel</button>
+      </form>
+    </div>
+  </div>
+
   <!-- ================= UNIVERSAL CUSTOM DIALOG MODAL (6:00 AM MORNING STYLE) ================= -->
   <div id="modal-custom-dialog" class="glass dark fixed inset-0 bg-slate-950/70 backdrop-blur-md z-[100] flex items-center justify-center p-3 sm:p-4 overflow-y-auto hidden no-print transition-all duration-300">
     <div class="relative w-full max-w-md rounded-3xl p-5 sm:p-6 shadow-2xl border border-white/20 bg-gradient-to-br from-[#0f5c57] via-[#12796f] to-[#0b3b40] text-white overflow-hidden my-auto space-y-4 max-h-[90vh] flex flex-col" onclick="event.stopPropagation()">
@@ -6603,14 +5972,14 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js?v=4"></script>
+  <script src="/js/i18n.js?v=5"></script>
   <script src="/js/api.js?v=2"></script>
-  <script src="/js/app.js?v=33"></script>
+  <script src="/js/app.js?v=34"></script>
   <script src="/js/home.js?v=29"></script>
-  <script src="/js/pages.js?v=3"></script>
+  <script src="/js/pages.js?v=4"></script>
   <script src="/js/report.js?v=3"></script>
   <script src="/js/workspace.js?v=3"></script>
-  <script src="/js/promotion.js?v=2"></script>
+  <script src="/js/promotion.js?v=3"></script>
   <script src="/js/guide-pdf.js?v=2"></script>
 </body>
 </html>

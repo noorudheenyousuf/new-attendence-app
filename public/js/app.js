@@ -1153,6 +1153,22 @@ function updateHeaderAvatar() {
   }
 }
 
+// Only one of the two lists under the profile numbers is open at a time
+function toggleProfileChips(which) {
+  ['classes', 'subjects'].forEach(key => {
+    const list = document.getElementById(`settings-${key}-pills`);
+    const open = key === which && list.classList.contains('hidden');
+    list.classList.toggle('hidden', !open);
+    document.querySelector(`[aria-controls="settings-${key}-pills"]`).setAttribute('aria-expanded', String(open));
+  });
+}
+
+function showAllMyActivities() {
+  activityLogsExpanded = true;
+  setActivityLogFilter('all', true);
+  document.getElementById('settings-activity-log-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
 function updateUserUI() {
   const headerName = document.getElementById('header-profile-name');
   const headerRole = document.getElementById('header-profile-role');
@@ -1179,7 +1195,6 @@ function updateUserUI() {
     if (settingsMemberSince) settingsMemberSince.innerText = '';
     if (settingsRole) {
       settingsRole.innerText = 'Guest Mode';
-      settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-slate-500/10 text-slate-500 border border-slate-300 dark:border-slate-700 mx-auto sm:mx-0";
       settingsRole.classList.remove('hidden');
     }
     if (settingsAvatar) settingsAvatar.src = DEFAULT_AVATAR;
@@ -1246,14 +1261,13 @@ function updateUserUI() {
   if (myCT) {
     // User is a Class Teacher
     if (ctBadge && ctText) {
-      ctText.textContent = `${myCT.toUpperCase()} CLASS TEACHER`;
+      ctText.textContent = `${myCT} Class Teacher`;
       ctBadge.classList.remove('hidden');
     }
     if (isAdmin) {
-      // Admin: show administrator badge ABOVE the class teacher badge, very very small with distinct purple/indigo styling
+      // Admin: the administrator badge stands before the class teacher badge
       if (settingsRole) {
         settingsRole.innerText = 'Administrator';
-        settingsRole.className = "inline-flex items-center px-1.5 py-0.2 rounded text-[11px] font-black tracking-widest uppercase bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 shadow-2xs";
         settingsRole.classList.remove('hidden');
       }
     } else {
@@ -1267,11 +1281,6 @@ function updateUserUI() {
     if (ctBadge) ctBadge.classList.add('hidden');
     if (settingsRole) {
       settingsRole.innerText = isAdmin ? 'Administrator' : 'Teacher';
-      if (isAdmin) {
-        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30";
-      } else {
-        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-[#12796f]/15 text-[#12796f] dark:text-cyan-300 border border-[#12796f]/20";
-      }
       settingsRole.classList.remove('hidden');
     }
   }
@@ -1283,16 +1292,13 @@ function updateUserUI() {
   if (assignStrip) assignStrip.classList.remove('hidden');
 
   const myAssign = getTeacherAssignments(currentUser.name, currentUser.email);
-  if (clsPills) {
-    clsPills.innerHTML = myAssign.assignedClasses.length > 0
-      ? myAssign.assignedClasses.map(c => `<span class="px-2.5 py-1 rounded-xl bg-white/70 dark:bg-slate-900/60 backdrop-blur-xs text-[#12796f] dark:text-cyan-300 border border-[#12796f]/30 font-bold text-xs shadow-2xs">${escapeHtml(c)}</span>`).join(' ')
-      : '<span class="text-[11px] text-[var(--text-sub)] italic">None assigned</span>';
-  }
-  if (subPills) {
-    subPills.innerHTML = myAssign.assignedSubjects.length > 0
-      ? myAssign.assignedSubjects.map(s => `<span class="px-2.5 py-1 rounded-xl bg-white/70 dark:bg-slate-900/60 backdrop-blur-xs text-indigo-700 dark:text-indigo-300 border border-indigo-500/30 font-bold text-xs shadow-2xs">${escapeHtml(s)}</span>`).join(' ')
-      : '<span class="text-[11px] text-[var(--text-sub)] italic">None assigned</span>';
-  }
+  const chips = names => names.map(n => `<span>${escapeHtml(n)}</span>`).join('') || '<span>None assigned</span>';
+  if (clsPills) clsPills.innerHTML = chips(myAssign.assignedClasses);
+  if (subPills) subPills.innerHTML = chips(myAssign.assignedSubjects);
+  const clsCount = document.getElementById('settings-classes-count');
+  const subCount = document.getElementById('settings-subjects-count');
+  if (clsCount) clsCount.textContent = myAssign.assignedClasses.length;
+  if (subCount) subCount.textContent = myAssign.assignedSubjects.length;
 
   // Visibility based on Role:
   const adminSection = document.getElementById('admin-settings-section');
@@ -1305,7 +1311,7 @@ function updateUserUI() {
   if (adminBlock) adminBlock.classList.toggle('hidden', !isAdminUser);
   if (desktopAdminBtn) desktopAdminBtn.classList.toggle('hidden', !isAdminUser);
   if (settingsLogFilterPills) settingsLogFilterPills.classList.toggle('hidden', !isAdminUser);
-  if (settingsLogTitle) settingsLogTitle.textContent = isAdminUser ? 'Activity Log' : 'My Activities';
+  if (settingsLogTitle) settingsLogTitle.textContent = isAdminUser ? 'Recent activity' : 'My Activities';
 
   // Reload activity logs & profile dashboard stats
   loadActivityLogs();
@@ -1321,6 +1327,7 @@ function syncThemeToggleIcon() {
   const moonIcon = document.getElementById('moon-icon');
   if (sunIcon) sunIcon.classList.remove('hidden');
   if (moonIcon) moonIcon.classList.add('hidden');
+  document.getElementById('settings-dark-row')?.setAttribute('aria-checked', String(Boolean(isDarkMode)));
 }
 
 function initTheme() {
@@ -1393,27 +1400,17 @@ function updateDeviceIcons(logoUrl) {
 // ================= APP SETTINGS (App Name & School Name & App Logo) =================
 function updateAdminLogoPreview(logoUrl, letter = 'M') {
   const box = document.getElementById('admin-logo-preview-box');
-  const resetBtn = document.getElementById('btn-admin-reset-logo');
   const activeLogo = (logoUrl && logoUrl.trim()) ? logoUrl.trim() : '/icons/mamba-logo.png';
 
   if (box) {
     box.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl bg-white" alt="App Icon">`;
   }
-  if (resetBtn) {
-    if (logoUrl && logoUrl.trim() && logoUrl.trim() !== '/icons/mamba-logo.png') {
-      resetBtn.classList.remove('hidden');
-    } else {
-      resetBtn.classList.add('hidden');
-    }
-  }
-
+  const adminBarLogo = document.getElementById('admin-header-logo');
+  if (adminBarLogo) adminBarLogo.src = activeLogo;
   document.querySelectorAll('.admin-preset-icon-btn').forEach(btn => {
     const presetPath = btn.getAttribute('data-preset-logo') || '';
     const isActive = presetPath === activeLogo;
-    btn.classList.toggle('border-[#12796f]', isActive);
-    btn.classList.toggle('ring-2', isActive);
-    btn.classList.toggle('ring-[#12796f]/25', isActive);
-    btn.classList.toggle('border-transparent', !isActive);
+    btn.setAttribute('aria-pressed', String(isActive));
   });
 }
 
@@ -1590,41 +1587,6 @@ async function selectAdminPresetAppLogo(logoPath) {
   }
 }
 
-// Admin Reset App Logo to Default Handler
-async function handleAdminResetAppLogo() {
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Reset App Logo',
-        badge: 'Branding',
-        message: 'Reset app icon and photo to the default icon?',
-        isDanger: true
-      })
-    : confirm('Reset app icon and photo to the default icon?');
-  if (!confirmed) return;
-
-  const spinner = document.getElementById('admin-logo-upload-spinner');
-  if (spinner) spinner.classList.remove('hidden');
-
-  try {
-    const saveRes = await API.updateAdminSettings({ appLogo: '/icons/mamba-logo.png' });
-    if (!saveRes.success) {
-      throw new Error(saveRes.message || 'Failed to reset app logo');
-    }
-
-    if (appSettings) {
-      appSettings.appLogo = '/icons/mamba-logo.png';
-    }
-
-    updateHeaderBranding(appSettings ? appSettings.appName : 'MAMBA HAJAR APP', appSettings ? appSettings.schoolName : '', '/icons/mamba-logo.png');
-    showToast('App icon and photo reset to default Mamba Logo!');
-  } catch (err) {
-    console.error('[Admin Reset Logo Error]', err);
-    showToast('Error resetting logo: ' + (err.message || 'Failed'), true);
-  } finally {
-    if (spinner) spinner.classList.add('hidden');
-  }
-}
-
 async function loadAppSettings() {
   try {
     const res = await API.getAdminSettings();
@@ -1755,7 +1717,6 @@ async function saveAdminSchoolSettings() {
     if (res.success) {
       showToast('App Name & Branding updated!');
       await loadAppSettings();
-      closeAdminPanel();
     }
   } catch (error) {
     showToast(error.message, true);
@@ -6020,182 +5981,108 @@ function toggleActivityLogsExpanded() {
 
 function syncActivityLogFilterButtons(filter) {
   const pairs = [
-    ['btn-log-filter-all', 'btn-log-filter-mine'],
-    ['admin-btn-log-filter-all', 'admin-btn-log-filter-mine']
+    ['btn-log-filter-all', 'btn-log-filter-mine']
   ];
   pairs.forEach(([allId, mineId]) => {
     const btnAll = document.getElementById(allId);
     const btnMine = document.getElementById(mineId);
     if (!btnAll || !btnMine) return;
-    const activeCls = 'px-2.5 py-0.5 rounded-full bg-[#12796f] text-white shadow-xs font-bold transition';
-    const inactiveCls = 'px-2.5 py-0.5 rounded-full text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition';
-    btnAll.className = filter === 'all' ? activeCls : inactiveCls;
-    btnMine.className = filter === 'mine' ? activeCls : inactiveCls;
+    btnAll.setAttribute('aria-pressed', String(filter === 'all'));
+    btnMine.setAttribute('aria-pressed', String(filter === 'mine'));
   });
 }
 
-function setActivityLogFilter(filter) {
+function setActivityLogFilter(filter, expanded = false) {
   window._activityLogFilterUserSet = true;
   currentActivityLogFilter = filter;
-  activityLogsExpanded = false;
+  activityLogsExpanded = expanded;
   syncActivityLogFilterButtons(filter);
   renderActivityLogsList();
 }
 
-function formatActivityLogDetails(log) {
-  let details = log.details || '';
-  const actionLower = (log.action || '').toLowerCase();
-  const isAttendance = actionLower.includes('attendance') || log.entityType === 'attendance';
-
-  if (isAttendance) {
-    let p = log.counts && typeof log.counts.present === 'number' ? log.counts.present : null;
-    let a = log.counts && typeof log.counts.absent === 'number' ? log.counts.absent : null;
-    let l = log.counts && typeof log.counts.leave === 'number' ? log.counts.leave : (log.counts && typeof log.counts.late === 'number' ? log.counts.late : null);
-
-    if (p === null) {
-      const pm = details.match(/(\d+)\s*Present/i);
-      if (pm) p = parseInt(pm[1], 10);
-    }
-    if (a === null) {
-      const am = details.match(/(\d+)\s*Absent/i);
-      if (am) a = parseInt(am[1], 10);
-    }
-    if (l === null) {
-      const lm = details.match(/(\d+)\s*Leave/i) || details.match(/(\d+)\s*Late/i);
-      if (lm) l = parseInt(lm[1], 10);
-    }
-
-    if (p !== null || a !== null) {
-      return `<div class="text-[11px] font-medium text-[var(--text-sub)] leading-tight">${p !== null ? p : 0} Present · ${a !== null ? a : 0} Absent · ${l !== null ? l : 0} Leave</div>`;
-    }
+// Two short lines for one activity: "Marked · BS 4" and "Today · 4 present · 2 absent · 5:31 pm"
+function activityLogText(log) {
+  const action = String(log.action || '');
+  const details = String(log.details || '');
+  const att = action.match(/^(Private )?Attendance (Marked|Deleted): (.+)$/);
+  const parts = [];
+  if (log.createdAt) {
+    const day = new Date(log.createdAt);
+    const key = formatLocalDate(day);
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    parts.push(key === formatLocalDate(new Date()) ? tPhrase('Today')
+      : key === formatLocalDate(yesterday) ? tPhrase('Yesterday')
+      : day.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }));
   }
+  if (att) {
+    const count = (name, word) => {
+      const n = log.counts && typeof log.counts[name] === 'number' ? log.counts[name] : (details.match(new RegExp(`(\\d+)\\s*${name}`, 'i')) || [])[1];
+      if (n !== undefined && (name !== 'leave' || Number(n) > 0)) parts.push(`${n} ${tPhrase(word)}`);
+    };
+    if (att[2] === 'Marked') { count('present', 'present'); count('absent', 'absent'); count('leave', 'leave'); }
+    else {
+      const subject = details.match(/Subject: ([^•]+)/);
+      if (subject) parts.push(subject[1].trim());
+    }
+  } else {
+    // Emails and "by Admin ..." are left out, the name comes at the end
+    const text = details.replace(/\s*\([^)]*@[^)]*\)/g, '').replace(/\s+by\s+(?:Admin\s+)?[A-Za-z0-9 ._-]+$/i, '').trim();
+    if (text) parts.push(text);
+  }
+  if (log.createdAt) parts.push(new Date(log.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true }));
 
-  if (!details) return '';
-  // Remove redundant parenthesized emails and trailing "by Admin ..." already shown in meta line
-  details = details
-    .replace(/\s*\([^)]*@[^)]*\)/g, '')
-    .replace(/\s+by\s+(?:Admin\s+)?[A-Za-z0-9 ._-]+$/i, '')
-    .trim();
-  if (!details) return '';
-  return `<div class="text-[11px] text-[var(--text-sub)] truncate leading-tight">${escapeHtml(details)}</div>`;
+  const email = (log.performedByEmail || '').toLowerCase();
+  const mine = currentUser && (email ? email === (currentUser.email || '').toLowerCase() : log.performedBy === currentUser.name);
+  if (!mine) {
+    const teacher = email && (cachedTeachersList || []).find(t => (t.email || '').toLowerCase() === email);
+    parts.push((teacher && teacher.name) || log.performedBy || tPhrase('Teacher'));
+  }
+  return {
+    title: att ? `${tPhrase(att[2])} · ${att[3]}${att[1] ? ` · ${tPhrase('Private')}` : ''}` : action,
+    line: parts.join(' · ')
+  };
 }
 
 function renderActivityLogsList() {
-  const containers = [
-    document.getElementById('activity-logs-container'),
-    document.getElementById('admin-activity-logs-container')
-  ].filter(Boolean);
-  if (containers.length === 0) return;
-
   const logs = cachedActivityLogs || [];
-  const myName = (currentUser && currentUser.name) ? currentUser.name.trim().toLowerCase() : '';
-  const isTeacherOnly = currentUser && currentUser.role !== 'admin';
-  const effectiveFilter = isTeacherOnly ? 'mine' : currentActivityLogFilter;
+  const isAdmin = Boolean(currentUser && currentUser.role === 'admin');
+  const myName = (currentUser && currentUser.name || '').trim().toLowerCase();
+  const myEmail = (currentUser && currentUser.email || '').trim().toLowerCase();
+  const isMine = log => {
+    const logEmail = (log.performedByEmail || '').trim().toLowerCase();
+    if (myEmail && logEmail) return logEmail === myEmail;
+    const performed = (log.performedBy || '').trim().toLowerCase();
+    return performed === myName || performed.includes(myName) || (log.details || '').toLowerCase().includes(myName);
+  };
+  const mineLogs = myName || myEmail ? logs.filter(isMine) : logs;
 
-  let filteredLogs = logs;
-  const myEmail = (currentUser && currentUser.email) ? currentUser.email.trim().toLowerCase() : '';
-  if (effectiveFilter === 'mine' && (myName || myEmail)) {
-    filteredLogs = logs.filter(log => {
-      const logEmail = (log.performedByEmail || '').trim().toLowerCase();
-      const performed = (log.performedBy || '').trim().toLowerCase();
-      const details = (log.details || '').trim().toLowerCase();
-      if (myEmail && logEmail) return logEmail === myEmail;
-      return performed === myName || performed.includes(myName) || details.includes(myName);
-    });
+  const count = document.getElementById('settings-activities-count');
+  if (count) {
+    const total = isAdmin ? logs.length : mineLogs.length;
+    count.textContent = total >= 100 ? '100+' : total;   // the server sends the last 100
   }
 
-  if (filteredLogs.length === 0) {
-    const emptyHtml = `
-      <div class="py-4 px-3 text-center text-[var(--text-sub)]">
-        <p class="text-xs font-bold text-[var(--text-main)]">${currentActivityLogFilter === 'mine' ? 'No Actions Yet' : 'No Activity Logs'}</p>
-        <p class="text-[11px] mt-0.5">${currentActivityLogFilter === 'mine' ? 'Your attendance marks and updates will show here.' : 'Recent activity will appear here.'}</p>
-      </div>
-    `;
-    containers.forEach(c => { c.innerHTML = emptyHtml; });
-    return;
-  }
+  const listHtml = list => {
+    if (!list.length) return '<p class="ac-none">No activity yet</p>';
+    const rows = (activityLogsExpanded ? list : list.slice(0, 3)).map(log => {
+      const text = activityLogText(log);
+      const removed = /delete|remove|reject/i.test(log.action || '');
+      return `
+      <div id="log-item-${log._id}" class="ac-log ${removed ? 'x' : ''} ${log.isUndone ? 'undone' : ''}">
+        <i></i>
+        <div><b>${escapeHtml(text.title)}</b><small>${escapeHtml(text.line)}</small></div>
+        ${log.isUndone ? '<span class="ac-tag off">Reverted</span>' : (isAdmin && log.canUndo ? `
+        <button type="button" class="ac-undo" onclick="undoLog('${log._id}')" title="Undo" aria-label="Undo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>` : '')}
+      </div>`;
+    }).join('');
+    return rows + (list.length > 3 ? `<button type="button" class="ac-more" onclick="toggleActivityLogsExpanded()">${activityLogsExpanded ? 'Show less' : 'Show more'}</button>` : '');
+  };
 
-  const isAdmin = currentUser && currentUser.role === 'admin';
-  const LIMIT = 5;
-  const hasMore = filteredLogs.length > LIMIT;
-  const visibleLogs = activityLogsExpanded ? filteredLogs : filteredLogs.slice(0, LIMIT);
-
-  const rowsHtml = visibleLogs.map(log => {
-    const actionLower = (log.action || '').toLowerCase();
-    let dotColor = 'bg-[#12796f]';
-    let dotBorder = 'ring-[#12796f]/25';
-    if (log.isUndone) {
-      dotColor = 'bg-slate-400';
-      dotBorder = 'ring-slate-400/25';
-    } else if (actionLower.includes('attendance')) {
-      dotColor = 'bg-emerald-500';
-      dotBorder = 'ring-emerald-500/25';
-    } else if (actionLower.includes('delete') || actionLower.includes('remove')) {
-      dotColor = 'bg-rose-500';
-      dotBorder = 'ring-rose-500/25';
-    } else if (actionLower.includes('edit') || actionLower.includes('update') || actionLower.includes('change')) {
-      dotColor = 'bg-amber-500';
-      dotBorder = 'ring-amber-500/25';
-    } else if (actionLower.includes('add') || actionLower.includes('create') || actionLower.includes('new')) {
-      dotColor = 'bg-blue-500';
-      dotBorder = 'ring-blue-500/25';
-    }
-
-    let dateTimeStr = '';
-    if (log.createdAt) {
-      const logDate = new Date(log.createdAt);
-      const dateFormatted = logDate.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
-      const timeFormatted = logDate.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
-      dateTimeStr = `${dateFormatted} · ${timeFormatted}`;
-    }
-
-    const _le = (log.performedByEmail || '').toLowerCase();
-    let _dn = log.performedBy || 'Teacher';
-    if (_le) {
-      if (currentUser && (currentUser.email || '').toLowerCase() === _le) {
-        _dn = currentUser.name || _dn;
-      } else if (cachedTeachersList) {
-        const _f = cachedTeachersList.find(t => (t.email || '').toLowerCase() === _le);
-        if (_f && _f.name) _dn = _f.name;
-      }
-    }
-
-    const formattedDetails = formatActivityLogDetails(log);
-    const metaParts = [dateTimeStr, _dn ? `by ${escapeHtml(_dn)}` : ''].filter(Boolean).join(' · ');
-
-    return `
-      <div id="log-item-${log._id}" class="py-2.5 px-1 flex items-center justify-between gap-2.5 ${log.isUndone ? 'opacity-45' : ''} transition">
-        <div class="flex items-start gap-2.5 min-w-0 flex-1">
-          <span class="w-2.5 h-2.5 rounded-full ${dotColor} mt-1 flex-shrink-0 ring-2 ${dotBorder}"></span>
-          <div class="flex flex-col gap-0.5 min-w-0 flex-1">
-            <div class="font-bold text-[var(--text-main)] text-xs leading-snug truncate">${escapeHtml(log.action)}</div>
-            ${formattedDetails}
-            ${metaParts ? `<div class="text-[11px] text-[var(--text-sub)] leading-tight truncate">${metaParts}</div>` : ''}
-          </div>
-        </div>
-        <div class="flex items-center flex-shrink-0">
-          ${log.isUndone ? `
-            <span class="text-[11px] font-bold px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 text-[var(--text-sub)]">Reverted</span>
-          ` : (isAdmin && log.canUndo ? `
-            <button type="button" onclick="undoLog('${log._id}')" title="Undo action" class="w-7 h-7 rounded-lg text-[var(--text-sub)] hover:text-amber-600 dark:hover:text-amber-400 hover:bg-amber-500/10 active:scale-90 transition flex items-center justify-center">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5v0a5.5 5.5 0 0 1-5.5 5.5H11"/></svg>
-            </button>
-          ` : '')}
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  const viewAllBtnHtml = hasMore ? `
-    <div class="pt-2 text-center">
-      <button type="button" onclick="toggleActivityLogsExpanded()" class="text-[11px] font-bold text-[#12796f] dark:text-cyan-400 hover:underline inline-flex items-center gap-1 py-1 px-2 rounded-lg transition">
-        <span>${activityLogsExpanded ? 'Show Less' : `View All Activities (${filteredLogs.length}) →`}</span>
-      </button>
-    </div>
-  ` : '';
-
-  const finalHtml = rowsHtml + viewAllBtnHtml;
-  containers.forEach(c => { c.innerHTML = finalHtml; });
+  const profileList = document.getElementById('activity-logs-container');
+  const adminList = document.getElementById('admin-activity-logs-container');
+  if (profileList) profileList.innerHTML = listHtml(isAdmin && currentActivityLogFilter !== 'mine' ? logs : mineLogs);
+  if (adminList) adminList.innerHTML = listHtml(logs);
 }
 
 async function loadActivityLogs() {
@@ -6322,58 +6209,36 @@ function handleAdminToggleNotifVibrate(enabled) {
 let activeAdminSubpage = null;
 
 const ADMIN_SECTION_META = {
-  branding: { title: 'App & Campus Branding', sub: 'Logo, icons, app name & campus title' },
-  permissions: { title: 'Access & Permissions', sub: 'Control Teachers tab, edit/delete & print access' },
-  teachers: { title: 'Teachers & Accounts', sub: 'Manage credentials, admin roles & teacher profiles' },
-  academic: { title: 'Academic Year & Promotion', sub: 'Academic year, promotion wizard & alumni directory' },
-  announcements: { title: 'Announcements & Events', sub: 'Create, edit & publish school notices and events' },
-  backup: { title: 'Backup, Archive & Data', sub: 'Year-end archives, CSV/JSON export & danger zone' }
+  branding: ['App & Branding', 'Logo, icon and names'],
+  permissions: ['Permissions', 'What teachers can do'],
+  teachers: ['Teachers & Roles', 'Accounts and admins'],
+  academic: ['Year & Promotion', 'Academic year, alumni'],
+  announcements: ['Notices & Events', 'Publish and edit'],
+  backup: ['Backup & Data', 'Export, restore, reset']
 };
 
-function openAdminSection(sectionKey) {
-  activeAdminSubpage = sectionKey;
-  const hubGrid = document.getElementById('admin-hub-grid');
-  const hubLog = document.getElementById('admin-hub-activity-log');
-  if (hubGrid) hubGrid.classList.add('hidden');
-  if (hubLog) hubLog.classList.add('hidden');
-
+// Without a section, the first page of the admin panel is shown
+function showAdminPage(sectionKey) {
+  activeAdminSubpage = sectionKey || null;
+  document.getElementById('admin-hub-grid').classList.toggle('hidden', Boolean(sectionKey));
+  document.getElementById('admin-hub-activity-log').classList.toggle('hidden', Boolean(sectionKey));
+  document.getElementById('admin-header-pill').classList.toggle('hidden', Boolean(sectionKey));
   document.querySelectorAll('.admin-subpage').forEach(el => {
     el.classList.toggle('hidden', el.id !== `admin-subpage-${sectionKey}`);
   });
-
-  const meta = ADMIN_SECTION_META[sectionKey];
-  const titleEl = document.getElementById('admin-header-title');
-  const subEl = document.getElementById('admin-header-subtitle');
-  const backPill = document.getElementById('admin-hub-back-pill');
-  if (meta && titleEl) titleEl.textContent = meta.title;
-  if (meta && subEl) subEl.textContent = meta.sub;
-  if (backPill) {
-    backPill.classList.remove('hidden');
-    backPill.classList.add('inline-flex');
-  }
-
+  const [title, sub] = ADMIN_SECTION_META[sectionKey] || ['Admin Panel', (appSettings && appSettings.appName) || 'MAMBA HAJAR APP'];
+  document.getElementById('admin-header-title').textContent = title;
+  document.getElementById('admin-header-subtitle').textContent = sub;
   const mainViewport = document.querySelector('main');
   if (mainViewport) mainViewport.scrollTop = 0;
 }
 
+function openAdminSection(sectionKey) {
+  showAdminPage(sectionKey);
+}
+
 function backToAdminHub() {
-  activeAdminSubpage = null;
-  const hubGrid = document.getElementById('admin-hub-grid');
-  const hubLog = document.getElementById('admin-hub-activity-log');
-  if (hubGrid) hubGrid.classList.remove('hidden');
-  if (hubLog) hubLog.classList.remove('hidden');
-
-  document.querySelectorAll('.admin-subpage').forEach(el => el.classList.add('hidden'));
-
-  const titleEl = document.getElementById('admin-header-title');
-  const subEl = document.getElementById('admin-header-subtitle');
-  const backPill = document.getElementById('admin-hub-back-pill');
-  if (titleEl) titleEl.textContent = 'Admin Control Center';
-  if (subEl) subEl.textContent = 'Choose a category below to manage settings & controls';
-  if (backPill) {
-    backPill.classList.add('hidden');
-    backPill.classList.remove('inline-flex');
-  }
+  showAdminPage(null);
 }
 
 function handleAdminBackClick() {
@@ -6405,48 +6270,71 @@ function closeAdminPanel() {
   selectTab('settings');
 }
 
-async function loadAdminTeachersList() {
-  const container = document.getElementById('admin-teachers-list');
-  if (!container) return;
+let adminTeachers = [];
 
+async function loadAdminTeachersList() {
   try {
     const res = await API.getTeachers();
     if (res.success && res.data) {
-      const teachers = res.data;
-      container.innerHTML = teachers.map(t => {
-        const isAdmin = t.role === 'admin';
-        return `
-          <div class="p-2.5 bg-white dark:bg-slate-900 rounded-xl border border-[var(--border-color)] flex items-center justify-between gap-2 shadow-sm">
-            <div class="min-w-0">
-              <div class="font-bold text-[var(--text-main)] text-xs flex items-center gap-1.5 flex-wrap">
-                <span class="truncate">${escapeHtml(t.name)}</span>
-                ${isAdmin ? '<span class="text-[11px] font-black text-amber-800 bg-amber-100 dark:bg-amber-900/60 dark:text-amber-300 px-1.5 py-0.5 rounded">Admin</span>' : '<span class="text-[11px] font-bold text-blue-800 bg-blue-100 dark:bg-blue-900/60 dark:text-blue-300 px-1.5 py-0.5 rounded">Teacher</span>'}
-              </div>
-              <div class="text-[11px] text-[var(--text-sub)] truncate">${escapeHtml(t.email || '')}</div>
-            </div>
-            <div class="flex items-center justify-end gap-1.5 flex-wrap">
-              <button onclick="toggleTeacherAdminRole('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-sm ${
-                isAdmin ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#12796f] hover:bg-[#1b4454] text-white'
-              }">
-                ${isAdmin ? 'Remove Admin' : 'Make Admin'}
-              </button>
-              <button onclick="deleteTeacherAccount('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 dark:bg-rose-950/80 dark:hover:bg-rose-900 dark:text-rose-300 transition" title="Delete account">
-                Remove
-              </button>
-              ${currentUser && String(currentUser._id || currentUser.id) === String(t._id) ? '' : `<button onclick="resetAccountPassword('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-                Reset Password
-              </button>`}
-              <button onclick="editTeacherName('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}')" class="px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition">
-                Edit
-              </button>
-            </div>
-          </div>
-        `;
-      }).join('');
+      adminTeachers = res.data;
+      renderAdminTeachersList();
     }
   } catch (error) {
     console.log('[Teachers Load]', error);
   }
+}
+
+function renderAdminTeachersList() {
+  const find = document.getElementById('admin-teachers-search').value.trim().toLowerCase();
+  document.getElementById('admin-teachers-list').innerHTML = adminTeachers.map((t, i) => {
+    if (!`${t.name} ${t.email || ''}`.toLowerCase().includes(find)) return '';
+    const initials = String(t.name || '?').trim().split(/\s+/).slice(0, 2).map(w => Array.from(w)[0]).join('').toUpperCase();
+    const isAdmin = t.role === 'admin';
+    return `<button type="button" class="ac-li" onclick="openTeacherAccountSheet('${escapeQuotes(String(t._id))}')">
+      ${isCustomPhoto(t.avatarUrl) ? `<img class="ac-av" src="${escapeHtml(t.avatarUrl)}" alt="">` : `<i class="ac-av" style="--h:${(i * 67 + 165) % 360}">${escapeHtml(initials)}</i>`}
+      <span><b>${escapeHtml(t.name)}</b><small>${escapeHtml(t.email || t.username || '')}</small></span>
+      <i class="ac-tag ${isAdmin ? 'gold' : ''}">${isAdmin ? 'Admin' : 'Teacher'}</i>
+    </button>`;
+  }).join('') || '<p class="ac-none">No match</p>';
+}
+
+// Name, role, password and removal of one account
+function openTeacherAccountSheet(id) {
+  const t = adminTeachers.find(x => String(x._id) === id);
+  if (!t) return;
+  const me = currentUser && String(currentUser._id || currentUser.id) === id;
+  const isAdmin = t.role === 'admin';
+  const lastAdmin = isAdmin && adminTeachers.filter(x => x.role === 'admin').length < 2;
+  const say = text => escapeHtml(tPhrase(text));
+  const body = openHomeSheet(tPhrase('Edit account'));
+  body.innerHTML = `<h3>${say('Edit account')}</h3>
+    <form class="ac-form">
+      <label for="acc-name">${say('Name')}</label><input id="acc-name" required value="${escapeHtml(t.name)}">
+      <label for="acc-email">${say('Email')}</label><input id="acc-email" disabled value="${escapeHtml(t.email || t.username || '')}">
+      <label for="acc-role">${say('Role')}</label>
+      <select id="acc-role" ${me || lastAdmin ? 'disabled' : ''}><option value="teacher">${say('Teacher')}</option><option value="admin" ${isAdmin ? 'selected' : ''}>${say('Admin')}</option></select>
+      ${me ? `<p>${say('You cannot remove yourself or your own admin role.')}</p>` : `
+      <button type="button" class="ac-btn soft" data-acc="reset">${say('Reset Password')}</button>
+      <button type="button" class="ac-btn red" data-acc="remove">${say('Remove account')}</button>`}
+      <button type="submit" class="ac-btn">${say('Save')}</button>
+      <button type="button" class="ac-btn soft" data-acc="cancel">${say('Cancel')}</button>
+    </form>`;
+  body.onclick = e => {
+    const action = e.target.closest('[data-acc]')?.dataset.acc;
+    if (!action) return;
+    closeHomeSheet();
+    if (action === 'reset') resetAccountPassword(id, t.name);
+    if (action === 'remove') deleteTeacherAccount(id, t.name, t.role);
+  };
+  body.querySelector('form').onsubmit = async e => {
+    e.preventDefault();
+    const name = body.querySelector('#acc-name').value.trim();
+    const role = body.querySelector('#acc-role').value;
+    if (!name) return showToast('Name is required', true);
+    closeHomeSheet();
+    if (name !== t.name) await saveTeacherName(id, name);
+    if (role !== (isAdmin ? 'admin' : 'teacher')) await toggleTeacherAdminRole(id, name, t.role);
+  };
 }
 
 // USER DIRECTIVE: "also make an option to unadmin the admined accounts for admin by clicking the same button"
@@ -6518,7 +6406,7 @@ function resetSelectedStudentLogin() {
 
 // USER DIRECTIVE: "also add remove teachers for admin near to make admin"
 async function deleteTeacherAccount(id, name, role) {
-  if (currentUser && currentUser._id === id) {
+  if (currentUser && String(currentUser._id || currentUser.id) === id) {
     showToast('You cannot delete your own logged-in admin account', true);
     return;
   }
@@ -6544,26 +6432,25 @@ async function deleteTeacherAccount(id, name, role) {
   }
 }
 
-async function editTeacherName(id, currentName) {
-  const updated = typeof showCustomPrompt === 'function'
-    ? await showCustomPrompt({
-        title: 'Edit Teacher Name',
-        badge: 'Admin Panel',
-        message: 'Edit teacher name:',
-        defaultValue: currentName
-      })
-    : prompt('Edit Teacher Name:', currentName);
-  if (!updated || updated === currentName) return;
-
+async function saveTeacherName(id, name) {
   try {
-    const res = await API.editTeacher(id, updated);
+    const res = await API.editTeacher(id, name);
     if (res.success) {
-      showToast(`Teacher name updated to "${updated}"`);
+      showToast(`Teacher name updated to "${name}"`);
       await loadAdminTeachersList();
     }
   } catch (error) {
     showToast(error.message, true);
   }
+}
+
+// For actions that cannot be undone: a word has to be typed first
+async function confirmByTyping({ title, message, word }) {
+  const typed = await showCustomPrompt({ title, badge: 'Admin Panel', message: `${tPhrase(message)}\n\n${tPhrase('Type this word to confirm:')} ${word}`, placeholder: word, confirmText: title });
+  if (typed === null || typed === undefined || typed === false) return false;
+  if (String(typed).trim().toUpperCase() === word) return true;
+  showToast(`${tPhrase('Nothing was changed. The word did not match:')} ${word}`, true);
+  return false;
 }
 
 // ================= BACKUP (ADMIN ONLY) =================
@@ -6617,6 +6504,7 @@ async function importBackupData(event) {
   try {
     const text = await file.text();
     const data = JSON.parse(text);
+    if (!(await confirmByTyping({ title: 'Restore Backup', message: 'Current data will be replaced by the backup file.', word: 'RESTORE' }))) return;
     const res = await API.importBackup(data);
     if (res.success) {
       showToast('Admin: Database successfully restored from backup!');
@@ -6640,16 +6528,7 @@ async function importBackupData(event) {
 // USER DIRECTIVE:
 // "clear data for only clear data of attendence of whole class, not teachers, students, class ,subjects,details"
 async function handleClearDataPrompt() {
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Clear Attendance Data',
-        badge: 'Data Controls',
-        message: 'Are you sure you want to clear attendance records? Teachers, students, classes, subjects, and student details will NOT be deleted.',
-        confirmText: 'Clear Attendance',
-        isDanger: true
-      })
-    : confirm("Are you sure you want to clear attendance records? Teachers, students, classes, subjects, and student details will NOT be deleted.");
-  if (!confirmed) return;
+  if (!(await confirmByTyping({ title: 'Clear Attendance', message: 'All attendance records will be deleted. Export a backup first.', word: 'CLEAR' }))) return;
   triggerNavHaptic('delete');
 
   try {
@@ -6672,16 +6551,7 @@ async function handleClearDataPrompt() {
 // USER DIRECTIVE:
 // "reset button for clear all app data...like new"
 async function handleResetAppPrompt() {
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Full App Reset (Like New)',
-        badge: 'System Wipe',
-        message: 'Are you sure you want to wipe all app data like new? All students, classes, subjects, attendance, logs, and settings will be completely reset.',
-        confirmText: 'Wipe Everything',
-        isDanger: true
-      })
-    : confirm("Are you sure you want to wipe all app data like new? All students, classes, subjects, attendance, logs, and settings will be completely reset.");
-  if (!confirmed) return;
+  if (!(await confirmByTyping({ title: 'Reset App', message: 'All app data will be erased. This cannot be undone.', word: 'RESET' }))) return;
   triggerNavHaptic('delete');
 
   try {
@@ -7003,17 +6873,18 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'announcements-board', 'messages'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'announcements-board', 'messages'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
+  closeAdminNoticeSheets();
 
   // Update 4 bottom navigation tabs: home, attendance, report, settings
   const mainTabs = ['home', 'attendance', 'report', 'settings'];
   mainTabs.forEach(t => {
     const btn = document.getElementById(`bottom-tab-${t}`);
     if (btn) {
-      if (t === tab) btn.setAttribute('aria-current', 'page');
+      if (t === tab || (t === 'settings' && tab === 'admin')) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
       if (t === tab) {
         btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#12796f] dark:text-cyan-400 font-black tab-transition scale-105";
@@ -15128,16 +14999,8 @@ function switchAdminAETab(tab) {
   const panelAnn = document.getElementById('admin-ae-panel-announcements');
   const panelEvt = document.getElementById('admin-ae-panel-events');
 
-  if (tabAnn) {
-    tabAnn.className = isAnn
-      ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-[#12796f] text-white transition'
-      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition';
-  }
-  if (tabEvt) {
-    tabEvt.className = !isAnn
-      ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-[#12796f] text-white transition'
-      : 'px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition';
-  }
+  if (tabAnn) tabAnn.setAttribute('aria-pressed', String(isAnn));
+  if (tabEvt) tabEvt.setAttribute('aria-pressed', String(!isAnn));
   if (panelAnn) panelAnn.classList.toggle('hidden', !isAnn);
   if (panelEvt) panelEvt.classList.toggle('hidden', isAnn);
 }
@@ -15158,48 +15021,54 @@ async function loadAdminAnnouncementsAndEvents() {
     renderAdminEventsList();
   } catch (err) {
     console.error('[Admin Announcements/Events Load Error]', err);
-    if (annContainer) annContainer.innerHTML = '<div class="p-4 text-center text-xs text-rose-500">Failed to load announcements</div>';
-    if (evtContainer) evtContainer.innerHTML = '<div class="p-4 text-center text-xs text-rose-500">Failed to load events</div>';
+    if (annContainer) annContainer.innerHTML = '<p class="ac-none">Failed to load announcements</p>';
+    if (evtContainer) evtContainer.innerHTML = '<p class="ac-none">Failed to load events</p>';
   }
 }
+
+function adminNoticeRow({ tag, tagClass, date, title, text, edit, remove }) {
+  return `<div class="ac-li ac-notice">
+    <span><i class="ac-tag ${tagClass}">${escapeHtml(tag)}</i><time>${escapeHtml(date)}</time><b>${escapeHtml(title)}</b><small>${escapeHtml(text)}</small></span>
+    <button type="button" class="ac-mini" onclick="${edit}" aria-label="Edit">${ADMIN_EDIT_ICON}</button>
+    <button type="button" class="ac-mini red" onclick="${remove}" aria-label="Delete">${ADMIN_DELETE_ICON}</button>
+  </div>`;
+}
+const ADMIN_EDIT_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/></svg>';
+const ADMIN_DELETE_ICON = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 7V4h4v3M6 7l1 13h10l1-13"/></svg>';
 
 function renderAdminAnnouncementsList() {
   const container = document.getElementById('admin-announcements-list');
   if (!container) return;
+  container.innerHTML = cachedAdminAnnouncements.length ? `<div class="ac-group">${cachedAdminAnnouncements.map(a => {
+    const draft = a.isPublished === false;
+    const important = a.priority === 'important';
+    return adminNoticeRow({
+      tag: draft ? 'Draft' : important ? 'Important' : 'Normal',
+      tagClass: draft ? 'off' : important ? 'gold' : '',
+      date: a.publishedAt ? new Date(a.publishedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '',
+      title: a.title,
+      text: a.description || '',
+      edit: `editAdminAnnouncement('${a._id}')`,
+      remove: `deleteAdminAnnouncement('${a._id}')`
+    });
+  }).join('')}</div>` : '<p class="ac-none">No announcements yet</p>';
+}
 
-  if (!cachedAdminAnnouncements.length) {
-    container.innerHTML = '<div class="p-5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center text-xs text-[var(--text-sub)]">No announcements yet. Create one on the left.</div>';
-    return;
-  }
+// The sheets where a notice or an event is written
+function showAdminNoticeSheet(id) {
+  document.getElementById(id).classList.remove('hidden');
+}
 
-  container.innerHTML = cachedAdminAnnouncements.map(a => {
-    const isImp = a.priority === 'important';
-    const isPub = a.isPublished !== false;
-    const dateStr = a.publishedAt ? new Date(a.publishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-    return `
-      <div class="p-3 rounded-2xl bg-[var(--bg-page)] border ${isImp ? 'border-amber-500/40' : 'border-[var(--border-color)]'} space-y-1.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-[#12796f]/12 text-[#12796f] dark:text-cyan-300'}">${isImp ? 'Important' : 'Normal'}</span>
-              ${!isPub ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-slate-500/15 text-[var(--text-sub)]">Draft</span>' : ''}
-              <span class="text-[11px] text-[var(--text-sub)] font-semibold">${escapeHtml(dateStr)}</span>
-            </div>
-            <h4 class="text-xs font-black text-[var(--text-main)] mt-1 leading-snug">${escapeHtml(a.title)}</h4>
-            <p class="text-[11px] text-[var(--text-sub)] mt-0.5 line-clamp-2">${escapeHtml(a.description || '')}</p>
-          </div>
-          <div class="flex items-center gap-1 flex-shrink-0">
-            <button type="button" onclick="editAdminAnnouncement('${a._id}')" class="p-1.5 rounded-lg bg-[#12796f]/10 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 transition" title="Edit Announcement">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            </button>
-            <button type="button" onclick="deleteAdminAnnouncement('${a._id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition" title="Delete Announcement">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
+function closeAdminNoticeSheets() {
+  document.getElementById('modal-admin-ann').classList.add('hidden');
+  document.getElementById('modal-admin-evt').classList.add('hidden');
+}
+
+function newAdminNotice() {
+  const events = document.getElementById('admin-ae-tab-events').getAttribute('aria-pressed') === 'true';
+  if (events) resetAdminEventForm();
+  else resetAdminAnnouncementForm();
+  showAdminNoticeSheet(events ? 'modal-admin-evt' : 'modal-admin-ann');
 }
 
 function editAdminAnnouncement(id) {
@@ -15210,15 +15079,11 @@ function editAdminAnnouncement(id) {
   document.getElementById('admin-ann-title').value = item.title || '';
   document.getElementById('admin-ann-desc').value = item.description || '';
   document.getElementById('admin-ann-priority').value = item.priority === 'important' ? 'important' : 'normal';
-  document.getElementById('admin-ann-published').checked = item.isPublished !== false;
+  document.getElementById('admin-ann-published').value = item.isPublished !== false ? '1' : '';
 
   const titleEl = document.getElementById('admin-ann-form-title');
-  const btnEl = document.getElementById('admin-ann-submit-btn');
-  const cancelBtn = document.getElementById('admin-ann-cancel-btn');
   if (titleEl) titleEl.textContent = 'Edit Announcement';
-  if (btnEl) btnEl.textContent = 'Update Announcement';
-  if (cancelBtn) cancelBtn.classList.remove('hidden');
-  document.getElementById('admin-ann-title')?.focus();
+  showAdminNoticeSheet('modal-admin-ann');
 }
 
 function resetAdminAnnouncementForm() {
@@ -15226,14 +15091,10 @@ function resetAdminAnnouncementForm() {
   document.getElementById('admin-ann-title').value = '';
   document.getElementById('admin-ann-desc').value = '';
   document.getElementById('admin-ann-priority').value = 'normal';
-  document.getElementById('admin-ann-published').checked = true;
+  document.getElementById('admin-ann-published').value = '1';
 
   const titleEl = document.getElementById('admin-ann-form-title');
-  const btnEl = document.getElementById('admin-ann-submit-btn');
-  const cancelBtn = document.getElementById('admin-ann-cancel-btn');
   if (titleEl) titleEl.textContent = 'New Announcement';
-  if (btnEl) btnEl.textContent = 'Publish Announcement';
-  if (cancelBtn) cancelBtn.classList.add('hidden');
 }
 
 async function handleSaveAdminAnnouncement(e) {
@@ -15243,7 +15104,7 @@ async function handleSaveAdminAnnouncement(e) {
     title: document.getElementById('admin-ann-title')?.value?.trim() || '',
     description: document.getElementById('admin-ann-desc')?.value?.trim() || '',
     priority: document.getElementById('admin-ann-priority')?.value || 'normal',
-    isPublished: document.getElementById('admin-ann-published')?.checked !== false
+    isPublished: document.getElementById('admin-ann-published').value === '1'
   };
   if (!payload.title || !payload.description) {
     showToast('Title and description are required', true);
@@ -15253,7 +15114,8 @@ async function handleSaveAdminAnnouncement(e) {
   try {
     const res = id ? await API.updateAnnouncement(id, payload) : await API.createAnnouncement(payload);
     if (res && res.success) {
-      showToast(id ? 'Announcement updated!' : 'Announcement published!');
+      showToast(id ? 'Announcement updated!' : payload.isPublished ? 'Announcement published!' : 'Draft saved');
+      closeAdminNoticeSheets();
       resetAdminAnnouncementForm();
       await loadAdminAnnouncementsAndEvents();
       await checkUnreadMessages();
@@ -15287,41 +15149,18 @@ async function deleteAdminAnnouncement(id) {
 function renderAdminEventsList() {
   const container = document.getElementById('admin-events-list');
   if (!container) return;
-
-  if (!cachedAdminEvents.length) {
-    container.innerHTML = '<div class="p-5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center text-xs text-[var(--text-sub)]">No events yet. Create one on the left.</div>';
-    return;
-  }
-
-  container.innerHTML = cachedAdminEvents.map(ev => {
-    const st = ev.status || 'upcoming';
-    const badgeCls = st === 'upcoming'
-      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-      : (st === 'cancelled' ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300' : 'bg-slate-500/15 text-[var(--text-sub)]');
-    return `
-      <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-1.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="min-w-0 flex-1">
-            <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
-              <span class="text-[11px] font-bold text-[#12796f] dark:text-cyan-300">${escapeHtml(ev.date || '')}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}</span>
-            </div>
-            <h4 class="text-xs font-black text-[var(--text-main)] mt-1 leading-snug">${escapeHtml(ev.name)}</h4>
-            ${ev.location ? `<p class="text-[11px] text-[var(--text-sub)] font-semibold mt-0.5">Location: ${escapeHtml(ev.location)}</p>` : ''}
-            ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] mt-0.5 line-clamp-2">${escapeHtml(ev.description)}</p>` : ''}
-          </div>
-          <div class="flex items-center gap-1 flex-shrink-0">
-            <button type="button" onclick="editAdminEvent('${ev._id}')" class="p-1.5 rounded-lg bg-[#12796f]/10 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 transition" title="Edit Event">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-            </button>
-            <button type="button" onclick="deleteAdminEvent('${ev._id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition" title="Delete Event">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
+  container.innerHTML = cachedAdminEvents.length ? `<div class="ac-group">${cachedAdminEvents.map(ev => {
+    const status = ev.status || 'upcoming';
+    return adminNoticeRow({
+      tag: { upcoming: 'Upcoming', completed: 'Completed', cancelled: 'Cancelled' }[status] || status,
+      tagClass: status === 'upcoming' ? '' : status === 'cancelled' ? 'gold' : 'off',
+      date: [ev.date, ev.time].filter(Boolean).join(' · '),
+      title: ev.name,
+      text: [ev.location, ev.description].filter(Boolean).join(' · '),
+      edit: `editAdminEvent('${ev._id}')`,
+      remove: `deleteAdminEvent('${ev._id}')`
+    });
+  }).join('')}</div>` : '<p class="ac-none">No events yet</p>';
 }
 
 function editAdminEvent(id) {
@@ -15337,12 +15176,8 @@ function editAdminEvent(id) {
   document.getElementById('admin-evt-desc').value = item.description || '';
 
   const titleEl = document.getElementById('admin-evt-form-title');
-  const btnEl = document.getElementById('admin-evt-submit-btn');
-  const cancelBtn = document.getElementById('admin-evt-cancel-btn');
   if (titleEl) titleEl.textContent = 'Edit Event';
-  if (btnEl) btnEl.textContent = 'Update Event';
-  if (cancelBtn) cancelBtn.classList.remove('hidden');
-  document.getElementById('admin-evt-name')?.focus();
+  showAdminNoticeSheet('modal-admin-evt');
 }
 
 function resetAdminEventForm() {
@@ -15355,11 +15190,7 @@ function resetAdminEventForm() {
   document.getElementById('admin-evt-desc').value = '';
 
   const titleEl = document.getElementById('admin-evt-form-title');
-  const btnEl = document.getElementById('admin-evt-submit-btn');
-  const cancelBtn = document.getElementById('admin-evt-cancel-btn');
   if (titleEl) titleEl.textContent = 'New Event';
-  if (btnEl) btnEl.textContent = 'Create Event';
-  if (cancelBtn) cancelBtn.classList.add('hidden');
 }
 
 async function handleSaveAdminEvent(e) {
@@ -15382,6 +15213,7 @@ async function handleSaveAdminEvent(e) {
     const res = id ? await API.updateEvent(id, payload) : await API.createEvent(payload);
     if (res && res.success) {
       showToast(id ? 'Event updated!' : 'Event created!');
+      closeAdminNoticeSheets();
       resetAdminEventForm();
       await loadAdminAnnouncementsAndEvents();
       await checkUnreadMessages();
