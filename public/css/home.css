@@ -110,8 +110,10 @@
 .home-picks button.on { color: #fff; background: linear-gradient(135deg, #127a80, #148f79); }
 
 /* ---------------- Floating bottom navigation ---------------- */
-#app-bottom-nav:not(.hidden) { margin: 0 12px calc(10px + env(safe-area-inset-bottom)); padding: 5px; border: 1px solid var(--border-color); border-radius: 24px; box-shadow: 0 12px 30px -12px rgba(11,47,61,.35); }
-#app-bottom-nav button { min-height: 48px; border-radius: 18px; transform: none; }
+#app-bottom-nav:not(.hidden) { margin: 0 12px calc(10px + env(safe-area-inset-bottom)); padding: 3px; border: 1px solid var(--border-color); border-radius: 20px; box-shadow: 0 12px 30px -12px rgba(11,47,61,.35); }
+#app-bottom-nav button { min-height: 40px; padding-top: 3px; padding-bottom: 3px; gap: 1px; border-radius: 16px; transform: none; }
+#app-bottom-nav button svg { width: 18px; height: 18px; margin: 0; }
+#app-bottom-nav button span { line-height: 1.2; margin: 0; }
 #app-bottom-nav button[aria-current="page"] { color: #fff; background: linear-gradient(100deg, #127a80, #148f79); }
 .workspace-pink-mode #app-bottom-nav button[aria-current="page"] { background: linear-gradient(100deg, #db2777, #e11d48); }
 @media (min-width: 1024px) {
