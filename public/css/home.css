@@ -165,8 +165,8 @@ html, body { background-color: #08262d; }
 .dark #app-bottom-nav [aria-current="page"], .dark #student-bottom-nav [aria-current="page"] { background: #12796f; }
 /* The page scrolls behind the bar, except where a page keeps its own buttons at the bottom */
 @media (max-width: 999px) {
-  #app-shell:is([data-tab="home"], [data-tab="report"], [data-tab="settings"]) #app-bottom-nav:not(.hidden) { position: absolute; left: 0; right: 0; bottom: 0; }
-  #app-shell:is([data-tab="home"], [data-tab="report"], [data-tab="settings"]) main { padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
+  #app-shell:is([data-tab="home"], [data-tab="report"], [data-tab="settings"], [data-tab="students"], [data-tab="classes"], [data-tab="subjects"], [data-tab="teachers"]) #app-bottom-nav:not(.hidden) { position: absolute; left: 0; right: 0; bottom: 0; }
+  #app-shell:is([data-tab="home"], [data-tab="report"], [data-tab="settings"], [data-tab="students"], [data-tab="classes"], [data-tab="subjects"], [data-tab="teachers"]) main { padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
 }
 
 /* ---------------- Every dialog: one green glass sheet that comes up from the bottom ---------------- */

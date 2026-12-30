@@ -126,10 +126,27 @@
   .desk .tt-row { gap: 16px; padding: 14px 16px; }
   .desk .tt-time { width: 78px; }
 
-  /* ---------------- Students: every class has its own rows of cards ---------------- */
-  .desk #student-directory-cards .class-student-group { grid-column: 1 / -1; }
-  .desk .class-student-group > .space-y-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
-  .desk .class-student-group > .space-y-2 > * { margin: 0; }
+  /* ---------------- Classes, subjects, students and teachers ---------------- */
+  .desk:is([data-tab="classes"], [data-tab="subjects"], [data-tab="students"], [data-tab="teachers"]) { --hero-h: 134px; }
+  .desk .ls-head { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; padding: 14px 16px 14px 20px; border-radius: 24px; background: var(--card-bg); box-shadow: 0 14px 30px -18px rgba(11,59,64,.6); }
+  .desk .ls-bar { display: contents; }
+  .desk .ls-title { flex: 0 1 auto; margin-right: auto; }
+  .desk .ls-tools { flex: 1; flex-wrap: nowrap; max-width: 700px; margin: 0; }
+  .desk .ls-tools > input { flex: 1; min-width: 0; }
+  .desk .ls-pick { flex: 0 0 150px; }
+  .desk.desk .ls-tools :is(input, select) { background-color: var(--field) !important; }
+  .desk .ls-add { order: 1; }
+  .desk .ls-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+  .desk .ls-card { margin: 0; }
+  .desk .ls-groups { columns: 320px; column-gap: 20px; }
+  .desk .ls-group { padding-bottom: 20px; break-inside: avoid; }
+  .desk .ls-gh { margin-top: 0; }
+  .desk #student-directory-cards .ls-group { padding-bottom: 6px; }
+  .desk #student-directory-cards .ls-box { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); column-gap: 28px; padding: 4px 18px; }
+  .desk .ls-card { transition: box-shadow .16s; }
+  .desk .ls-card:hover { box-shadow: 0 18px 32px -20px rgba(11,59,64,.7); }
+  .desk .ls-ib:hover, .desk .ls-acts button:hover { color: #fff; background: #12796f; }
+  .desk .ls-ib.del:hover { background: #d8503e; }
 
   /* ---------------- Notices, events and messages ---------------- */
   .desk:is([data-tab="announcements-board"], [data-tab="messages"]) { --hero-h: 180px; }
@@ -151,6 +168,12 @@
 }
 @media screen and (min-width: 1000px) and (max-width: 1199px) {
   .desk .home-tile { gap: 9px; padding: 12px 10px; }
+  .desk .ls-head { gap: 10px; }
+  .desk .ls-tools { gap: 7px; }
+  .desk .ls-tools input { padding: 0 12px; }
+  .desk .ls-pick { flex-basis: 112px; }
+  .desk .ls-pick select { padding: 0 26px 0 12px; font-size: 12px; }
+  .desk .ls-pick > svg { right: 9px; }
   .desk .home-tile span { width: 36px; height: 36px; border-radius: 12px; }
   .desk .home-tile svg { width: 18px; height: 18px; }
   .desk .home-tile small { font-size: 11px; overflow-wrap: normal; }

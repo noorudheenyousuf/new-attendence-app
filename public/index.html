@@ -17,15 +17,16 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=33">
+  <link rel="stylesheet" href="/css/style.css?v=34">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=25">
   <link rel="stylesheet" href="/css/theme.css?v=2">
-  <link rel="stylesheet" href="/css/home.css?v=39">
+  <link rel="stylesheet" href="/css/home.css?v=40">
   <link rel="stylesheet" href="/css/pages.css?v=9">
   <link rel="stylesheet" href="/css/account.css?v=4">
-  <link rel="stylesheet" href="/css/desktop.css?v=1">
+  <link rel="stylesheet" href="/css/lists.css?v=1">
+  <link rel="stylesheet" href="/css/desktop.css?v=2">
   <script>
     (function() {
       try {
@@ -419,150 +420,60 @@
         </div>
       </section>
 
-      <!-- 4. ADD CLASS VIEW -->
-      <section id="view-classes" class="hidden space-y-3.5">
-        <!-- Unified Attractive Themed Header Container -->
-        <div class="bg-gradient-to-br from-[#12796f]/25 via-[#12796f]/15 to-[var(--card-bg)] dark:from-[#12796f]/35 dark:via-[#12796f]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#12796f]/35 dark:border-[#12796f]/40 shadow-md flex items-center justify-between gap-2.5 flex-wrap transition-all">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight">Classes</h2>
-            <div id="classes-count-total-container" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#12796f] text-white shadow-2xs font-bold select-none text-xs border border-teal-600/30">
-              <span class="opacity-90">Total:</span>
-              <span id="classes-count-total" class="font-black text-white">0</span>
-            </div>
+      <!-- 4. CLASSES VIEW (filled by js/lists.js) -->
+      <section id="view-classes" class="ac-view hidden">
+        <div class="pg-top"></div>
+        <div class="ac-body">
+          <div class="ls-head">
+            <div class="ls-bar"><div class="ls-title"><h2>Classes</h2><p id="classes-count"></p></div>
+              <button type="button" class="ls-add" onclick="openClassModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add class</span></button></div>
+            <div class="ls-tools"><input type="search" id="class-search-input" oninput="renderClassesList()" placeholder="Search class, teacher or subject" aria-label="Search class, teacher or subject"></div>
           </div>
-          <button onclick="openClassModal()" class="touch-btn px-3.5 py-1.5 custom-gradient-btn text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition active:scale-95 flex-shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Add Class</span>
-          </button>
-        </div>
-
-        <div class="space-y-2.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0 min-h-[50px]" id="class-cards-container" ondragover="handleClassContainerDragOver(event)" ondrop="handleClassContainerDrop(event)">
-          <!-- Populated via renderClassesList() -->
+          <div id="class-cards-container" class="ls-cards"></div>
         </div>
       </section>
 
-      <!-- 5. SUBJECTS VIEW (With Edit button) -->
-      <section id="view-subjects" class="hidden space-y-3.5">
-        <!-- Unified Attractive Themed Header Container -->
-        <div class="bg-gradient-to-br from-[#12796f]/25 via-[#12796f]/15 to-[var(--card-bg)] dark:from-[#12796f]/35 dark:via-[#12796f]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#12796f]/35 dark:border-[#12796f]/40 shadow-md flex items-center justify-between gap-2.5 flex-wrap transition-all">
-          <div class="flex items-center gap-2.5 flex-wrap">
-            <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight">Subjects</h2>
+      <!-- 5. SUBJECTS VIEW (filled by js/lists.js) -->
+      <section id="view-subjects" class="ac-view hidden">
+        <div class="pg-top"></div>
+        <div class="ac-body">
+          <div class="ls-head">
+            <div class="ls-bar"><div class="ls-title"><h2>Subjects</h2><p id="subjects-count"></p></div>
+              <button type="button" class="ls-add" onclick="openSubjectModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add subject</span></button></div>
           </div>
-          <button onclick="openSubjectModal()" class="touch-btn px-3.5 py-1.5 custom-gradient-btn text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition active:scale-95 flex-shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Add Subject</span>
-          </button>
-        </div>
-
-        <div class="space-y-2.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0 min-h-[50px]" id="subject-cards-container" ondragover="handleSubjectContainerDragOver(event)" ondrop="handleSubjectContainerDrop(event)">
-          <!-- Populated via renderSubjectsList() -->
+          <div id="subject-cards-container" class="ls-groups"></div>
         </div>
       </section>
 
-      <!-- 6. STUDENTS VIEW -->
-      <section id="view-students" class="hidden space-y-3.5">
-        <!-- Unified Attractive Themed Header & Controls Container -->
-        <div class="bg-gradient-to-br from-[#12796f]/25 via-[#12796f]/15 to-[var(--card-bg)] dark:from-[#12796f]/35 dark:via-[#12796f]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#12796f]/35 dark:border-[#12796f]/40 shadow-md space-y-3.5 transition-all">
-          
-          <!-- Top Row: Title, Counts & Add Student Button (All on First Line, No Back Button) -->
-          <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0 flex-wrap">
-              <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight flex-shrink-0">Students</h2>
-              
-              <!-- Total & Selected Class Badges -->
-              <div class="flex items-center gap-1.5 text-xs font-bold flex-shrink-0">
-                <div id="students-count-total-container" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#12796f] text-white shadow-2xs font-bold select-none text-xs border border-teal-600/30">
-                  <span class="opacity-90">Total:</span>
-                  <span id="students-count-total" class="font-black text-white">0</span>
-                </div>
-                <div id="students-count-class-container" class="hidden items-center gap-1.5 px-3 py-1 rounded-xl bg-[#12796f] text-white shadow-2xs font-bold select-none text-xs border border-teal-600/30">
-                  <span id="students-count-class-name" class="font-black tracking-wide uppercase">CLASS</span>
-                  <span class="opacity-90 font-black">:</span>
-                  <span id="students-count-class" class="font-black text-white">0</span>
-                </div>
-
-              </div>
-            </div>
-
-            <!-- Action: Add Student -->
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <button onclick="openStudentModal()" class="touch-btn px-3.5 py-1.5 custom-gradient-btn text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition active:scale-95 flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-                <span>Add Student</span>
-              </button>
+      <!-- 6. STUDENTS VIEW (filled by js/lists.js) -->
+      <section id="view-students" class="ac-view hidden">
+        <div class="pg-top"></div>
+        <div class="ac-body">
+          <div class="ls-head">
+            <div class="ls-bar"><div class="ls-title"><h2>Students</h2><p id="students-count"></p></div>
+              <button type="button" class="ls-add" onclick="openStudentModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add student</span></button></div>
+            <div class="ls-tools"><input type="search" id="student-search-input" oninput="renderStudentsDirectory()" placeholder="Search students" aria-label="Search students">
+              <div class="ls-pick"><select id="student-class-filter" inert onchange="renderStudentsDirectory()"><option value="all">All Classes</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><button type="button" class="pg-pick-tap" aria-haspopup="dialog" aria-label="Select class" onclick="openPickSheet('student-class-filter', 'Select class')"></button></div>
+              <div class="ls-pick"><select id="student-sort-order" inert onchange="renderStudentsDirectory()"><option value="roll-asc">Roll: 1 → 9</option><option value="roll-desc">Roll: 9 → 1</option><option value="name-asc">Name: A → Z</option><option value="name-desc">Name: Z → A</option><option value="id-asc">ID: 1 → 9</option><option value="id-desc">ID: 9 → 1</option></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg><button type="button" class="pg-pick-tap" aria-haspopup="dialog" aria-label="Sort students" onclick="openPickSheet('student-sort-order', 'Sort students')"></button></div>
             </div>
           </div>
-
-          <!-- Bottom Control Bar: Search + Class Filter + Compact Sort Dropdown (Normal Height) -->
-          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 pt-1">
-            <!-- Search bar -->
-            <div class="relative flex-1 min-w-0">
-              <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-sub)] opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" id="student-search-input" oninput="renderStudentsDirectory()" placeholder="Search students..." class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl pl-10 pr-3.5 text-xs sm:text-sm font-semibold text-[var(--text-main)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#12796f] shadow-2xs h-11">
-            </div>
-
-            <!-- Dropdowns Row -->
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <!-- Class Filter -->
-              <div class="relative flex-1 sm:w-40 sm:flex-initial">
-                <select id="student-class-filter" onchange="renderStudentsDirectory()" class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs sm:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#12796f] shadow-2xs cursor-pointer h-11 truncate">
-                  <option value="all">All Classes</option>
-                </select>
-              </div>
-
-              <!-- Compact Sort Filter (Clean, no white box) -->
-              <div class="relative flex-1 sm:w-40 sm:flex-initial">
-                <select id="student-sort-order" onchange="renderStudentsDirectory()" class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-3 text-xs sm:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#12796f] shadow-2xs cursor-pointer h-11 truncate" title="Sort Students">
-                  <option value="roll-asc" selected>Roll: 1 → 9</option>
-                  <option value="roll-desc">Roll: 9 → 1</option>
-                  <option value="name-asc">Name: A → Z</option>
-                  <option value="name-desc">Name: Z → A</option>
-                  <option value="id-asc">ID: 1 → 9</option>
-                  <option value="id-desc">ID: 9 → 1</option>
-                </select>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Students Cards (With Edit & Delete - Multi-column on Desktop) -->
-        <div class="space-y-2.5 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0" id="student-directory-cards">
-          <!-- Populated via renderStudentsDirectory() -->
+          <div id="student-directory-cards" class=""></div>
         </div>
       </section>
 
-      <!-- 7. TEACHERS VIEW -->
-      <section id="view-teachers" class="hidden space-y-3.5">
-        <!-- Unified Attractive Themed Header & Controls Container -->
-        <div class="bg-gradient-to-br from-[#12796f]/25 via-[#12796f]/15 to-[var(--card-bg)] dark:from-[#12796f]/35 dark:via-[#12796f]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#12796f]/35 dark:border-[#12796f]/40 shadow-md space-y-3.5 transition-all">
-          <div class="flex items-center justify-between gap-2.5 flex-wrap">
-            <div class="flex items-center gap-2.5 flex-wrap">
-              <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight">Teachers</h2>
-              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#12796f] text-white shadow-2xs font-bold select-none text-xs border border-teal-600/30">
-                <span class="opacity-90">Total:</span>
-                <span id="teachers-count-total" class="font-black text-white">0</span>
-              </div>
-            </div>
-            <button onclick="openAddTeacherModal()" class="touch-btn px-3.5 py-1.5 custom-gradient-btn text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition active:scale-95 flex-shrink-0">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-              <span>Add Teacher</span>
-            </button>
+      <!-- 7. TEACHERS VIEW (filled by js/lists.js) -->
+      <section id="view-teachers" class="ac-view hidden">
+        <div class="pg-top"></div>
+        <div class="ac-body">
+          <div class="ls-head">
+            <div class="ls-bar"><div class="ls-title"><h2>Teachers</h2><p id="teachers-count"></p></div>
+              <button type="button" class="ls-add" onclick="openAddTeacherModal()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add teacher</span></button></div>
+            <div class="ls-tools"><input type="search" id="teacher-search-input" oninput="renderTeachersList()" placeholder="Search name, email, class or subject" aria-label="Search name, email, class or subject"></div>
           </div>
-
-          <!-- Search Bar for Teachers inside the container -->
-          <div class="relative pt-0.5">
-            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-sub)] opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="teacher-search-input" oninput="renderTeachersList()" placeholder="Search teachers by name, email, class or subject..." class="w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl pl-10 pr-3.5 text-xs sm:text-sm font-semibold text-[var(--text-main)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#12796f] shadow-2xs h-11">
-          </div>
-        </div>
-
-        <!-- Hidden year/class selects kept for JS compatibility -->
-        <select id="teachers-filter-year" class="hidden"><option value="all">All Years</option></select>
-        <select id="teachers-filter-class" class="hidden"><option value="all">All Classes</option></select>
-
-        <!-- Teachers Cards Container -->
-        <div class="space-y-3 lg:grid lg:grid-cols-2 xl:grid-cols-3 lg:gap-3 lg:space-y-0 min-h-[50px]" id="teachers-cards-container" ondragover="handleTeacherContainerDragOver(event)" ondrop="handleTeacherContainerDrop(event)">
-          <!-- Populated via renderTeachersList() -->
+          <!-- Kept for the scripts that read them -->
+          <select id="teachers-filter-year" class="hidden"><option value="all">All Years</option></select>
+          <select id="teachers-filter-class" class="hidden"><option value="all">All Classes</option></select>
+          <div id="teachers-cards-container" class="ls-cards"></div>
         </div>
       </section>
 
@@ -5912,11 +5823,12 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js?v=6"></script>
+  <script src="/js/i18n.js?v=7"></script>
   <script src="/js/api.js?v=2"></script>
-  <script src="/js/app.js?v=36"></script>
+  <script src="/js/app.js?v=37"></script>
   <script src="/js/home.js?v=29"></script>
   <script src="/js/pages.js?v=4"></script>
+  <script src="/js/lists.js?v=1"></script>
   <script src="/js/report.js?v=3"></script>
   <script src="/js/workspace.js?v=3"></script>
   <script src="/js/promotion.js?v=3"></script>
