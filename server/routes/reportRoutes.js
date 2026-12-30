@@ -226,7 +226,9 @@ router.get('/student-logs/:studentId', authMiddleware, async (req, res) => {
 
     const student = await Student.findOne({
       studentId: { $in: idCandidates },
-      ...visibilityFilter
+      ...visibilityFilter,
+      // A private student and a public one can share an id
+      ...(req.query.private === '1' ? { isPrivate: true } : req.query.private === '0' ? { isPrivate: { $ne: true } } : {})
     });
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
