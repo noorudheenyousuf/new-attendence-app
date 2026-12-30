@@ -22,9 +22,10 @@
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=25">
   <link rel="stylesheet" href="/css/theme.css?v=2">
-  <link rel="stylesheet" href="/css/home.css?v=38">
-  <link rel="stylesheet" href="/css/pages.css?v=8">
-  <link rel="stylesheet" href="/css/account.css?v=3">
+  <link rel="stylesheet" href="/css/home.css?v=39">
+  <link rel="stylesheet" href="/css/pages.css?v=9">
+  <link rel="stylesheet" href="/css/account.css?v=4">
+  <link rel="stylesheet" href="/css/desktop.css?v=1">
   <script>
     (function() {
       try {
@@ -84,7 +85,7 @@
   </script>
 
   <!-- ================= APP CONTAINER (Fixed Shell: Nav stays pinned at bottom on mobile, Left Sidebar on Desktop >= 1024px) ================= -->
-  <div id="app-shell" class="w-full max-w-2xl lg:max-w-none mx-auto h-full flex flex-col bg-[var(--card-bg)] border-x lg:border-x-0 border-[var(--border-color)] shadow-xl lg:shadow-none relative transition-colors duration-300 overflow-hidden">
+  <div id="app-shell" class="w-full max-w-2xl lg:max-w-none mx-auto h-full flex flex-col bg-[var(--card-bg)] border-x lg:border-x-0 border-[var(--border-color)] shadow-xl lg:shadow-none relative transition-colors duration-300 overflow-hidden desk">
 
     <!-- ================= HEADER (Fluid & Zero Overflow on Narrow Screens) ================= -->
     <header id="app-main-header" class="custom-gradient-header text-white px-3.5 pt-3.5 pb-3 shadow-lg flex-shrink-0 sticky top-0 z-30">
@@ -154,11 +155,7 @@
       <!-- Desktop-Only Left Sidebar Navigation (Hidden on mobile < 1024px) -->
       <aside id="desktop-sidebar" class="hidden lg:flex lg:flex-col w-60 xl:w-64 flex-shrink-0 bg-[var(--card-bg)] border-r border-[var(--border-color)] p-3.5 justify-between overflow-y-auto no-print">
         <div class="space-y-4">
-          <!-- Instant Desktop Action: Quick Add Student -->
-          <button type="button" onclick="openStudentModal()" class="w-full py-2.5 px-3.5 rounded-2xl custom-gradient-btn text-white font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-95 transition">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
-            <span>Quick Add Student</span>
-          </button>
+          <div id="desktop-brand">MAMBA HAJAR APP</div>
 
           <!-- Primary Navigation -->
           <div class="space-y-1">
@@ -219,12 +216,14 @@
           </div>
         </div>
 
-        <!-- Bottom Tip in Desktop Sidebar -->
-        <div class="pt-3 border-t border-[var(--border-color)]">
-          <div class="p-2.5 rounded-xl bg-[#12796f]/8 border border-[#12796f]/15 text-[11px] text-[var(--text-sub)] leading-snug">
-            <span class="font-black text-[#12796f] dark:text-cyan-400 block mb-0.5">Desktop Fast Entry</span>
-            Use <b>Ctrl + Enter</b> inside Add Student to save &amp; auto-advance Roll No.
-          </div>
+        <!-- Quick action and its tip -->
+        <div class="desk-foot">
+          <!-- Instant Desktop Action: Quick Add Student -->
+          <button type="button" onclick="openStudentModal()" class="w-full py-2.5 px-3.5 rounded-2xl custom-gradient-btn text-white font-black text-xs flex items-center justify-center gap-2 shadow-md hover:opacity-95 active:scale-95 transition">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            <span>Quick Add Student</span>
+          </button>
+          <p class="desk-tip">Use <b>Ctrl + Enter</b> inside Add Student to save &amp; auto-advance Roll No.</p>
         </div>
       </aside>
 
@@ -247,6 +246,7 @@
           <div id="home-hero" class="home-card" aria-live="polite"></div>
           <div id="home-list" hidden></div>
 
+          <div class="home-side">
           <div class="home-tiles">
             <button type="button" id="dash-stat-card-students" class="home-tile" onclick="selectTab('students')">
               <span style="--c:#3567d6"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
@@ -271,6 +271,7 @@
             <div><b id="home-workspace-title">Personal Workspace</b><small id="home-workspace-sub">Your private classes</small></div>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
+          </div>
         </div>
       </section>
 
@@ -284,6 +285,7 @@
         </div>
 
         <div class="pg-body">
+          <div class="att-side">
           <div class="pg-card att-date">
             <div class="att-date-head">
               <button type="button" class="att-today" onclick="openDatePicker()"><b id="current-day">Today</b> <span id="current-date"></span></button>
@@ -300,6 +302,8 @@
             <button type="button" data-filter="A" class="a" onclick="filterAttendance('A')"><b id="stat-absent">0</b><span>Absent</span></button>
             <button type="button" data-filter="L" class="l" onclick="filterAttendance('L')"><b id="stat-late">0</b><span>Leave</span></button>
             <button type="button" id="attendance-toggle-all" class="att-all" data-state="present" onclick="toggleAllAttendance()"><span class="track"><i></i></span><small>All present</small></button>
+          </div>
+
           </div>
 
           <div id="attendance-list"><!-- Populated via renderAttendanceList() --></div>
@@ -347,6 +351,7 @@
       <section id="view-settings" class="ac-view ac-me hidden">
         <div class="pg-top"></div>
         <div class="ac-body">
+          <div class="ac-col">
           <section class="ac-card">
             <button type="button" class="ac-photo" onclick="openProfileEditPage()" aria-label="Edit Profile"><img id="settings-avatar-img" src="/icons/logo.png" alt=""></button>
             <h2 id="settings-name-display">Teacher</h2>
@@ -381,6 +386,8 @@
             <button type="button" class="ac-tool" onclick="openProfileEditPage()"><span class="ac-ic" style="--h:170"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg></span><b>Edit Profile</b><small>Name &amp; photo</small></button>
           </div>
 
+          </div>
+          <div class="ac-col">
           <div class="ac-head"><h3>Settings</h3></div>
           <div class="ac-group">
             <button type="button" class="ac-li" onclick="openChangePasswordModal()"><span class="ac-ic" style="--h:30"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="3"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></span><span><b>Change Password</b></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
@@ -408,6 +415,7 @@
           </div>
 
           <button type="button" class="ac-out" onclick="handleSignout()">Sign Out</button>
+          </div>
         </div>
       </section>
 
@@ -933,9 +941,11 @@
             <div><h2 id="timetable-modal-title">My Timetable</h2><p id="timetable-modal-subtitle">Personal schedule</p></div>
             <button type="button" onclick="printTimetableSchedule()" aria-label="Print / PDF Schedule"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 8V3h10v5M7 17H3V8h18v9h-4M7 14h10v7H7z"/></svg></button>
           </div>
+          <div class="tt-side">
           <div id="timetable-days" class="tt-days"></div>
           <div id="timetable-now" class="tt-now hidden"></div>
           <div id="timetable-classes" class="tt-chips"></div>
+          </div>
           <div id="timetable-slots-container"></div>
           <button type="button" id="btn-add-timetable-slot" class="ac-fab hidden" onclick="openAddTimetableSlotModal()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Add class</span></button>
         </div>
@@ -5904,7 +5914,7 @@
   <!-- SCRIPTS -->
   <script src="/js/i18n.js?v=6"></script>
   <script src="/js/api.js?v=2"></script>
-  <script src="/js/app.js?v=35"></script>
+  <script src="/js/app.js?v=36"></script>
   <script src="/js/home.js?v=29"></script>
   <script src="/js/pages.js?v=4"></script>
   <script src="/js/report.js?v=3"></script>

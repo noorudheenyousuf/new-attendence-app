@@ -164,15 +164,9 @@ html, body { background-color: #08262d; }
 #app-bottom-nav [aria-current="page"], #student-bottom-nav [aria-current="page"] { color: #fff; background: var(--deep); }
 .dark #app-bottom-nav [aria-current="page"], .dark #student-bottom-nav [aria-current="page"] { background: #12796f; }
 /* The page scrolls behind the bar, except where a page keeps its own buttons at the bottom */
-@media (max-width: 1023px) {
+@media (max-width: 999px) {
   #app-shell:is([data-tab="home"], [data-tab="report"], [data-tab="settings"]) #app-bottom-nav:not(.hidden) { position: absolute; left: 0; right: 0; bottom: 0; }
   #app-shell:is([data-tab="home"], [data-tab="report"], [data-tab="settings"]) main { padding-bottom: calc(106px + env(safe-area-inset-bottom)); }
-}
-@media (min-width: 1024px) {
-  #app-bottom-nav:not(.hidden) { display: none; }
-  /* The bar is wider than the page here, so the block is a card of its own */
-  .home-top, .pg-top { margin: 16px 0 0; border-radius: 36px; background-position: 0 0; }
-  .home-top::before, .pg-top::before { background-position: 0 0; -webkit-mask-position: 0 0; mask-position: 0 0; }
 }
 
 /* ---------------- Every dialog: one green glass sheet that comes up from the bottom ---------------- */

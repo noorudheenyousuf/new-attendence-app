@@ -89,7 +89,7 @@
 .dark .att-all[data-state="absent"] small { color: #fb7f83; }
 
 #attendance-list { margin-top: 14px; }
-.att-counts:not(.hidden) + #attendance-list { margin-top: 0; }
+.att-side:has(.att-counts:not(.hidden)) + #attendance-list { margin-top: 0; }
 .att-roster { overflow: hidden; padding: 5px 0; }
 .att-row { display: flex; align-items: center; gap: 12px; padding: 8px 13px; content-visibility: auto; contain-intrinsic-size: auto 58px; transition: background .2s; }
 .att-row[data-status="A"] { background: linear-gradient(90deg, rgba(213,58,64,.13), rgba(213,58,64,.02)); }
@@ -272,8 +272,7 @@
   [lang="ml"] .att-counts span:not(.track) { font-size: 9.5px; }
   [lang="ml"] .hub-tabs button { font-size: 10.5px; }
 }
-@media (max-width: 1023px) { .chat-page #app-bottom-nav:not(.hidden) { margin-top: 0; } }
-@media (min-width: 1024px) { .pg-top { margin: 0; } .msg-list, .brd-posters { margin-left: 0; margin-right: 0; } }
+@media (max-width: 999px) { .chat-page #app-bottom-nav:not(.hidden) { margin-top: 0; } }
 @media (prefers-reduced-motion: reduce) { .pg-view * { transition: none !important; } }
 
 /* ---------------- Report ---------------- */

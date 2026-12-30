@@ -528,7 +528,7 @@ function hideSplashLoader() {
     const top = document.querySelector('#view-home .home-top');
     const logo = document.getElementById('header-brand-icon');
     const dialog = [...document.querySelectorAll('[id^="modal-"]')].some(m => m.offsetParent !== null || m.getClientRects().length);
-    const opens = currentUser && currentActiveTab === 'home' && window.innerWidth < 1024 && !dialog
+    const opens = currentUser && currentActiveTab === 'home' && window.innerWidth < 1000 && !dialog
       && top && top.getClientRects().length && logo && !matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (opens) {
       const area = top.getBoundingClientRect();
@@ -1416,11 +1416,13 @@ function updateAdminLogoPreview(logoUrl, letter = 'M') {
 
 function updateHeaderBranding(appName, schoolName, appLogo) {
   const appEl = document.getElementById('header-app-name');
+  const brandEl = document.getElementById('desktop-brand');
   const schoolEl = document.getElementById('school-name-display');
   const rawApp = ((appName !== undefined && appName !== null ? String(appName) : '').trim()) || 'MAMBA HAJAR APP';
   const rawSchool = (schoolName !== undefined && schoolName !== null ? String(schoolName) : '').trim();
   const rawLogo = (appLogo !== undefined && appLogo !== null ? String(appLogo) : (appSettings && appSettings.appLogo ? appSettings.appLogo : '')).trim();
 
+  if (brandEl) brandEl.textContent = rawApp;
   const firstLetter = (rawApp ? rawApp.trim()[0] : 'M').toUpperCase();
   const activeLogo = rawLogo || '/icons/mamba-logo.png';
 
@@ -6835,6 +6837,8 @@ async function selectTab(tab) {
   const headerGuideBtn = document.getElementById('header-guide-btn');
   const headerNotifBtn = document.getElementById('header-notif-btn');
 
+  // The wide layout with the side bar is for staff
+  document.getElementById('app-shell').classList.toggle('desk', !isStudent);
   if (isStudent) {
     if (mainHeader) mainHeader.classList.remove('hidden');
     if (bottomNav) bottomNav.classList.add('hidden');
@@ -6897,6 +6901,8 @@ async function selectTab(tab) {
   // Update desktop sidebar navigation active highlight
   document.querySelectorAll('.desktop-nav-btn').forEach(btn => {
     const isCurrent = btn.id === `desktop-nav-${tab}`;
+    if (isCurrent) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
     btn.classList.toggle('bg-[#12796f]/12', isCurrent);
     btn.classList.toggle('text-[#12796f]', isCurrent);
     btn.classList.toggle('dark:text-cyan-300', isCurrent);

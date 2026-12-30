@@ -152,7 +152,6 @@ div.ac-li { cursor: default; }
 .ac-notice b { margin-top: 5px; }
 /* The add button always stands in the bottom right corner, above the bar */
 .ac-fab, .brd-dock { position: fixed; right: 18px; bottom: calc(98px + env(safe-area-inset-bottom)); z-index: 5; }
-@media (min-width: 1024px) { .ac-fab, .brd-dock { right: 28px; bottom: 28px; } }
 /* Room to scroll the last row clear of it */
 #admin-subpage-announcements, #view-timetable .ac-body, #teacher-announcements-board-list { padding-bottom: 72px; }
 .ac-fab { display: flex; align-items: center; gap: 7px; padding: 14px 18px; border-radius: 18px; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(120deg, #0b3b40, #168a7a); box-shadow: 0 14px 26px -10px rgba(11,59,64,.67); }
@@ -167,7 +166,6 @@ div.ac-li { cursor: default; }
 .glass .ac-form :is(input, select):disabled { opacity: .65; }
 #app-shell[data-tab="settings"] #user-avatar-img { display: none; }
 @media (min-width: 640px) { .ac-bar, .ac-view .pg-top { margin-left: -1rem; margin-right: -1rem; } #app-shell[data-tab="settings"] #user-avatar-img { display: block; } }
-@media (min-width: 1024px) { .ac-bar, .ac-view .pg-top { margin-left: 0; margin-right: 0; } }
 @media (max-width: 350px) { .ac-tabs button { font-size: 11px; } .ac-bar { padding-left: 14px; padding-right: 14px; gap: 9px; } .ac-icons button { font-size: 10px; } }
 
 /* ---------------- Timetable ---------------- */
