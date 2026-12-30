@@ -137,23 +137,17 @@ async function executeIndividualAttendancePrint() {
     .map(m => `<tr><td class="l"><b>${m.name}</b></td><td>${m.sessions}</td><td>${m.present}</td><td class="bad">${m.absent}</td><td class="warn">${m.leave}</td><td><b>${show(m.percent)}</b></td><td><div class="prt-bar"><i style="width:${m.percent || 0}%"></i></div></td></tr>`).join('');
 
   const subjects = subject === 'all' ? [...new Set(sessions.map(l => l.subject))].sort() : [];
-  const subjectBlock = subjects.length > 1 ? `<div><h3>Subject by subject</h3><table><thead><tr><th class="l">Subject</th><th>Sessions</th><th>Absent</th><th>Percent</th></tr></thead><tbody>${subjects.map(name => {
+  const subjectBlock = subjects.length > 1 ? `<h3>Subject by subject</h3><table><thead><tr><th class="l">Subject</th><th>Sessions</th><th>Absent</th><th>Percent</th></tr></thead><tbody>${subjects.map(name => {
     const c = count(sessions.filter(l => l.subject === name));
     return `<tr><td class="l">${escapeHtml(name)}</td><td>${c.sessions}</td><td>${c.absent}</td><td><b>${show(c.percent)}</b></td></tr>`;
-  }).join('')}</tbody></table></div>` : '';
-
-  const absences = [...new Set(sessions.filter(l => l.status === 'A').map(l => l.date))].sort().reverse().slice(0, 6);
-  const absenceBlock = absences.length ? `<h3>Recent absences</h3><div class="prt-days">${absences.map(d => {
-    const [y, m, day] = d.split('-').map(Number);
-    return `<span>${new Date(y, m - 1, day).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' })}</span>`;
-  }).join('')}</div>` : '';
+  }).join('')}</tbody></table>` : '';
 
   const period = chosen === 'all' ? 'Full year' : `${months[0].name} ${months[0].key.slice(0, 4)}`;
   const html = printHeader('Student attendance report', [`Academic year ${academicYearLabel(start)}`, `${subject === 'all' ? 'All subjects' : subject} • ${period}`])
     + printStudentCard(student, `<div class="prt-big"><b>${show(total.percent)}</b><br><span class="prt-chip ${status.toLowerCase().replace(' ', '-')}">${status}</span></div>`)
     + `<div class="prt-boxes"><div><b>${total.sessions}</b>Total sessions</div><div><b class="good">${total.present}</b>Present</div><div><b class="bad">${total.absent}</b>Absent</div><div><b class="warn">${total.leave}</b>Leave</div></div>
     <h3>Month by month</h3><table><thead><tr><th class="l">Month</th><th>Sessions</th><th>Present</th><th>Absent</th><th>Leave</th><th>Percent</th><th>Attendance</th></tr></thead><tbody>${monthRows}</tbody></table>
-    <div class="${subjectBlock ? 'prt-two' : ''}">${subjectBlock}<div>${absenceBlock}${printRemarks(3)}</div></div>`
+    ${subjectBlock}${printRemarks(3)}`
     + printSignatures(['Class teacher', 'Parent / Guardian', 'Principal']);
 
   closeIndividualAttendanceReportModal();
