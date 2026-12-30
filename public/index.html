@@ -16,11 +16,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=24">
+  <link rel="stylesheet" href="/css/style.css?v=25">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=23">
-  <link rel="stylesheet" href="/css/home.css?v=27">
+  <link rel="stylesheet" href="/css/home.css?v=28">
+  <link rel="stylesheet" href="/css/pages.css?v=1">
   <script>
     (function() {
       try {
@@ -277,110 +278,43 @@
       </section>
 
       <!-- 1. ATTENDANCE VIEW -->
-      <section id="view-attendance" class="hidden space-y-3.5">
-        <!-- Unified Attractive Themed Header & Controls Container -->
-        <div class="bg-gradient-to-br from-[#245b70]/25 via-[#245b70]/15 to-[var(--card-bg)] dark:from-[#245b70]/35 dark:via-[#245b70]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#245b70]/35 dark:border-[#245b70]/40 shadow-md space-y-3.5 transition-all">
-          
-          <!-- Top Row: Title, Icon & Active Indicator Badge -->
-          <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-[#245b70] text-white flex items-center justify-center shadow-xs flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><polyline points="9 11 12 14 22 4"></polyline></svg>
-              </div>
-              <div class="min-w-0">
-                <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight truncate">Attendance Corner</h2>
-                <p class="text-[11px] text-[var(--text-sub)] font-semibold truncate">Daily student attendance roster</p>
-              </div>
-            </div>
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#245b70] text-white shadow-2xs font-bold select-none text-xs border border-teal-600/30 flex-shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span>Daily Roster</span>
-            </div>
-          </div>
-
-          <!-- Filters: Class & Subject Selects -->
-          <div class="grid grid-cols-2 gap-2.5 pt-0.5">
-            <div>             
-              <label for="sel-class" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1 uppercase tracking-wide">Class</label>
-              <select id="sel-class" onchange="handleClassChange()" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs sm:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-                <!-- Populated via loadClasses() -->
-              </select>
-            </div>
-            <div>
-              <label for="sel-subject" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1 uppercase tracking-wide">Subject</label>
-              <select id="sel-subject" onchange="handleSubjectChange()" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs sm:text-sm font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-                <!-- Populated via loadSubjects() with ONLY main names -->
-              </select>
-            </div>
-          </div>
-
-          <!-- Date Navigation with App Theme UI & Interactive Picker -->
-          <div class="flex items-center justify-between bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-2xs">
-            <button type="button" onclick="changeDate(-1)" class="w-9 h-9 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] text-[#245b70] hover:bg-[#245b70]/10 flex items-center justify-center font-bold active:scale-95 shadow-2xs transition" title="Previous Day">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-            </button>
-            <div class="relative flex-1 max-w-[210px] mx-1 text-center py-1 px-2 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] shadow-2xs hover:border-[#245b70] cursor-pointer transition group" onclick="openDatePicker()" title="Click to pick a date">
-              <div class="text-[11px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider flex items-center justify-center gap-1">
-                <span id="current-day">Today</span>
-                <svg class="w-3 h-3 text-[#245b70] dark:text-cyan-400 opacity-70 group-hover:opacity-100 transition" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-              </div>
-              <div class="text-xs sm:text-sm font-black text-[var(--text-main)] group-hover:text-[#245b70] dark:group-hover:text-cyan-300 transition" id="current-date">Oct 26, 2026</div>
-              <input type="date" id="attendance-date-picker" onchange="handleDatePickerChange(event)" class="absolute inset-0 opacity-0 cursor-pointer w-full h-full z-10">
-            </div>
-            <button type="button" onclick="changeDate(1)" class="w-9 h-9 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] text-[#245b70] hover:bg-[#245b70]/10 flex items-center justify-center font-bold active:scale-95 shadow-2xs transition" title="Next Day">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-          </div>
+      <section id="view-attendance" class="hidden pg-view">
+        <div class="pg-top att-top">
+          <label class="att-pick"><i class="pg-tile tone-teal"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></i><span>Class</span>
+            <select id="sel-class" onchange="handleClassChange()"><!-- Populated via loadClasses() --></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+          <label class="att-pick"><i class="pg-tile tone-purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></i><span>Subject</span>
+            <select id="sel-subject" onchange="handleSubjectChange()"><!-- Populated via loadSubjects() with ONLY main names --></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
         </div>
 
-        <!-- Quick Stats Pills (Enhanced Refined Contrast & Geometry) -->
-        <div id="attendance-stats-bar" class="grid grid-cols-4 gap-2 text-center hidden">
-          <div class="bg-[var(--card-bg)] border border-[var(--border-color)] p-2.5 rounded-2xl shadow-2xs">
-            <div class="text-[11px] font-black text-[var(--text-sub)] uppercase tracking-wider">TOTAL</div>
-            <div class="text-lg font-black text-[var(--text-main)] leading-tight mt-0.5" id="stat-total">0</div>
+        <div class="pg-body">
+          <div class="pg-card att-date">
+            <div class="att-date-head">
+              <button type="button" class="att-today" onclick="openDatePicker()"><b id="current-day">Today</b> <span id="current-date"></span></button>
+              <button type="button" class="pg-icon" onclick="changeDate(-1)" title="Previous Day" aria-label="Previous Day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button>
+              <button type="button" class="pg-icon" onclick="openDatePicker()" title="Click to pick a date" aria-label="Pick a date"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/></svg></button>
+              <button type="button" class="pg-icon" onclick="changeDate(1)" title="Next Day" aria-label="Next Day"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg></button>
+            </div>
+            <div id="attendance-week" class="att-week"></div>
           </div>
-          <div class="bg-emerald-500/10 dark:bg-emerald-950/40 border border-emerald-500/25 p-2.5 rounded-2xl shadow-2xs">
-            <div class="text-[11px] font-black text-emerald-700 dark:text-emerald-300 uppercase tracking-wider">PRESENT</div>
-            <div class="text-lg font-black text-emerald-800 dark:text-emerald-200 leading-tight mt-0.5" id="stat-present">0</div>
-          </div>
-          <div class="bg-rose-500/10 dark:bg-rose-950/40 border border-rose-500/25 p-2.5 rounded-2xl shadow-2xs">
-            <div class="text-[11px] font-black text-rose-700 dark:text-rose-300 uppercase tracking-wider">ABSENT</div>
-            <div class="text-lg font-black text-rose-800 dark:text-rose-200 leading-tight mt-0.5" id="stat-absent">0</div>
-          </div>
-          <div class="bg-amber-500/10 dark:bg-amber-950/40 border border-amber-500/25 p-2.5 rounded-2xl shadow-2xs">
-            <div class="text-[11px] font-black text-amber-700 dark:text-amber-300 uppercase tracking-wider">LEAVE</div>
-            <div class="text-lg font-black text-amber-800 dark:text-amber-200 leading-tight mt-0.5" id="stat-late">0</div>
-          </div>
-        </div>
 
-        <!-- Bulk Action Bar -->
-        <div id="attendance-bulk-bar" class="flex items-center justify-between gap-2 hidden">
-          <div class="text-[11px] font-bold text-[var(--text-sub)] uppercase tracking-wide">Students Roster</div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="bulkMark('P')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-emerald-100 text-emerald-900 hover:bg-emerald-200 active:scale-95 transition flex items-center gap-1">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-              All Present
+          <div id="attendance-stats-bar" class="att-counts hidden">
+            <button type="button" data-filter="" onclick="filterAttendance('')"><b id="stat-total">0</b><span>Total</span></button>
+            <button type="button" data-filter="P" class="p" onclick="filterAttendance('P')"><b id="stat-present">0</b><span>Present</span></button>
+            <button type="button" data-filter="A" class="a" onclick="filterAttendance('A')"><b id="stat-absent">0</b><span>Absent</span></button>
+            <button type="button" data-filter="L" class="l" onclick="filterAttendance('L')"><b id="stat-late">0</b><span>Leave</span></button>
+            <button type="button" id="attendance-toggle-all" class="att-all" data-state="present" onclick="toggleAllAttendance()"><span class="track"><i></i></span><small>All present</small></button>
+          </div>
+
+          <div id="attendance-list"><!-- Populated via renderAttendanceList() --></div>
+
+          <div id="attendance-action-bar" class="att-dock hidden">
+            <div id="attendance-undo" class="att-undo hidden" role="status"><span></span><button type="button" onclick="undoBulkMark()">Undo</button></div>
+            <button type="button" onclick="saveAttendance()" id="btn-save-attendance" class="att-save">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/></svg><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>
+              <span id="btn-save-attendance-text">Save Attendance</span>
             </button>
-            <button onclick="bulkMark('A')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-rose-100 text-rose-900 hover:bg-rose-200 active:scale-95 transition flex items-center gap-1">
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
-              All Absent
-            </button>
+            <button type="button" onclick="deleteCurrentAttendance()" id="btn-delete-attendance" class="att-delete" title="Delete recorded attendance" aria-label="Delete recorded attendance"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg></button>
           </div>
-        </div>
-
-        <!-- Attendance Roster Cards (NO ID AND NO ROLL AS EXPLICITLY DIRECTED) -->
-        <div id="attendance-list" class="space-y-2.5">
-          <!-- Populated via renderAttendanceList() -->
-        </div>
-
-        <div id="attendance-action-bar" class="pt-1 flex items-center gap-2 hidden">
-          <button onclick="saveAttendance()" id="btn-save-attendance" class="touch-btn flex-1 custom-gradient-btn font-extrabold text-sm sm:text-base rounded-2xl shadow-lg flex items-center justify-center gap-2 active:scale-98 transition">
-            <svg id="btn-save-attendance-icon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>
-            <span id="btn-save-attendance-text">Save Attendance</span>
-          </button>
-          <button onclick="deleteCurrentAttendance()" id="btn-delete-attendance" title="Delete recorded attendance" class="touch-btn w-12 h-12 bg-white text-rose-600 hover:text-rose-700 hover:bg-rose-50 border border-slate-200 dark:border-slate-700 rounded-2xl shadow-md flex items-center justify-center flex-shrink-0 active:scale-95 transition">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-          </button>
         </div>
       </section>
 
@@ -1682,155 +1616,49 @@
       </section>
 
       <!-- 10B. SCHOOL ANNOUNCEMENTS & EVENTS BOARD (Unified Communications Hub) -->
-      <section id="view-announcements-board" class="hidden space-y-3.5 max-w-3xl lg:max-w-none mx-auto pb-16">
-        <!-- Unified Top Segmented Toggle Bar: Announcements & Events <-> Messages (No Back Button) -->
-        <div class="bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-sm">
-          <div class="grid grid-cols-2 gap-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
-            <button type="button" onclick="switchHubSection('announcements')" class="px-3 py-2 rounded-lg text-xs font-black bg-[#245b70] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-              <span class="truncate">Announcements & Events</span>
-              <span class="hub-unread-ann-pill hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-black items-center justify-center shadow-xs badge-glow-jump">0</span>
-            </button>
-            <button type="button" onclick="switchHubSection('messages')" class="px-3 py-2 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] hover:bg-[var(--card-bg)] flex items-center justify-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              <span class="truncate">Messages</span>
-              <span class="hub-unread-msg-pill hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-black items-center justify-center shadow-xs badge-glow-jump">0</span>
-            </button>
+      <section id="view-announcements-board" class="hidden pg-view">
+        <div class="pg-top hub-top"><nav class="hub-tabs">
+          <button type="button" data-hub="notices" aria-current="page" onclick="switchHubSection('announcements')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Notices</span><span class="hub-unread-ann-pill hub-pill hidden">0</span></button>
+          <button type="button" data-hub="events" onclick="switchHubSection('events')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Events</span></button>
+          <button type="button" data-hub="messages" onclick="switchHubSection('messages')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span><span class="hub-unread-msg-pill hub-pill hidden">0</span></button>
+        </nav></div>
+        <div class="pg-body">
+          <div id="teacher-announcements-board-list" class="brd"><!-- Notices or events, filled by js/pages.js --></div>
+          <div class="brd-dock">
+            <button type="button" id="board-add" class="brd-add hidden" onclick="addBoardItem()" title="Add" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
           </div>
-        </div>
-
-        <!-- Decorative Hero Header -->
-        <div class="relative overflow-hidden rounded-3xl p-5 sm:p-6 text-white shadow-lg border border-white/15" style="background: linear-gradient(135deg, #163d4d 0%, #245b70 55%, #0f766e 100%);">
-          <div class="absolute -top-14 -right-12 w-44 h-44 rounded-full bg-amber-300/20 blur-3xl pointer-events-none"></div>
-          <div class="absolute -bottom-16 -left-10 w-44 h-44 rounded-full bg-cyan-300/20 blur-3xl pointer-events-none"></div>
-
-          <div class="relative z-10 flex items-start sm:items-center justify-between gap-3 flex-wrap">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-2xl bg-white/15 text-amber-300 border border-white/20 flex items-center justify-center flex-shrink-0">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-              </div>
-              <div class="min-w-0">
-                <div class="flex items-center gap-2 flex-wrap">
-                  <h2 class="text-base sm:text-xl font-black tracking-tight text-white">Announcements & Events</h2>
-                  <span id="teacher-board-count-pill" class="px-2.5 py-0.5 rounded-full bg-white/20 text-white text-[11px] font-black uppercase tracking-wider border border-white/20">0 Updates</span>
-                </div>
-                <p class="text-xs text-cyan-100/85 font-medium mt-0.5">Official school circulars, important notices & upcoming events</p>
-              </div>
-            </div>
-
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <button type="button" id="teacher-board-admin-manage-btn" onclick="openAdminPanel()" class="hidden px-3 py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs flex items-center gap-1.5 shadow-sm active:scale-95 transition whitespace-nowrap">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
-                <span>Edit in Admin</span>
-              </button>
-              <button type="button" onclick="loadTeacherAnnouncementsBoard()" class="w-9 h-9 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/20 flex items-center justify-center transition active:scale-95" title="Refresh">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Filter Pills -->
-          <div class="relative z-10 flex items-center gap-1.5 overflow-x-auto no-scrollbar mt-4 pt-3 border-t border-white/15">
-            <button type="button" id="tb-filt-all" onclick="filterTeacherAnnouncementsBoard('all')" class="px-3 py-1.5 rounded-xl text-xs font-black bg-white text-[#245b70] shadow-xs transition whitespace-nowrap flex-shrink-0">All Updates</button>
-            <button type="button" id="tb-filt-important" onclick="filterTeacherAnnouncementsBoard('important')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/15 transition whitespace-nowrap flex-shrink-0">Important</button>
-            <button type="button" id="tb-filt-announcements" onclick="filterTeacherAnnouncementsBoard('announcements')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/15 transition whitespace-nowrap flex-shrink-0">Announcements</button>
-            <button type="button" id="tb-filt-events" onclick="filterTeacherAnnouncementsBoard('events')" class="px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/15 transition whitespace-nowrap flex-shrink-0">Upcoming Events</button>
-          </div>
-        </div>
-
-        <!-- Decorative Feed Container -->
-        <div id="teacher-announcements-board-list" class="space-y-3.5">
-          <!-- Dynamically populated decorative announcement & event cards -->
         </div>
       </section>
 
       <!-- 11. MESSAGES & NOTICES FULL PAGE VIEW -->
-      <section id="view-messages" class="hidden flex flex-col max-w-2xl lg:max-w-none mx-auto pb-1" style="height: calc(100vh - 165px);">
-        <!-- Unified Top Segmented Toggle Bar: Announcements & Events <-> Messages (No Back Button) -->
-        <div class="bg-[var(--card-bg)] p-1.5 rounded-2xl border border-[var(--border-color)] shadow-sm mb-2.5 flex-shrink-0">
-          <div class="grid grid-cols-2 gap-1 bg-[var(--bg-page)] p-1 rounded-xl border border-[var(--border-color)]">
-            <button type="button" onclick="switchHubSection('announcements')" class="px-3 py-2 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] hover:bg-[var(--card-bg)] flex items-center justify-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-              <span class="truncate">Announcements & Events</span>
-              <span class="hub-unread-ann-pill hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-black items-center justify-center shadow-xs badge-glow-jump">0</span>
-            </button>
-            <button type="button" onclick="switchHubSection('messages')" class="px-3 py-2 rounded-lg text-xs font-black bg-[#245b70] text-white shadow-sm flex items-center justify-center gap-1.5 transition">
-              <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              <span class="truncate">Messages</span>
-              <span class="hub-unread-msg-pill hidden min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[11px] font-black items-center justify-center shadow-xs badge-glow-jump">0</span>
-            </button>
-          </div>
-        </div>
-
-        <!-- Top Navigation Bar inside Messages Page -->
-        <div class="flex flex-col gap-2.5 bg-gradient-to-r from-[var(--card-bg)] via-[var(--card-bg)] to-[#245b70]/10 p-3 sm:p-3.5 rounded-3xl border border-[var(--border-color)] shadow-sm mb-2.5 flex-shrink-0">
-          <div class="flex items-center justify-between gap-3">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="flex items-center gap-2.5 min-w-0">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#1e4d5f] via-[#245b70] to-[#123644] text-white flex items-center justify-center shadow-md flex-shrink-0 border border-white/10">
-                  <svg class="w-5 h-5 text-amber-300 animate-pulse" viewBox="0 0 24 24" fill="currentColor">
-                    <path d="M12 2a1 1 0 0 1 1 1v1.07A8.002 8.002 0 0 1 20 12v3l2 2v1H2v-1l2-2v-3a8.002 8.002 0 0 1 7-7.93V3a1 1 0 0 1 1-1zm0 20a3 3 0 0 0 2.83-2H9.17A3 3 0 0 0 12 22z"/>
-                  </svg>
-                </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h2 class="font-black text-sm sm:text-base text-[var(--text-main)] leading-tight truncate">Teacher Notice Board</h2>
-                    <span id="messages-count-pill" class="px-2 py-0.5 rounded-full text-[11px] font-black uppercase bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/20">Announcements</span>
-                  </div>
-                  <p class="text-[11px] text-[var(--text-sub)] truncate flex items-center gap-1.5">
-                    <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
-                    <span>Live broadcast channel for teachers & staff</span>
-                  </p>
-                </div>
-              </div>
+      <section id="view-messages" class="hidden pg-view">
+        <div class="pg-top hub-top"><nav class="hub-tabs">
+          <button type="button" data-hub="notices" onclick="switchHubSection('announcements')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/></svg><span>Notices</span><span class="hub-unread-ann-pill hub-pill hidden">0</span></button>
+          <button type="button" data-hub="events" onclick="switchHubSection('events')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="4"/><path d="M16 2v4M8 2v4M3 10h18"/></svg><span>Events</span></button>
+          <button type="button" data-hub="messages" aria-current="page" onclick="switchHubSection('messages')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg><span>Messages</span><span class="hub-unread-msg-pill hub-pill hidden">0</span></button>
+        </nav></div>
+        <div class="pg-body">
+          <div class="pg-card msg-head">
+            <div class="msg-head-row">
+              <div id="messages-people" class="msg-people"></div>
+              <div class="msg-title"><b>Teachers board</b><small id="messages-count-pill">All teachers can read this</small></div>
+              <button type="button" id="messages-search-btn" class="pg-icon" onclick="toggleMessageSearch()" title="Search" aria-label="Search" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4-4"/></svg></button>
+              <button type="button" id="btn-clear-chat" class="pg-icon danger" onclick="handleClearAllChat()" title="Delete all notice history" aria-label="Delete all notice history"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/></svg></button>
             </div>
-            <div class="flex items-center gap-2 flex-shrink-0">
-              <button id="btn-clear-chat" type="button" onclick="handleClearAllChat()" title="Delete all notice history" class="touch-btn h-9 px-2.5 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 dark:bg-red-950/40 dark:text-red-400 border border-red-200 dark:border-red-900/50 flex items-center gap-1.5 transition text-xs font-bold" aria-label="Clear Notice History">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path><line x1="10" y1="11" x2="10" y2="17"></line><line x1="14" y1="11" x2="14" y2="17"></line></svg>
-                <span class="hidden sm:inline">Clear All</span>
-              </button>
+            <div id="messages-search" class="hidden"><input type="search" id="messages-search-input" oninput="handleMessagesSearch(this.value)" placeholder="Search text, name or email"></div>
+          </div>
+
+          <div id="messages-list-container" class="msg-list"></div>
+
+          <form onsubmit="handleSendMessage(event)" class="pg-card msg-compose">
+            <div class="msg-chips no-scrollbar">
+              <button type="button" onclick="insertMsgInputTag('[ANNOUNCEMENT] ')">Announcement</button>
+              <button type="button" onclick="insertMsgInputTag('[TIMETABLE UPDATE] ')">Timetable</button>
+              <button type="button" onclick="insertMsgInputTag('[URGENT] ')">Urgent</button>
+              <button type="button" onclick="insertMsgInputTag('[STAFF MEETING] ')">Meeting</button>
             </div>
-          </div>
-
-          <!-- Notice Search Bar -->
-          <div class="relative">
-            <svg class="w-3.5 h-3.5 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="text" id="messages-search-input" oninput="handleMessagesSearch(this.value)" placeholder="Search announcements by text, sender name, or email..." class="w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl pl-8 pr-3 py-1.5 text-xs text-[var(--text-main)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#245b70]">
-          </div>
-        </div>
-
-        <!-- Messages Container Card -->
-        <div class="bg-[var(--card-bg)] rounded-3xl border border-[var(--border-color)] p-3 sm:p-4 shadow-sm flex flex-col flex-1 min-h-0 overflow-hidden relative">
-          <!-- Subtle decorative ambient background glow -->
-          <div class="absolute -top-16 -right-16 w-44 h-44 rounded-full bg-gradient-to-br from-[#245b70]/10 to-teal-400/10 blur-3xl pointer-events-none"></div>
-          <div class="absolute -bottom-16 -left-16 w-44 h-44 rounded-full bg-gradient-to-tr from-cyan-500/10 to-transparent blur-3xl pointer-events-none"></div>
-
-          <!-- Messages Stream List -->
-          <div id="messages-list-container" class="space-y-3 flex-1 overflow-y-auto pr-1.5 pb-2 relative z-10 message-custom-scrollbar">
-            <!-- Dynamic message bubbles -->
-          </div>
-
-          <!-- Quick Template Chips above Input -->
-          <div class="pt-2 pb-1 flex items-center gap-1.5 overflow-x-auto relative z-10 flex-shrink-0 no-scrollbar">
-            <span class="text-[11px] font-bold text-[var(--text-sub)] uppercase flex-shrink-0">Templates:</span>
-            <button type="button" onclick="insertMsgInputTag('[ANNOUNCEMENT] ')" class="px-2.5 py-1 rounded-xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-main)] flex-shrink-0 active:scale-95 transition inline-flex items-center gap-1"><svg class="w-3 h-3 text-[#245b70] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>Announcement</button>
-            <button type="button" onclick="insertMsgInputTag('[TIMETABLE UPDATE] ')" class="px-2.5 py-1 rounded-xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-main)] flex-shrink-0 active:scale-95 transition inline-flex items-center gap-1"><svg class="w-3 h-3 text-indigo-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>Timetable</button>
-            <button type="button" onclick="insertMsgInputTag('[URGENT] ')" class="px-2.5 py-1 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-[11px] font-bold text-rose-600 dark:text-rose-400 flex-shrink-0 active:scale-95 transition inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>Urgent</button>
-            <button type="button" onclick="insertMsgInputTag('[STAFF MEETING] ')" class="px-2.5 py-1 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 border border-emerald-500/30 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 flex-shrink-0 active:scale-95 transition inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect></svg>Meeting</button>
-          </div>
-
-          <!-- Send Message Form: Pinned flush at the bottom -->
-          <form onsubmit="handleSendMessage(event)" class="pt-2 border-t border-[var(--border-color)] flex items-center gap-2 flex-shrink-0 relative z-10">
-            <div class="relative flex-1">
-              <input type="text" id="message-input-text" placeholder="Write an announcement or message to all teachers..." required autocomplete="off" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-2xl pl-3.5 pr-9 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-[var(--text-main)] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-              <div class="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-sub)] pointer-events-none opacity-60">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-              </div>
-            </div>
-            <button type="submit" id="btn-send-message" class="touch-btn px-4 sm:px-5 py-2.5 sm:py-3 custom-gradient-btn text-white text-xs sm:text-sm font-bold rounded-2xl shadow-md flex items-center gap-1.5 active:scale-95 transition flex-shrink-0 hover:opacity-95">
-              <span>Post</span>
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
-            </button>
+            <div class="msg-input"><input type="text" id="message-input-text" placeholder="Write to all teachers" required autocomplete="off">
+              <button type="submit" id="btn-send-message" title="Post" aria-label="Post"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z"/></svg></button></div>
           </form>
         </div>
       </section>
@@ -6859,8 +6687,9 @@
   <!-- SCRIPTS -->
   <script src="/js/i18n.js"></script>
   <script src="/js/api.js"></script>
-  <script src="/js/app.js?v=24"></script>
-  <script src="/js/home.js?v=25"></script>
+  <script src="/js/app.js?v=26"></script>
+  <script src="/js/home.js?v=26"></script>
+  <script src="/js/pages.js?v=1"></script>
   <script src="/js/workspace.js"></script>
   <script src="/js/promotion.js"></script>
   <script src="/js/guide-pdf.js"></script>

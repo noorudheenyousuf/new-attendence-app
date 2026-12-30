@@ -280,6 +280,11 @@ const API = {
   },
 
   // Attendance
+  // Dates in the range that already have attendance for the class and subject
+  async getAttendanceDates(from, to, className, subject) {
+    return this.request(`/attendance/dates?${new URLSearchParams({ from, to, class: className || '', subject: subject || '' })}`);
+  },
+
   async getAttendance(date, className, subject) {
     const params = new URLSearchParams();
     if (date) params.append('date', date);

@@ -231,6 +231,46 @@ const APP_TRANSLATIONS = {
 
 // Exact English text -> Malayalam. A trailing "*", ":", "!", "." or "..." is handled by translatePhraseML().
 const APP_PHRASES_ML = {
+  // Attendance, notices, events and messages pages
+  "Notices": "അറിയിപ്പുകൾ",
+  "All present": "എല്ലാവരും ഹാജർ",
+  "All absent": "ആരും ഹാജരില്ല",
+  "Mixed": "പലതരം",
+  "Saved": "സേവ് ചെയ്തു",
+  "Undo": "പഴയപടി",
+  "On leave": "ലീവിലാണ്",
+  "Everyone marked present": "എല്ലാവരെയും ഹാജരാക്കി",
+  "Everyone marked absent": "എല്ലാവരെയും ഹാജരില്ലാത്തവരാക്കി",
+  "This attendance is not saved yet": "ഈ ഹാജർ ഇതുവരെ സേവ് ചെയ്തിട്ടില്ല",
+  "Choose a class and subject": "ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക",
+  "Tap the two boxes at the top to see the students.": "കുട്ടികളെ കാണാൻ മുകളിലെ രണ്ട് ബോക്സിൽ തൊടുക.",
+  "Add students from the Students page first.": "ആദ്യം Students പേജിൽ കുട്ടികളെ ചേർക്കുക.",
+  "No students here": "ഇവിടെ കുട്ടികളില്ല",
+  "Latest": "പുതിയത്",
+  "Coming up": "വരാനിരിക്കുന്നവ",
+  "All events": "എല്ലാ പരിപാടികളും",
+  "More notices": "മറ്റ് അറിയിപ്പുകൾ",
+  "Read": "വായിക്കുക",
+  "Next event": "അടുത്ത പരിപാടി",
+  "days to go": "ദിവസം ബാക്കി",
+  "Later": "പിന്നീട്",
+  "Date not set": "തീയതി തീരുമാനിച്ചിട്ടില്ല",
+  "No events this month": "ഈ മാസം പരിപാടികളില്ല",
+  "No notices yet": "അറിയിപ്പുകളില്ല",
+  "No important notices": "പ്രധാന അറിയിപ്പുകളില്ല",
+  "Notices from the office will appear here.": "ഓഫീസിൽ നിന്നുള്ള അറിയിപ്പുകൾ ഇവിടെ കാണാം.",
+  "Could not load notices and events. Tap refresh to try again.": "അറിയിപ്പുകൾ ലഭിച്ചില്ല. വീണ്ടും ശ്രമിക്കാൻ റിഫ്രഷ് തൊടുക.",
+  "Teachers board": "അധ്യാപകരുടെ ബോർഡ്",
+  "All teachers can read this": "എല്ലാ അധ്യാപകർക്കും വായിക്കാം",
+  "Search text, name or email": "വാക്ക്, പേര്, ഇമെയിൽ തിരയുക",
+  "Write to all teachers": "എല്ലാ അധ്യാപകർക്കും എഴുതുക",
+  "No messages yet": "മെസേജുകളില്ല",
+  "Write the first message to all teachers below.": "ആദ്യത്തെ മെസേജ് താഴെ എഴുതുക.",
+  "No messages match your search": "തിരഞ്ഞത് കണ്ടെത്തിയില്ല",
+  "Edited": "തിരുത്തിയത്",
+  "Seen by": "കണ്ടവർ:",
+  "Loading…": "ലോഡ് ചെയ്യുന്നു…",
+
   // Navigation & Shell
   "Home": "ഹോം",
   "Attendance": "ഹാജർ",
@@ -1428,7 +1468,7 @@ let currentAppLanguage = 'en';
 let i18nObserver = null;
 
 // Printed records, the English guide and the PDF guide keep their own language
-const I18N_SKIP = '[data-i18n], #view-home, #home-sheet, textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
+const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet, textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
 
 function getAppLanguage() {
   try {

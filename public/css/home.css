@@ -2,9 +2,10 @@
 
 /* The top bar and the greeting block are one flat theme colour */
 #app-shell { --home-teal: #245b70; }
-#app-shell.home-active #app-main-header { background: var(--home-teal) !important; box-shadow: none !important; }
-#app-shell.home-active #dark-mode-btn { display: none; }
-#app-shell.home-active main { padding-top: 0; }
+#app-shell.teal-page #app-main-header { background: var(--home-teal) !important; box-shadow: none !important; }
+#app-shell.teal-page #dark-mode-btn { display: none; }
+#app-shell.teal-page main { padding-top: 0; }
+@media (max-width: 1023px) { #app-shell.teal-page { background: var(--bg-page); } }
 
 #view-home { max-width: 46rem; margin: 0 auto; }
 #view-home button { touch-action: manipulation; }
@@ -120,3 +121,4 @@
   #app-bottom-nav:not(.hidden) { display: none; }
   .home-top { margin: 0; border-radius: 0 0 32px 32px; }
 }
+#app-shell.teal-page #app-bottom-nav { background: var(--card-bg); }

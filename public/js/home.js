@@ -363,8 +363,15 @@ function openHomeEarlySheet(slot) {
 
 // The calendar that replaces the phone's own date picker
 function openAppDatePickerModal() {
+  openDateSheet(getActiveAppDateStr(), date => {
+    homeState.expanded = false;
+    setActiveAppDate(date);
+  });
+}
+
+function openDateSheet(current, onPick) {
   const body = openHomeSheet(ht('monthYear'));
-  let selected = getActiveAppDateStr();
+  let selected = current;
   const start = homeParseDate(selected);
   let year = start.getFullYear();
   let month = start.getMonth();
@@ -378,7 +385,7 @@ function openAppDatePickerModal() {
     month = d.getMonth();
     draw();
   };
-  const apply = date => { closeHomeSheet(); homeState.expanded = false; setActiveAppDate(date); };
+  const apply = date => { closeHomeSheet(); onPick(date); };
   const daysAgo = n => { const d = new Date(); d.setDate(d.getDate() - n); return formatLocalDate(d); };
 
   function draw() {

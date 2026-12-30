@@ -95,6 +95,41 @@ async function cleanSessionRecords(records, { cleanClass, isPrivate, userEmail, 
   };
 }
 
+// The filter that finds one class and subject's sessions, on the public or the private side
+async function sessionQuery(user, cleanClassName, subject) {
+  const targetSubject = (typeof subject === 'string' && subject && subject !== 'undefined' && subject !== 'null') ? subject.trim() : 'all';
+  const userEmail = (user && user.email) ? user.email.toLowerCase().trim() : '';
+  const classDoc = await resolveSessionClass(user, cleanClassName, targetSubject);
+  const query = {
+    class: caseInsensitiveRegex(cleanClassName),
+    subject: caseInsensitiveRegex(targetSubject)
+  };
+  if (classDoc && classDoc.isPrivate) {
+    query.isPrivate = true;
+    if (userEmail) query.ownerEmail = userEmail;
+  } else if (classDoc || user?.role !== 'admin') {
+    query.isPrivate = { $ne: true };
+  }
+  return query;
+}
+
+// @route   GET /api/attendance/dates
+// @desc    Dates between from and to that already have attendance for a class and subject
+router.get('/dates', async (req, res) => {
+  try {
+    const { from, to, class: className, subject } = req.query;
+    const cleanClassName = typeof className === 'string' ? className.trim() : '';
+    if (!DATE_ISO_REGEX.test(String(from)) || !DATE_ISO_REGEX.test(String(to)) || !cleanClassName) {
+      return res.status(400).json({ success: false, message: 'A class and valid from and to dates are required' });
+    }
+    const query = await sessionQuery(req.user, cleanClassName, subject);
+    const dates = await Attendance.distinct('date', { ...query, date: { $gte: String(from), $lte: String(to) } });
+    res.json({ success: true, data: dates.sort() });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // @route   GET /api/attendance
 // @desc    Get attendance for date, class, and subject (or all records for date if class not specified)
 router.get('/', async (req, res) => {
@@ -133,24 +168,7 @@ router.get('/', async (req, res) => {
       return res.json({ success: true, data: records });
     }
 
-    const targetSubject = (typeof subject === 'string' && subject && subject !== 'undefined' && subject !== 'null') ? subject.trim() : 'all';
-
-    // Check if this class is private
-    const classDoc = await resolveSessionClass(req.user, cleanClassName, targetSubject);
-
-    let query = {
-      date: cleanDate,
-      class: caseInsensitiveRegex(cleanClassName),
-      subject: caseInsensitiveRegex(targetSubject)
-    };
-
-    if (classDoc && classDoc.isPrivate) {
-      query.isPrivate = true;
-      if (userEmail) query.ownerEmail = userEmail;
-    } else if (classDoc || req.user?.role !== 'admin') {
-      query.isPrivate = { $ne: true };
-    }
-
+    const query = { date: cleanDate, ...await sessionQuery(req.user, cleanClassName, subject) };
     const record = await Attendance.findOne(query);
     res.json({ success: true, data: record });
   } catch (error) {

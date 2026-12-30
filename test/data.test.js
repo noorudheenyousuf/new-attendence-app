@@ -91,6 +91,23 @@ test('a private class with a public name does not capture public attendance', as
   assert.ok((await teacher.as.get('/api/attendance?date=2026-01-05&class=Class 10')).body.data);
 });
 
+test('marked dates cover only the class, subject and range asked for', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  const teacher = await makeUser('teacher', 'Teacher One');
+  await Class.create({ name: 'Class 10' });
+  const add = (date, extra = {}) => Attendance.create({ date, class: 'Class 10', subject: 'Maths', records: [], ...extra });
+  await add('2026-01-06');
+  await add('2026-01-05');
+  await add('2026-01-20');
+  await add('2026-01-07', { subject: 'Fiqh' });
+  await add('2026-01-08', { isPrivate: true, ownerEmail: 'other@example.test' });
+  const url = '/api/attendance/dates?from=2026-01-04&to=2026-01-10&class=class 10&subject=maths';
+  assert.deepEqual((await admin.as.get(url).expect(200)).body.data, ['2026-01-05', '2026-01-06']);
+  assert.deepEqual((await teacher.as.get(url).expect(200)).body.data, ['2026-01-05', '2026-01-06']);
+  await admin.as.get('/api/attendance/dates?from=2026-01-04&to=x&class=Class 10').expect(400);
+  await request(app).get(url).expect(401);
+});
+
 test('students without sessions do not raise the class average', async () => {
   const admin = await makeUser('admin', 'Admin');
   await student();

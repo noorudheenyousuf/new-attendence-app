@@ -3085,51 +3085,7 @@ async function deleteSubject(id, name) {
 }
 
 // ================= ATTENDANCE ROSTER =================
-// USER DIRECTIVE: "when taking attendence not show id and roll"
-function renderAttendancePlaceholder() {
-  const container = document.getElementById('attendance-list');
-  if (!container) return;
-
-  const isMl = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('app_language') || 'en')) === 'ml';
-  const title = isMl ? 'ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക' : 'Select Class & Subject';
-  const desc = isMl ? 'മുകളിൽ ക്ലാസും വിഷയവും തിരഞ്ഞെടുത്താൽ ഹാജർ എടുക്കാം.' : 'Choose a class and subject from the filters above to load the student roster and take attendance.';
-  const badge = isMl ? 'മുകളിൽ തിരഞ്ഞെടുക്കുക' : 'Choose class & subject above';
-
-  container.innerHTML = `
-    <div class="flex flex-col items-center justify-center py-12 px-6 bg-[var(--card-bg)] rounded-3xl border border-[var(--border-color)] text-center shadow-xs my-1 relative overflow-hidden transition-all duration-300">
-      <!-- Standard Crisp Clipboard-Check Badge with Ambient Ring -->
-      <div class="relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#245b70]/10 dark:bg-cyan-500/10 border border-[#245b70]/20 dark:border-cyan-400/20 ring-8 ring-[#245b70]/5 dark:ring-cyan-500/5 shadow-inner mb-4 transition-transform hover:scale-105 duration-300">
-        <svg class="w-8 h-8 sm:w-9 sm:h-9 text-[#245b70] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path>
-          <rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect>
-          <path d="m9 14 2 2 4-4"></path>
-        </svg>
-      </div>
-      <h3 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight mb-1.5" data-i18n="placeholder_select_class_subject">${title}</h3>
-      <p class="text-xs sm:text-sm text-[var(--text-sub)] font-medium max-w-xs leading-relaxed mx-auto" data-i18n="placeholder_att_desc">
-        ${desc}
-      </p>
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-page)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-sub)] mt-4 select-none">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#245b70] dark:bg-cyan-400 animate-pulse"></span>
-        <span data-i18n="placeholder_choose_badge">${badge}</span>
-      </div>
-    </div>
-  `;
-
-  _toggleAttendanceControls(false);
-}
-
-function _toggleAttendanceControls(show) {
-  const ids = ['attendance-stats-bar', 'attendance-bulk-bar', 'attendance-action-bar'];
-  ids.forEach(id => {
-    const el = document.getElementById(id);
-    if (el) {
-      if (show) el.classList.remove('hidden');
-      else el.classList.add('hidden');
-    }
-  });
-}
-
+// The roster is drawn in pages.js
 function renderReportPlaceholder() {
   const container = document.getElementById('report-placeholder');
   if (!container) return;
@@ -3246,15 +3202,10 @@ async function loadAttendanceRoster() {
     }
 
     attendanceRecords = [];
-    const saveBtnText = document.getElementById('btn-save-attendance-text');
-
     if (attRes.success && attRes.data && Array.isArray(attRes.data.records) && attRes.data.records.length > 0) {
       attendanceRecords = attRes.data.records;
-      if (saveBtnText) saveBtnText.innerText = 'Update Attendance';
-    } else {
-      // Default to Present
-      if (saveBtnText) saveBtnText.innerText = 'Save Attendance';
     }
+    attendanceExists = attendanceRecords.length > 0;
     // Students without a mark yet (all of them in a new session, or anyone who joined later) start as Present
     const marked = new Set(attendanceRecords.map(r => String(r.studentId)));
     for (const st of studentsList) {
@@ -3265,8 +3216,13 @@ async function loadAttendanceRoster() {
       if (record) record.status = mark.status;
     }
 
+    if (!isSameSession(session, attendanceLoadedFor)) {
+      attendanceFilter = null;
+      clearAttendanceUndo();
+    }
     attendanceLoadedFor = session;
     renderAttendanceList();
+    loadAttendanceWeekMarks();
     renderStudentsDirectory();
     if (saveBtn) saveBtn.disabled = attendanceSaving;
   } catch (error) {
@@ -3286,106 +3242,6 @@ async function loadAttendanceRoster() {
   }
 }
 
-function renderAttendanceList() {
-  const container = document.getElementById('attendance-list');
-  if (!container) return;
-
-  _toggleAttendanceControls(true);
-
-  if (studentsList.length === 0) {
-    container.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-sub)]">No students enrolled in ${currentClass}. Go to Students tab to add students.</div>`;
-    updateAttendanceStats();
-    return;
-  }
-
-  // USER DIRECTIVE: "when taking attendence not show id and roll"
-  // Here we explicitly DO NOT SHOW studentId and DO NOT SHOW roll!
-  container.innerHTML = studentsList.map(st => {
-    const record = attendanceRecords.find(r => String(r.studentId) === String(st.studentId)) || { status: 'P', note: '' };
-    const isP = record.status === 'P';
-    const isA = record.status === 'A';
-    const isL = record.status === 'L';
-
-    return `
-      <div class="bg-[var(--card-bg)] p-3 rounded-2xl border border-[var(--border-color)] shadow-sm flex items-center justify-between gap-2.5 transition-all">
-        <!-- Student Info: Photo & Name ONLY (No ID and No Roll) - Click Photo to View Details -->
-        <div class="flex items-center gap-3 min-w-0">
-          <div class="relative flex-shrink-0 cursor-pointer group" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view student details">
-            <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] group-hover:scale-105 transition shadow-sm">
-            <span class="absolute -bottom-1 -right-1 text-[11px] font-black px-1.5 py-0.2 rounded-md ${
-              isP ? 'bg-emerald-600 text-white' : isA ? 'bg-rose-600 text-white' : 'bg-amber-500 text-white'
-            }">${escapeHtml(record.status)}</span>
-          </div>
-          <div class="truncate">
-            <span class="font-extrabold text-[var(--text-main)] text-sm sm:text-base truncate block">${escapeHtml(st.name)}</span>
-          </div>
-        </div>
-
-        <!-- Medium-Big Status Toggle Buttons -->
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button onclick="setStudentStatus('${escapeQuotes(String(st.studentId))}', 'P')" class="w-10 h-10 rounded-xl font-black text-xs flex items-center justify-center transition-all ${
-            isP ? 'bg-emerald-600 text-white shadow-md scale-105' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-emerald-50 hover:text-emerald-700'
-          }">P</button>
-          
-          <button onclick="setStudentStatus('${escapeQuotes(String(st.studentId))}', 'A')" class="w-10 h-10 rounded-xl font-black text-xs flex items-center justify-center transition-all ${
-            isA ? 'bg-rose-600 text-white shadow-md scale-105' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-rose-50 hover:text-rose-700'
-          }">A</button>
-
-          <button onclick="setStudentStatus('${escapeQuotes(String(st.studentId))}', 'L')" title="Mark Leave" class="w-10 h-10 rounded-xl font-black text-xs flex items-center justify-center transition-all ${
-            isL ? 'bg-amber-500 text-white shadow-md scale-105' : 'bg-slate-100 dark:bg-slate-800 text-slate-400 hover:bg-amber-50 hover:text-amber-700'
-          }">L</button>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  updateAttendanceStats();
-}
-
-function setStudentStatus(studentId, status) {
-  triggerNavHaptic('light');
-  attendanceDirty = true;
-  let record = attendanceRecords.find(r => String(r.studentId) === String(studentId));
-  if (!record) {
-    record = { studentId, status, note: '' };
-    attendanceRecords.push(record);
-  } else {
-    record.status = status;
-  }
-  renderAttendanceList();
-}
-
-function bulkMark(status) {
-  triggerNavHaptic('medium');
-  attendanceDirty = true;
-  const listed = new Set(studentsList.map(st => String(st.studentId)));
-  for (const record of attendanceRecords) {
-    if (listed.has(String(record.studentId))) record.status = status;
-  }
-  renderAttendanceList();
-  showToast(`Marked all as ${status === 'P' ? 'Present' : 'Absent'}`);
-}
-
-function updateAttendanceStats() {
-  const total = studentsList.length;
-  // Count only the students in the list, not those who have since left the class
-  const listed = new Set(studentsList.map(st => String(st.studentId)));
-  const count = status => attendanceRecords.filter(r => r.status === status && listed.has(String(r.studentId))).length;
-  const present = count('P');
-  const absent = count('A');
-  const late = count('L');
-
-  const totalEl = document.getElementById('stat-total');
-  const presentEl = document.getElementById('stat-present');
-  const absentEl = document.getElementById('stat-absent');
-  const lateEl = document.getElementById('stat-late');
-
-  if (totalEl) totalEl.innerText = total;
-  if (presentEl) presentEl.innerText = present;
-  if (absentEl) absentEl.innerText = absent;
-  if (lateEl) lateEl.innerText = late;
-}
-
 async function saveAttendance() {
   if (attendanceSaving || !attendanceLoadedFor) return;
   triggerNavHaptic('strong');
@@ -3401,8 +3257,8 @@ async function saveAttendance() {
     const res = await API.saveAttendance(payload);
     if (res.success) {
       showToast('Attendance saved & updated successfully!');
-      const saveBtnText = document.getElementById('btn-save-attendance-text');
-      if (saveBtnText) saveBtnText.innerText = 'Update Attendance';
+      attendanceExists = true;
+      loadAttendanceWeekMarks();
       updateProfileDashboardKPIs();
       loadActivityLogs();
       loadReport();
@@ -3413,6 +3269,7 @@ async function saveAttendance() {
   } finally {
     attendanceSaving = false;
     if (saveBtn) saveBtn.disabled = false;
+    updateAttendanceSaveButton();
   }
 }
 
@@ -3421,6 +3278,10 @@ window.addEventListener('beforeunload', (event) => {
 });
 
 async function deleteCurrentAttendance() {
+  if (!attendanceExists) {
+    showToast('This attendance is not saved yet');
+    return;
+  }
   const promptMsg = `Are you sure you want to delete the recorded attendance for ${currentClass} on ${currentDateStr}${currentSubject ? ' (' + currentSubject + ')' : ''}?`;
   const confirmed = typeof showCustomConfirm === 'function'
     ? await showCustomConfirm({
@@ -3451,71 +3312,6 @@ async function deleteCurrentAttendance() {
     }
   } catch (error) {
     showToast(error.message || 'Error deleting attendance', true);
-  }
-}
-
-function updateDateDisplay() {
-  const parts = currentDateStr.split('-');
-  const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-  const displayEl = document.getElementById('current-date');
-  const dayEl = document.getElementById('current-day');
-  const pickerEl = document.getElementById('attendance-date-picker');
-
-  if (displayEl) {
-    displayEl.innerText = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  }
-  if (dayEl) {
-    const todayStr = formatLocalDate(new Date());
-    const yest = new Date();
-    yest.setDate(yest.getDate() - 1);
-    const yestStr = formatLocalDate(yest);
-
-    if (currentDateStr === todayStr) {
-      dayEl.innerText = 'Today';
-    } else if (currentDateStr === yestStr) {
-      dayEl.innerText = 'Yesterday';
-    } else {
-      dayEl.innerText = d.toLocaleDateString('en-US', { weekday: 'short' });
-    }
-  }
-  if (pickerEl) {
-    pickerEl.value = currentDateStr;
-  }
-}
-
-// USER DIRECTIVE: "when click the today date...... show 'date input' with app theme ui.not remove the date up and down arrows"
-function changeDate(delta) {
-  const parts = currentDateStr.split('-');
-  const d = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-  d.setDate(d.getDate() + delta);
-  const year = d.getFullYear();
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  currentDateStr = `${year}-${month}-${day}`;
-
-  updateDateDisplay();
-  loadAttendanceRoster();
-}
-
-function handleDatePickerChange(event) {
-  if (!event.target.value) return;
-  currentDateStr = event.target.value;
-  updateDateDisplay();
-  loadAttendanceRoster();
-}
-
-function openDatePicker() {
-  const pickerEl = document.getElementById('attendance-date-picker');
-  if (pickerEl) {
-    if (typeof pickerEl.showPicker === 'function') {
-      try {
-        pickerEl.showPicker();
-      } catch (e) {
-        pickerEl.focus();
-      }
-    } else {
-      pickerEl.focus();
-    }
   }
 }
 
@@ -7368,7 +7164,8 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('home-active', tab === 'home');
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'announcements-board', 'messages'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   closeHomeSheet();
 
   // Revert pink theme when leaving workspace
@@ -7513,8 +7310,6 @@ function isActiveAppDateToday() {
 function syncAttendanceDateWithActiveDate(dateStr) {
   const targetDate = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) ? dateStr : getActiveAppDateStr();
   currentDateStr = targetDate;
-  const picker = document.getElementById('attendance-date-picker');
-  if (picker) picker.value = targetDate;
   updateDateDisplay();
 }
 
@@ -9230,22 +9025,6 @@ function resolveSenderEmail(m) {
   return m.senderRole === 'admin' ? 'admin@school.internal' : '';
 }
 
-function getMessageFontSizeClass(text) {
-  const len = (text || '').trim().length;
-  // If chat is few: letters are big, very big! As letters increase, bigness decreases
-  if (len <= 15) {
-    return 'text-2xl sm:text-3xl font-black leading-snug tracking-tight';
-  } else if (len <= 45) {
-    return 'text-lg sm:text-xl font-extrabold leading-snug';
-  } else if (len <= 95) {
-    return 'text-base sm:text-lg font-bold leading-normal';
-  } else if (len <= 180) {
-    return 'text-sm sm:text-base font-semibold leading-relaxed';
-  } else {
-    return 'text-xs sm:text-sm font-medium leading-relaxed';
-  }
-}
-
 async function switchHubSection(section) {
   if (currentActiveTab && currentActiveTab !== 'announcements-board' && currentActiveTab !== 'messages') {
     hubReturnTab = currentActiveTab;
@@ -9262,6 +9041,7 @@ async function switchHubSection(section) {
     refreshHubBadges();
   } else {
     lastActiveHubSection = 'announcements';
+    showBoardTab(section);
     selectTab('announcements-board');
     const mainViewport = document.querySelector('main');
     if (mainViewport) mainViewport.scrollTop = 0;
@@ -9296,129 +9076,10 @@ function closeMessagesModal() {
   closeCommunicationsHub();
 }
 
-function insertMsgInputTag(tag) {
-  const input = document.getElementById('message-input-text');
-  if (!input) return;
-  const cleaned = input.value.replace(/^📢\s*\[.*?\]\s*|^⏰\s*\[.*?\]\s*|^⚠️\s*\[.*?\]\s*|^📋\s*\[.*?\]\s*/, '');
-  input.value = tag + cleaned;
-  input.focus();
-}
-
 let messagesSearchQuery = '';
 function handleMessagesSearch(query) {
   messagesSearchQuery = (query || '').toLowerCase().trim();
   renderMessagesStream();
-}
-
-function renderMessagesStream() {
-  const container = document.getElementById('messages-list-container');
-  if (!container) return;
-
-  let messages = cachedMessages || [];
-  if (messagesSearchQuery) {
-    messages = messages.filter(m => {
-      const txt = (m.text || '').toLowerCase();
-      const sName = (m.senderName || '').toLowerCase();
-      const sEmail = resolveSenderEmail(m).toLowerCase();
-      return txt.includes(messagesSearchQuery) || sName.includes(messagesSearchQuery) || sEmail.includes(messagesSearchQuery);
-    });
-  }
-
-  const countPill = document.getElementById('messages-count-pill');
-  if (countPill) {
-    if (messagesSearchQuery) {
-      countPill.textContent = `${messages.length} Found`;
-    } else {
-      countPill.textContent = (cachedMessages || []).length > 0 ? `${(cachedMessages || []).length} Notices` : 'Notice Board';
-    }
-  }
-
-  if (messages.length === 0) {
-    container.innerHTML = `
-      <div class="flex flex-col items-center justify-center py-12 px-4 text-center space-y-3">
-        <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-[#1e4d5f]/20 via-[#245b70]/20 to-teal-400/20 text-[#245b70] dark:text-cyan-300 flex items-center justify-center shadow-inner border border-[#245b70]/20">
-          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>
-        </div>
-        <div>
-          <h3 class="text-sm sm:text-base font-black text-[var(--text-main)]">${messagesSearchQuery ? 'No matching announcements found' : 'Teacher Notice Board is Clean'}</h3>
-          <p class="text-xs text-[var(--text-sub)] max-w-sm mt-1">${messagesSearchQuery ? 'Try a different search query' : 'No announcements or messages have been posted yet. Type below to broadcast the first notice to all teachers!'}</p>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  const myId = currentUser && (currentUser._id || currentUser.id);
-  const isAdmin = currentUser && currentUser.role === 'admin';
-
-  container.innerHTML = messages.map(m => {
-    const isMine = Boolean(myId) && messageSenderId(m) === String(myId);
-    const canManage = isMine || isAdmin;
-    const avatar = m.senderAvatar || DEFAULT_AVATAR;
-    const senderEmail = resolveSenderEmail(m);
-    const senderName = m.senderName || 'Anonymous Teacher';
-    const rolePill = m.senderRole === 'admin'
-      ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide bg-gradient-to-r from-amber-500/20 via-orange-500/20 to-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-500/35 shadow-2xs"><svg class="w-2.5 h-2.5 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>Admin</span>`
-      : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wide bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/25 shadow-2xs">Teacher</span>`;
-
-    return `
-      <div class="message-announcement-card flex items-start gap-3 ${isMine ? 'flex-row-reverse' : ''} group transition-all duration-200">
-        <!-- Avatar with live status indicator -->
-        <div class="relative flex-shrink-0">
-          <img src="${avatar}" alt="${escapeHtml(senderName)}" class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl object-cover ring-2 ${isMine ? 'ring-[#245b70]/50' : 'ring-[#43888a]/40'} shadow-sm">
-          <div class="absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-emerald-500 border-2 border-[var(--card-bg)] flex items-center justify-center shadow-2xs">
-            <span class="w-1 h-1 rounded-full bg-white"></span>
-          </div>
-        </div>
-
-        <!-- Content Block: Profile Name, Email, and Message Box Below -->
-        <div class="max-w-[85%] sm:max-w-[80%] space-y-1.5 ${isMine ? 'items-end flex flex-col' : ''}">
-          <!-- Profile Name + Role + Time -->
-          <div class="flex items-center gap-2 ${isMine ? 'flex-row-reverse' : ''} flex-wrap">
-            <span class="font-black text-xs sm:text-sm text-[var(--text-main)] truncate">${escapeHtml(senderName)}</span>
-            ${rolePill}
-            ${isMine ? '<span class="text-[11px] font-bold px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">You</span>' : ''}
-            <span class="text-[11px] font-medium text-[var(--text-sub)] flex items-center gap-1">
-              <svg class="w-2.5 h-2.5 opacity-70" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-              ${_timeAgo(m.createdAt)}
-            </span>
-          </div>
-
-          <!-- Email Profile Display: below name, clearly highlighted with icon -->
-          <div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-semibold ${isMine ? 'text-teal-700 dark:text-teal-300 flex-row-reverse' : 'text-[#245b70] dark:text-cyan-400'} truncate">
-            <svg class="w-3.5 h-3.5 flex-shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
-            <span class="font-mono truncate">${escapeHtml(senderEmail || 'No email registered')}</span>
-          </div>
-
-          <!-- BELOW THAT: THE MESSAGE CARD -->
-          <div class="${isMine
-            ? 'bg-gradient-to-br from-[#1e4d5f] via-[#245b70] to-[#123644] text-white border border-white/15 shadow-md rounded-2xl rounded-tr-xs'
-            : 'bg-gradient-to-br from-[var(--bg-page)] via-[var(--card-bg)] to-[#245b70]/10 dark:to-[#245b70]/20 text-[var(--text-main)] border border-[var(--border-color)] border-l-4 border-l-[#245b70] dark:border-l-cyan-400 shadow-sm rounded-2xl rounded-tl-xs'
-          } px-3.5 py-2.5 sm:px-4 sm:py-3 relative select-none cursor-pointer active:scale-[0.99] transition group-hover:shadow-md"
-            onmousedown="handleMsgStartHold(event, '${m._id}')"
-            onmouseup="handleMsgEndHold(event)"
-            onmouseleave="handleMsgEndHold(event)"
-            ontouchstart="handleMsgStartHold(event, '${m._id}')"
-            ontouchend="handleMsgEndHold(event)"
-            ontouchmove="handleMsgEndHold(event)"
-            ontouchcancel="handleMsgEndHold(event)"
-            oncontextmenu="handleMsgContextMenu(event, '${m._id}')"
-            title="Press and hold to edit or delete"
-            style="-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;white-space:pre-wrap;word-break:break-word;">
-
-            <!-- Chat Text Only with Dynamic Font Scaling -->
-            <p class="${getMessageFontSizeClass(m.text)} ${isMine ? 'text-white' : 'text-[var(--text-main)]'} pointer-events-none">
-              ${escapeHtml(m.text)}
-            </p>
-
-            ${m.isEdited ? `<span class="text-[11px] ${isMine ? 'text-teal-200/80' : 'text-[var(--text-sub)]'} italic block mt-1 pointer-events-none">(edited)</span>` : ''}
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  container.scrollTop = container.scrollHeight;
 }
 
 async function loadMessages() {
@@ -9442,7 +9103,7 @@ async function handleSendMessage(e) {
   const text = input.value.trim();
   if (!text) return;
   const btn = e.target.querySelector('button[type="submit"]');
-  if (btn) { btn.disabled = true; btn.textContent = 'Posting...'; }
+  if (btn) btn.disabled = true;
   try {
     await API.sendMessage(text);
     input.value = '';
@@ -9450,7 +9111,7 @@ async function handleSendMessage(e) {
   } catch (err) {
     showToast('Failed to send message: ' + err.message, true);
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = 'Post'; }
+    if (btn) btn.disabled = false;
   }
 }
 
@@ -15665,7 +15326,6 @@ let cachedAdminAnnouncements = [];
 let cachedAdminEvents = [];
 let teacherBoardAnnouncements = [];
 let teacherBoardEvents = [];
-let teacherBoardFilter = 'all';
 
 function switchAdminAETab(tab) {
   const isAnn = tab === 'announcements';
@@ -15967,166 +15627,6 @@ function openAnnouncementsBoardModal() {
 
 function closeAnnouncementsBoard() {
   closeCommunicationsHub();
-}
-
-async function loadTeacherAnnouncementsBoard() {
-  const container = document.getElementById('teacher-announcements-board-list');
-  const adminBtn = document.getElementById('teacher-board-admin-manage-btn');
-  if (adminBtn) {
-    adminBtn.classList.toggle('hidden', !(currentUser && currentUser.role === 'admin'));
-  }
-  if (container) {
-    container.innerHTML = '<div class="p-8 text-center text-xs text-[var(--text-sub)]">Loading school announcements & events...</div>';
-  }
-
-  try {
-    const [annRes, evtRes] = await Promise.all([
-      API.getAnnouncements(),
-      API.getEvents(false)
-    ]);
-    teacherBoardAnnouncements = ((annRes && annRes.data) ? annRes.data : []).filter(a => a.isPublished !== false);
-    teacherBoardEvents = (evtRes && evtRes.data) ? evtRes.data : [];
-
-    const pill = document.getElementById('teacher-board-count-pill');
-    const total = teacherBoardAnnouncements.length + teacherBoardEvents.length;
-    if (pill) pill.textContent = `${total} Update${total === 1 ? '' : 's'}`;
-
-    renderTeacherAnnouncementsBoard();
-    if (currentActiveTab === 'announcements-board') {
-      _markBoardItemsSeen(teacherBoardAnnouncements, teacherBoardEvents);
-    }
-  } catch (err) {
-    console.error('[Teacher Announcements Board Error]', err);
-    if (container) {
-      container.innerHTML = '<div class="p-6 text-center text-xs text-rose-500">Could not load announcements and events.</div>';
-    }
-  }
-}
-
-function filterTeacherAnnouncementsBoard(filter) {
-  teacherBoardFilter = filter || 'all';
-  ['all', 'important', 'announcements', 'events'].forEach(f => {
-    const btn = document.getElementById(`tb-filt-${f}`);
-    if (!btn) return;
-    if (f === teacherBoardFilter) {
-      btn.className = 'px-3 py-1.5 rounded-xl text-xs font-black bg-white text-[#245b70] shadow-xs transition whitespace-nowrap flex-shrink-0';
-    } else {
-      btn.className = 'px-3 py-1.5 rounded-xl text-xs font-bold bg-white/15 text-white hover:bg-white/25 border border-white/15 transition whitespace-nowrap flex-shrink-0';
-    }
-  });
-  renderTeacherAnnouncementsBoard();
-}
-
-function renderTeacherAnnouncementsBoard() {
-  const container = document.getElementById('teacher-announcements-board-list');
-  if (!container) return;
-
-  const showAnn = teacherBoardFilter === 'all' || teacherBoardFilter === 'announcements' || teacherBoardFilter === 'important';
-  const showEvt = teacherBoardFilter === 'all' || teacherBoardFilter === 'events';
-
-  const anns = showAnn
-    ? teacherBoardAnnouncements.filter(a => teacherBoardFilter !== 'important' || a.priority === 'important')
-    : [];
-  const evts = showEvt ? teacherBoardEvents : [];
-
-  if (anns.length === 0 && evts.length === 0) {
-    container.innerHTML = `
-      <div class="p-10 text-center rounded-3xl bg-[var(--card-bg)] border border-[var(--border-color)] shadow-sm space-y-2">
-        <div class="w-12 h-12 rounded-2xl bg-[#245b70]/10 text-[#245b70] dark:text-cyan-400 flex items-center justify-center mx-auto">
-          <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m3 11 18-5v12L3 14v-3z"></path><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"></path></svg>
-        </div>
-        <h4 class="text-sm font-black text-[var(--text-main)]">No Updates Yet</h4>
-        <p class="text-xs text-[var(--text-sub)] max-w-sm mx-auto">Official school announcements and upcoming events published by the administration will appear here.</p>
-      </div>
-    `;
-    return;
-  }
-
-  let html = '';
-
-  if (anns.length > 0) {
-    html += `
-      <div class="space-y-3">
-        <div class="flex items-center gap-2 px-1">
-          <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-          <h3 class="text-xs font-black uppercase tracking-wider text-[var(--text-main)]">Official Announcements (${anns.length})</h3>
-        </div>
-        ${anns.map(a => {
-          const isImp = a.priority === 'important';
-          const dateStr = a.publishedAt ? new Date(a.publishedAt).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-          return `
-            <div class="relative overflow-hidden rounded-3xl p-4 sm:p-5 border shadow-sm transition-all ${
-              isImp
-                ? 'bg-gradient-to-br from-amber-500/12 via-orange-500/5 to-[var(--card-bg)] border-amber-500/40'
-                : 'bg-gradient-to-br from-[#245b70]/8 via-cyan-500/4 to-[var(--card-bg)] border-[var(--border-color)]'
-            }">
-              <div class="absolute -top-10 -right-10 w-28 h-28 rounded-full ${isImp ? 'bg-amber-400/15' : 'bg-cyan-400/10'} blur-2xl pointer-events-none"></div>
-              <div class="relative z-10 space-y-2">
-                <div class="flex items-center justify-between gap-2 flex-wrap">
-                  <div class="flex items-center gap-2">
-                    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider ${
-                      isImp ? 'bg-amber-500 text-white shadow-xs' : 'bg-[#245b70] text-white'
-                    }">${isImp ? 'Important Notice' : 'Announcement'}</span>
-                    <span class="text-[11px] font-bold text-[var(--text-sub)]">${escapeHtml(dateStr)}</span>
-                  </div>
-                  <span class="text-[11px] font-bold text-[var(--text-sub)]">By ${escapeHtml(a.createdByName || 'Administration')}</span>
-                </div>
-                <h4 class="text-sm sm:text-base font-black text-[var(--text-main)] leading-snug">${escapeHtml(a.title)}</h4>
-                <p class="text-xs text-[var(--text-sub)] leading-relaxed whitespace-pre-line">${escapeHtml(a.description || '')}</p>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  }
-
-  if (evts.length > 0) {
-    html += `
-      <div class="space-y-3 pt-1">
-        <div class="flex items-center gap-2 px-1">
-          <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
-          <h3 class="text-xs font-black uppercase tracking-wider text-[var(--text-main)]">School Events (${evts.length})</h3>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${evts.map(ev => {
-            const st = ev.status || 'upcoming';
-            const badgeCls = st === 'upcoming'
-              ? 'bg-emerald-500 text-white'
-              : (st === 'cancelled' ? 'bg-rose-600 text-white' : 'bg-slate-500 text-white');
-            let monthStr = 'EVT';
-            let dayStr = '--';
-            if (ev.date) {
-              const dt = new Date(ev.date + 'T00:00:00');
-              if (!isNaN(dt.getTime())) {
-                monthStr = dt.toLocaleDateString(undefined, { month: 'short' }).toUpperCase();
-                dayStr = String(dt.getDate());
-              }
-            }
-            return `
-              <div class="relative overflow-hidden rounded-3xl p-4 bg-gradient-to-br from-emerald-500/10 via-teal-500/5 to-[var(--card-bg)] border border-emerald-500/25 shadow-sm flex items-start gap-3.5">
-                <div class="w-13 h-14 rounded-2xl bg-gradient-to-b from-[#245b70] to-[#163d4d] text-white flex flex-col items-center justify-center flex-shrink-0 shadow-md px-2.5 py-1.5 text-center">
-                  <span class="text-[11px] font-black uppercase tracking-widest text-cyan-200 leading-none">${escapeHtml(monthStr)}</span>
-                  <span class="text-lg font-black leading-tight mt-0.5">${escapeHtml(dayStr)}</span>
-                </div>
-                <div class="min-w-0 flex-1 space-y-1.5">
-                  <div class="flex items-center gap-1.5 flex-wrap">
-                    <span class="px-2 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
-                    ${ev.time ? `<span class="text-[11px] font-bold text-[#245b70] dark:text-cyan-300">${escapeHtml(ev.time)}</span>` : ''}
-                  </div>
-                  <h4 class="text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(ev.name)}</h4>
-                  ${ev.location ? `<p class="text-[11px] font-bold text-[var(--text-sub)] flex items-center gap-1"><svg class="w-3 h-3 text-emerald-600 dark:text-emerald-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span class="truncate">${escapeHtml(ev.location)}</span></p>` : ''}
-                  ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] leading-relaxed">${escapeHtml(ev.description)}</p>` : ''}
-                </div>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  container.innerHTML = html;
 }
 
 // =========================================================================
