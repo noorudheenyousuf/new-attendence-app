@@ -1396,7 +1396,7 @@ const APP_PHRASES_ML = {
   "Select subject": "വിഷയം തിരഞ്ഞെടുക്കുക",
   "Nothing to choose yet": "ഇവിടെ ഒന്നുമില്ല",
   "Choose a class": "ക്ലാസ് തിരഞ്ഞെടുക്കുക",
-  "Tap Class at the top to see the report.": "റിപ്പോർട്ട് കാണാൻ മുകളിൽ ക്ലാസ് തിരഞ്ഞെടുക്കുക.",
+  "Pick a class to see the report.": "റിപ്പോർട്ട് കാണാൻ ക്ലാസ് തിരഞ്ഞെടുക്കുക.",
   "class average": "ക്ലാസ് ശരാശരി",
   "sessions": "ക്ലാസുകൾ",
   "present": "ഹാജർ",

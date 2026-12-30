@@ -132,9 +132,14 @@ function reportRangeLabel(range = getReportRange()) {
 
 // ---------------- Loading ----------------
 
+// The empty card of the page, with its button inside
+function reportNotice(title, text, button) {
+  return pageEmpty('chart', title, text).replace(/<\/div>\s*$/, `${button}</div>`);
+}
+
 function renderReportPlaceholder() {
   const box = document.getElementById('report-placeholder');
-  if (box) box.innerHTML = pageEmpty('chart', 'Choose a class', 'Tap Class at the top to see the report.');
+  if (box) box.innerHTML = reportNotice('Choose a class', 'Pick a class to see the report.', `<button type="button" class="rep-show" onclick="openPickSheet('report-class', 'Select class')">Select class</button>`);
   _toggleReportControls(false);
 }
 
@@ -169,6 +174,7 @@ async function loadReport() {
     renderReportPlaceholder();
     return;
   }
+  document.getElementById('report-class').parentElement.dataset.prefix = /^\d/.test(repClass) ? tPhrase('Class') : '';
   const range = getReportRange();
   const request = ++reportRequest;
   const label = document.getElementById('report-period-label');
@@ -178,12 +184,16 @@ async function loadReport() {
     const res = await API.getReportMonths(repClass, document.getElementById('report-subject')?.value || 'whole', range.mode === 'months' ? range.year : '');
     if (request !== reportRequest) return;
     reportStudents = res.data || [];
+    // The bars grow once when new figures arrive
+    const bars = document.getElementById('report-bars');
+    bars.classList.add('grow');
+    setTimeout(() => bars.classList.remove('grow'), 700);
     renderReport();
   } catch (error) {
     if (request !== reportRequest) return;
     reportStudents = [];
-    document.getElementById('report-placeholder').innerHTML = pageEmpty('chart', 'Could not load the report', error.message) +
-      '<button type="button" class="rep-retry" onclick="loadReport()">Try again</button>';
+    document.getElementById('report-placeholder').innerHTML = reportNotice('Could not load the report', error.message,
+      '<button type="button" class="rep-retry" onclick="loadReport()">Try again</button>');
     _toggleReportControls(false);
   } finally {
     if (request === reportRequest) document.getElementById('view-report').removeAttribute('aria-busy');
@@ -196,7 +206,7 @@ const percentText = percent => (percent === null ? '–' : `${Math.round(percent
 
 function reportBars(groups, range) {
   return groups.map(g => {
-    const height = g.percent === null ? 0 : Math.max(4, Math.round(g.percent * 0.68));
+    const height = g.percent === null ? 0 : Math.max(4, Math.round(g.percent * 0.62));
     const inside = `<em>${g.percent === null ? '' : percentText(g.percent)}</em><i style="height:${height || 3}px" class="${height ? '' : 'none'}"></i><small>${escapeHtml(g.label)}</small>`;
     const name = `${g.title}: ${g.percent === null ? 'no attendance' : `${percentText(g.percent)}%`}`;
     return range.mode === 'months'
@@ -207,12 +217,12 @@ function reportBars(groups, range) {
 
 function reportRow(row) {
   const parts = [['p', row.present], ['a', row.absent], ['l', row.leave]].filter(([, n]) => n > 0);
-  return `<button type="button" class="rep-row" onclick="openReportStudent('${escapeQuotes(String(row.studentId))}')">
+  return `<button type="button" class="rep-row ${row.status.toLowerCase().replace(' ', '-')}" onclick="openReportStudent('${escapeQuotes(String(row.studentId))}')">
     ${personAvatar(row.name, row.photoUrl)}
     <span class="rep-mid"><b class="rep-name">${escapeHtml(row.name)}</b>
       <span class="rep-mix">${parts.map(([k, n]) => `<i class="${k}" style="flex:${n}"></i>`).join('')}</span>
       <span class="rep-nums"><span class="p">${row.present} <span>present</span></span><span class="a">${row.absent} <span>absent</span></span><span class="l">${row.leave} <span>leave</span></span></span></span>
-    <span class="rep-end"><strong>${percentText(row.percent)}${row.percent === null ? '' : '<small>%</small>'}</strong><em>${row.sessions} <span>total</span></em></span>
+    <span class="rep-end"><strong>${percentText(row.percent)}${row.percent === null ? '' : '%'}</strong><em>${row.sessions} <span>total</span></em></span>
   </button>`;
 }
 
@@ -232,8 +242,8 @@ function renderReport() {
   const box = document.getElementById('report-attention');
   box.hidden = attention.length === 0;
   box.innerHTML = `<div class="pg-head"><h3>Needs attention</h3>${attention.length > 3 ? `<button type="button" class="pg-link" aria-pressed="${reportFilter === 'attention'}" onclick="filterReport('attention')"><span>See all</span> ${attention.length}</button>` : ''}</div>
-    <div class="rep-low">${attention.slice(0, 3).map(r => `<button type="button" class="pg-card" onclick="openReportStudent('${escapeQuotes(String(r.studentId))}')">${personAvatar(r.name, r.photoUrl, 'medium')}<span><b class="rep-name">${escapeHtml(r.name)}</b>${
-      r.percent !== null && Math.round(r.percent) < 75 ? `<strong>${percentText(r.percent)}%</strong>` : `<strong class="l">${r.leave} <span>leave</span></strong>`}</span></button>`).join('')}</div>`;
+    <div class="rep-low">${attention.slice(0, 10).map(r => `<button type="button" onclick="openReportStudent('${escapeQuotes(String(r.studentId))}')">${personAvatar(r.name, r.photoUrl)}<b class="rep-name">${escapeHtml(r.name)}</b>${
+      r.percent !== null && Math.round(r.percent) < 75 ? `<strong>${percentText(r.percent)}%</strong>` : `<strong class="l">${r.leave} <span>leave</span></strong>`}</button>`).join('')}</div>`;
 
   const shown = !reportFilter ? rows : reportFilter === 'attention' ? attention : rows.filter(r => r.status === reportFilter);
   document.getElementById('report-list-title').textContent = !reportFilter ? 'All students' : reportFilter === 'attention' ? 'Needs attention' : reportFilter;
@@ -334,7 +344,7 @@ function openReportStudent(studentId) {
   const body = openHomeSheet(row.name);
   body.innerHTML = `
     <div class="rep-who">${personAvatar(row.name, row.photoUrl)}<div><h3>${escapeHtml(row.name)}</h3><small>${/^\d/.test(row.class) ? `${say('Class')} ` : ''}${escapeHtml(row.class)}, ${say(reportRangeLabel(report.range))}</small></div>
-      <strong class="${row.status.toLowerCase().replace(' ', '-')}">${percentText(row.percent)}${row.percent === null ? '' : '<small>%</small>'}</strong></div>
+      <strong class="${row.status.toLowerCase().replace(' ', '-')}">${percentText(row.percent)}${row.percent === null ? '' : '%'}</strong></div>
     <div class="rep-boxes"><div><b>${row.sessions}</b>${say('total')}</div><div class="p"><b>${row.present}</b>${say('present')}</div><div class="a"><b>${row.absent}</b>${say('absent')}</div><div class="l"><b>${row.leave}</b>${say('leave')}</div></div>
     <h4>${say(heading)}</h4><div class="rep-cells">${cells}</div>
     <div id="report-absences"></div>
