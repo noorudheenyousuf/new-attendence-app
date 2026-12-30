@@ -180,7 +180,10 @@ html, body { background-color: #08262d; }
 .glass > div:first-child:not(.p-5, .p-6, .p-4)::before { margin-top: 10px !important; margin-bottom: 0 !important; }
 .glass > div > .absolute.pointer-events-none { display: none; }
 @keyframes glass-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .glass.glass > div:first-child { animation: none !important; } }
+/* The calendar rises only a little, slowly, while it fades in */
+#home-sheet.cal-sheet.cal-sheet > .home-sheet-panel { animation: cal-rise .45s cubic-bezier(.22, 1, .36, 1) !important; }
+@keyframes cal-rise { from { transform: translateY(48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .glass.glass > div:first-child, #home-sheet.cal-sheet.cal-sheet > .home-sheet-panel { animation: none !important; } }
 @media (min-width: 1024px) { .glass.glass > div.mobile-bottom-sheet:first-child:not(.lg\:max-w-lg) { max-width: 52rem; } }
 .glass .home-grab, .glass .mobile-bottom-sheet > .rounded-full:first-child { background: rgba(255,255,255,.3); }
 

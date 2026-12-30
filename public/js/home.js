@@ -320,7 +320,8 @@ function openHomeSheet(label) {
   sheet.innerHTML = `<div class="home-sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(label)}" tabindex="-1"><div class="home-grab"></div><div class="home-sheet-body"></div></div>`;
   sheet.addEventListener('click', e => { if (e.target === sheet) closeHomeSheet(); });
   document.body.appendChild(sheet);
-  sheet.firstElementChild.focus();
+  // The sheet is still below the screen here: focusing must not scroll to it, or it jumps
+  sheet.firstElementChild.focus({ preventScroll: true });
   return sheet.querySelector('.home-sheet-body');
 }
 
@@ -345,6 +346,7 @@ function openAppDatePickerModal() {
 
 function openDateSheet(current, onPick) {
   const body = openHomeSheet(ht('monthYear'));
+  document.getElementById('home-sheet').classList.add('cal-sheet');
   let selected = current;
   const start = homeParseDate(selected);
   let year = start.getFullYear();
