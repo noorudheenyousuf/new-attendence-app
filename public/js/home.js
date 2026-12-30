@@ -268,7 +268,7 @@ function homeListHtml(slots) {
       shown = slots.slice(start, start + 3);
     }
     toggle = `<button type="button" class="home-toggle" data-home="toggle">${homeState.expanded
-      ? `${escapeHtml(ht('showLess'))} ▴` : `${escapeHtml(ht('viewAll'))} (${slots.length}) ▾`}</button>`;
+      ? `${escapeHtml(ht('showLess'))} ▴` : `${escapeHtml(ht('viewAll'))} ▾`}</button>`;
   }
 
   const title = homeState.date === today ? ht('todays')
