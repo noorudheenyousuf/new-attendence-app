@@ -17,6 +17,8 @@ const PAGE_ICONS = {
   seen: '<path d="M1 13l5 5L17 7M12 16l2 2L23 8"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
   chart: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
+  alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.8a3.5 3.5 0 0 1 0 6.4M18.5 14.6a6.5 6.5 0 0 1 3 5.4"/>',
   clipboard: '<rect x="4" y="4" width="16" height="18" rx="2.5"/><path d="M9 2h6v4H9zM9 14l2 2 4-4"/>'
 };
 const PAGE_TONES = ['blue', 'orange', 'teal', 'purple', 'pink', 'navy'];
@@ -511,18 +513,42 @@ document.getElementById('teacher-announcements-board-list').addEventListener('cl
 
 // ================= MESSAGES =================
 
+// A message can say what it is about: kept as "[URGENT] " before the text, shown as an icon
 const MESSAGE_TAGS = {
-  'ANNOUNCEMENT': ['Announcement', 'teal'],
-  'TIMETABLE UPDATE': ['Timetable', 'blue'],
-  'URGENT': ['Urgent', 'red'],
-  'STAFF MEETING': ['Meeting', 'purple']
+  'ANNOUNCEMENT': ['Announcement', 'teal', 'horn'],
+  'EVENT': ['Event', 'blue', 'calendar'],
+  'TIMETABLE UPDATE': ['Timetable', 'green', 'clock'],
+  'URGENT': ['Urgent', 'red', 'alert'],
+  'STAFF MEETING': ['Meeting', 'purple', 'people']
 };
 
-function insertMsgInputTag(tag) {
-  const input = document.getElementById('message-input-text');
-  if (!input) return;
-  input.value = tag + input.value.replace(/^\s*\[(ANNOUNCEMENT|TIMETABLE UPDATE|URGENT|STAFF MEETING)\]\s*/, '');
-  input.focus();
+function splitMessageTag(text) {
+  const m = /^\s*\[(ANNOUNCEMENT|EVENT|TIMETABLE(?: UPDATE)?|URGENT|STAFF MEETING)\]\s*/.exec(text || '');
+  return m ? [m[1] === 'TIMETABLE' ? 'TIMETABLE UPDATE' : m[1], text.slice(m[0].length)] : ['', text || ''];
+}
+
+// The tag buttons of the new message (where = 'new') and of the edit sheet ('edit')
+const chosenMessageTag = { new: '', edit: '' };
+function setMessageTag(where, tag) {
+  chosenMessageTag[where] = tag;
+  document.getElementById(`message-tags-${where}`).innerHTML = Object.entries(MESSAGE_TAGS).map(([key, [label, tone, icon]]) =>
+    `<button type="button" class="${tone}" aria-pressed="${key === tag}" onclick="chooseMessageTag('${where}', '${key}')">${pageIcon(icon)}<span>${label}</span></button>`).join('');
+  const mark = document.getElementById(`message-tag-${where}`);
+  if (!mark) return;
+  const [label, tone, icon] = MESSAGE_TAGS[tag] || [];
+  mark.hidden = !tag;
+  mark.className = `msg-mark ${tone || ''}`;
+  mark.title = label ? `Remove: ${label}` : '';
+  mark.innerHTML = tag ? pageIcon(icon) : '';
+}
+
+function chooseMessageTag(where, tag) {
+  setMessageTag(where, chosenMessageTag[where] === tag ? '' : tag);
+  document.getElementById(where === 'new' ? 'message-input-text' : 'edit-message-text-input').focus();
+}
+
+function taggedMessage(where, text) {
+  return chosenMessageTag[where] ? `[${chosenMessageTag[where]}] ${text}` : text;
 }
 
 function toggleMessageSearch() {
@@ -546,9 +572,8 @@ function messageDay(date) {
 function messageHtml(m, myId) {
   const isMine = Boolean(myId) && messageSenderId(m) === myId;
   const name = m.senderName || 'Anonymous Teacher';
-  const tagged = /^\s*\[(ANNOUNCEMENT|TIMETABLE UPDATE|URGENT|STAFF MEETING)\]\s*/.exec(m.text || '');
-  const tag = tagged ? MESSAGE_TAGS[tagged[1]] : null;
-  const text = tagged ? m.text.slice(tagged[0].length) : m.text;
+  const [tagName, text] = splitMessageTag(m.text);
+  const tag = MESSAGE_TAGS[tagName];
   const time = new Date(m.createdAt).toLocaleTimeString(homeLocale(), { hour: 'numeric', minute: '2-digit' });
   const seen = (m.readBy || []).filter(id => String((id && id._id) || id) !== myId).length;
   const id = escapeHtml(String(m._id));
@@ -560,7 +585,7 @@ function messageHtml(m, myId) {
       oncontextmenu="handleMsgContextMenu(event, '${id}')">
       ${isMine ? '' : `<div class="msg-from"><b>${escapeHtml(name)}</b>${m.senderRole === 'admin' ? '<em>Admin</em>' : ''}<time>${escapeHtml(time)}</time></div>
       <div class="msg-email">${escapeHtml(resolveSenderEmail(m))}</div>`}
-      ${tag ? `<span class="msg-tag ${tag[1]}">${tag[0]}</span>` : ''}
+      ${tag ? `<span class="msg-tag ${tag[1]}">${pageIcon(tag[2])}<span>${tag[0]}</span></span>` : ''}
       <p>${escapeHtml(text || '')}</p>
       ${isMine || m.isEdited ? `<div class="msg-meta">${m.isEdited ? '<span>Edited</span>' : ''}${isMine ? `<time>${escapeHtml(time)}</time>${seen ? `${pageIcon('seen')}<span>Seen by</span> ${seen}` : ''}` : ''}</div>` : ''}
     </div></div>`;
@@ -593,3 +618,6 @@ function renderMessagesStream() {
   }).join('');
   container.scrollTop = container.scrollHeight;
 }
+
+setMessageTag('new', '');
+setMessageTag('edit', '');

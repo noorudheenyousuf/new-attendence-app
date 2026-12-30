@@ -6784,7 +6784,6 @@ let unreadAnnouncementsCount = 0;
 let latestUnreadMsgAt = 0;
 let latestUnreadAnnAt = 0;
 let hubReturnTab = 'home';
-let lastActiveHubSection = 'announcements';
 
 function _getSeenBoardStorageKey() {
   const uid = (currentUser && (currentUser._id || currentUser.id || currentUser.email))
@@ -6955,7 +6954,6 @@ async function switchHubSection(section) {
   }
 
   if (section === 'messages') {
-    lastActiveHubSection = 'messages';
     selectTab('messages');
     const mainViewport = document.querySelector('main');
     if (mainViewport) mainViewport.scrollTop = 0;
@@ -6964,7 +6962,6 @@ async function switchHubSection(section) {
     latestUnreadMsgAt = 0;
     refreshHubBadges();
   } else {
-    lastActiveHubSection = 'announcements';
     showBoardTab(section);
     selectTab('announcements-board');
     const mainViewport = document.querySelector('main');
@@ -6973,16 +6970,7 @@ async function switchHubSection(section) {
 }
 
 async function openHeaderNotificationsHub() {
-  // Refresh unread state quickly if neither has been checked yet
-  let targetSection = lastActiveHubSection || 'announcements';
-  if (unreadMessagesCount > 0 && unreadAnnouncementsCount === 0) {
-    targetSection = 'messages';
-  } else if (unreadAnnouncementsCount > 0 && unreadMessagesCount === 0) {
-    targetSection = 'announcements';
-  } else if (unreadMessagesCount > 0 && unreadAnnouncementsCount > 0) {
-    targetSection = (latestUnreadMsgAt >= latestUnreadAnnAt) ? 'messages' : 'announcements';
-  }
-  await switchHubSection(targetSection);
+  await switchHubSection('messages');
 }
 
 function closeCommunicationsHub() {
@@ -7029,8 +7017,9 @@ async function handleSendMessage(e) {
   const btn = e.target.querySelector('button[type="submit"]');
   if (btn) btn.disabled = true;
   try {
-    await API.sendMessage(text);
+    await API.sendMessage(taggedMessage('new', text));
     input.value = '';
+    setMessageTag('new', '');
     await loadMessages();
   } catch (err) {
     showToast('Failed to send message: ' + err.message, true);
@@ -7751,7 +7740,7 @@ function openMessageActionsModal(msg) {
   const btnEdit = document.getElementById('btn-msg-action-edit');
   const btnDelete = document.getElementById('btn-msg-action-delete');
 
-  if (preview) preview.textContent = msg.text || '';
+  if (preview) preview.textContent = splitMessageTag(msg.text)[1];
   if (senderEl) {
     const time = (typeof _timeAgo === 'function') ? _timeAgo(msg.createdAt) : '';
     senderEl.textContent = `By ${msg.senderName || 'Teacher'}${time ? ' • ' + time : ''}`;
@@ -7772,7 +7761,7 @@ function closeMessageActionsModal() {
 
 function copySelectedMessageText() {
   if (!activeSelectedMessage || !activeSelectedMessage.text) return;
-  const text = activeSelectedMessage.text;
+  const text = splitMessageTag(activeSelectedMessage.text)[1];
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(text).then(() => {
       showToast('Notice copied to clipboard');
@@ -7811,7 +7800,9 @@ function openEditMessageModal(msgId) {
   const modal = document.getElementById('modal-edit-message');
   const input = document.getElementById('edit-message-text-input');
   if (input) {
-    input.value = msg.text || '';
+    const [tag, text] = splitMessageTag(msg.text);
+    setMessageTag('edit', tag);
+    input.value = text;
     setTimeout(() => { input.focus(); }, 150);
   }
   if (modal) modal.classList.remove('hidden');
@@ -7830,14 +7821,6 @@ function closeEditMessageModal() {
   activeEditingMessageObj = null;
 }
 
-function insertMsgEditTag(tag) {
-  const input = document.getElementById('edit-message-text-input');
-  if (!input) return;
-  const cleaned = input.value.replace(/^📢\s*\[.*?\]\s*|^⏰\s*\[.*?\]\s*|^⚠️\s*\[.*?\]\s*|^📋\s*\[.*?\]\s*/, '');
-  input.value = tag + cleaned;
-  input.focus();
-}
-
 async function handleSaveEditedMessage() {
   if (!activeEditingMessageObj) return;
   const input = document.getElementById('edit-message-text-input');
@@ -7850,7 +7833,7 @@ async function handleSaveEditedMessage() {
   if (btn) { btn.disabled = true; btn.textContent = 'Saving...'; }
 
   try {
-    const res = await API.editMessage(activeEditingMessageObj._id, newText);
+    const res = await API.editMessage(activeEditingMessageObj._id, taggedMessage('edit', newText));
     if (res && res.success) {
       showToast('Announcement updated');
       closeEditMessageModal();
