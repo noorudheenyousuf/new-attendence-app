@@ -150,8 +150,12 @@ div.ac-li { cursor: default; }
 .ac-notice small { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
 .ac-notice time { margin-left: 5px; font-size: 11px; color: var(--text-sub); }
 .ac-notice b { margin-top: 5px; }
-#admin-subpage-announcements:not(.hidden) { display: flex; flex-direction: column; min-height: calc(100dvh - 245px); }
-.ac-fab { position: sticky; bottom: 10px; z-index: 2; display: flex; align-items: center; gap: 7px; margin: auto 0 0 auto; padding: 14px 18px; border-radius: 18px; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(120deg, #0b3b40, #168a7a); box-shadow: 0 14px 26px -10px rgba(11,59,64,.67); }
+/* The add button always stands in the bottom right corner, above the bar */
+.ac-fab, .brd-dock { position: fixed; right: 18px; bottom: calc(98px + env(safe-area-inset-bottom)); z-index: 5; }
+@media (min-width: 1024px) { .ac-fab, .brd-dock { right: 28px; bottom: 28px; } }
+/* Room to scroll the last row clear of it */
+#admin-subpage-announcements, #view-timetable .ac-body, #teacher-announcements-board-list { padding-bottom: 72px; }
+.ac-fab { display: flex; align-items: center; gap: 7px; padding: 14px 18px; border-radius: 18px; font-size: 13px; font-weight: 700; color: #fff; background: linear-gradient(120deg, #0b3b40, #168a7a); box-shadow: 0 14px 26px -10px rgba(11,59,64,.67); }
 
 /* ---------------- Their sheets ---------------- */
 .ac-sheet h3 { font-size: 18px; font-weight: 700; }
@@ -168,7 +172,6 @@ div.ac-li { cursor: default; }
 
 /* ---------------- Timetable ---------------- */
 #app-shell[data-tab="timetable"] { --hero-h: 160px; }
-#view-timetable .ac-body { display: flex; flex-direction: column; min-height: calc(100dvh - 215px); }
 .tt-bar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; padding: 13px; border-radius: 22px; background: var(--card-bg); box-shadow: 0 14px 30px -18px rgba(11,59,64,.6); }
 .tt-bar div { flex: 1; min-width: 0; }
 .tt-bar h2 { font-size: 19px; font-weight: 700; line-height: 1.3; overflow-wrap: anywhere; }
@@ -213,7 +216,6 @@ div.ac-li { cursor: default; }
 .tt-free { display: flex; align-items: center; gap: 8px; padding: 3px 8px; font-size: 11px; color: var(--text-sub); }
 .tt-free::before, .tt-free::after { content: ''; flex: 1; border-top: 1px dashed #cfdfdb; }
 .dark :is(.tt-free::before, .tt-free::after) { border-color: rgba(255,255,255,.15); }
-#view-timetable .ac-fab:not(.hidden) { margin-top: auto; }
 .ac-fab.hidden { display: none; }
 .ac-sheet > p { margin-top: 2px; font-size: 12.5px; color: rgba(255,255,255,.75); }
 .tt-pick { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 6px; }

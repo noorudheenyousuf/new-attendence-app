@@ -205,8 +205,6 @@
 .brd-box .brd-where, .brd-box p { color: var(--text-sub); }
 .brd-box p { margin-top: 4px; font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
 .brd { padding-bottom: 14px; }
-.brd-dock { position: sticky; bottom: 6px; z-index: 5; display: flex; justify-content: flex-end; align-items: center; gap: 10px; pointer-events: none; }
-.brd-dock button { pointer-events: auto; }
 .pg-head > span { display: flex; gap: 8px; }
 .pg-none .pg-icon { margin: 12px auto 0; }
 .brd-add:not(.hidden) { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 19px; color: #fff; background: var(--cta); box-shadow: 0 14px 24px -8px #12796f; }
