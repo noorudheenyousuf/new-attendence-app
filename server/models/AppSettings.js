@@ -45,6 +45,13 @@ const appSettingsSchema = new mongoose.Schema({
     type: Array,
     default: []
   },
+  // First class of the course that ends with Class 10 (reports can show the whole course together)
+  juniorCourseStart: {
+    type: Number,
+    default: 6,
+    min: 1,
+    max: 9
+  },
   currentAcademicYear: {
     type: String,
     default: '2026-27',

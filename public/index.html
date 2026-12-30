@@ -16,12 +16,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=27">
+  <link rel="stylesheet" href="/css/style.css?v=28">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=23">
   <link rel="stylesheet" href="/css/home.css?v=31">
-  <link rel="stylesheet" href="/css/pages.css?v=1">
+  <link rel="stylesheet" href="/css/pages.css?v=2">
   <script>
     (function() {
       try {
@@ -328,117 +328,29 @@
       </section>
 
       <!-- 2. REPORT VIEW -->
-      <section id="view-report" class="hidden space-y-3.5">
-        <!-- Unified Attractive Themed Header & Controls Container -->
-        <div class="bg-gradient-to-br from-[#245b70]/25 via-[#245b70]/15 to-[var(--card-bg)] dark:from-[#245b70]/35 dark:via-[#245b70]/20 dark:to-[var(--card-bg)] p-4 sm:p-5 rounded-3xl border border-[#245b70]/35 dark:border-[#245b70]/40 shadow-md space-y-3.5 transition-all">
-          
-          <!-- Top Row: Title, Icon & Print Action Button -->
-          <div class="flex items-center justify-between gap-2.5">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-8 h-8 rounded-xl bg-[#245b70] text-white flex items-center justify-center shadow-xs flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>
-              </div>
-              <div class="min-w-0">
-                <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight truncate">Class Report</h2>
-                <p class="text-[11px] text-[var(--text-sub)] font-semibold truncate">Attendance summaries & printable sheets</p>
-              </div>
-            </div>
-
-            <!-- Print Button (Hidden initially until class & subject selected) -->
-            <button id="btn-print-report" onclick="printReport()" class="touch-btn px-3.5 py-1.5 custom-gradient-btn text-xs font-bold rounded-xl flex items-center gap-1.5 shadow-sm hover:shadow transition active:scale-95 flex-shrink-0 hidden">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"></polyline><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path><rect x="6" y="14" width="12" height="8"></rect></svg>
-              <span>Print Sheet</span>
-            </button>
+      <section id="view-report" class="hidden pg-view">
+        <!-- Filled by js/report.js -->
+        <div class="pg-top rep-top">
+          <div class="rep-picks">
+            <label class="rep-pick"><select id="report-class" aria-label="Class" onchange="handleReportClassChange()"><!-- Populated via loadClasses() --></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+            <label class="rep-pick"><select id="report-subject" aria-label="Subject" onchange="handleReportSubjectChange()"><!-- Populated via loadSubjects() with ONLY main names --></select><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></label>
+            <button type="button" id="report-period-btn" class="rep-period hidden" onclick="openReportPeriodSheet()"><span id="report-period-label"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
           </div>
-
-          <!-- Filters: Row 1 (Class & Subject), Row 2 (Year & Month) -->
-          <div class="space-y-2 pt-0.5">
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="report-class" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1 uppercase tracking-wide">Class</label>
-                <select id="report-class" onchange="handleReportClassChange()" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-                  <!-- Populated via loadClasses() -->
-                </select>
-              </div>
-
-              <div>
-                <label for="report-subject" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1 uppercase tracking-wide">Subject</label>
-                <select id="report-subject" onchange="handleReportSubjectChange()" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-                  <!-- Populated via loadSubjects() with ONLY main names -->
-                </select>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-2 gap-2">
-              <div>
-                <label for="report-year" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1 uppercase tracking-wide">Year</label>
-                <select id="report-year" onchange="handleReportFilterChange()" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-                  <option value="all">All Years</option>
-                  <option value="2024">2024</option>
-                  <option value="2025">2025</option>
-                  <option value="2026">2026</option>
-                  <option value="2027">2027</option>
-                  <option value="2028">2028</option>
-                </select>
-              </div>
-
-              <div>
-                <label for="report-period" class="block text-[11px] font-bold text-[var(--text-sub)] mb-1 uppercase tracking-wide">Month</label>
-                <select id="report-period" onchange="handleReportFilterChange()" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] shadow-2xs">
-                  <option value="all-year">All Months</option>
-                  <option value="1">January</option>
-                  <option value="2">February</option>
-                  <option value="3">March</option>
-                  <option value="4">April</option>
-                  <option value="5">May</option>
-                  <option value="6">June</option>
-                  <option value="7">July</option>
-                  <option value="8">August</option>
-                  <option value="9">September</option>
-                  <option value="10">October</option>
-                  <option value="11">November</option>
-                  <option value="12">December</option>
-                </select>
-              </div>
-            </div>
+          <div id="report-summary" class="hidden">
+            <div class="rep-big"><strong id="report-average">–</strong><p><span>class average</span><b id="report-sessions">0</b> <span>sessions</span></p></div>
+            <div id="report-bars" class="rep-bars"></div>
           </div>
         </div>
 
-        <!-- Report Placeholder Container (Shown before selecting class & subject) -->
-        <div id="report-placeholder">
-          <!-- Populated via renderReportPlaceholder() -->
-        </div>
-
-        <!-- Printable Table -->
-        <div id="printable-report" class="bg-[var(--card-bg)] p-3 rounded-2xl border border-[var(--border-color)] shadow-sm space-y-2.5 hidden">
-          <div class="border-b border-[var(--border-color)] pb-2 flex justify-between items-center">
-            <div>
-              <h3 class="font-black text-xs sm:text-sm text-[var(--text-main)]">Class Attendance Sheet</h3>
-              <p class="text-[11px] text-[var(--text-sub)]">Detailed session logs & status</p>
-            </div>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800" id="report-class-avg">Class Avg: --</span>
-          </div>
-
-          <!-- Table: Roll No solid badge, Student Name, Sessions, Present, Absent, Late, Percent, Action: "Log" -->
-          <div class="overflow-x-auto">
-            <table class="w-full text-left text-xs whitespace-nowrap">
-              <thead>
-                <tr class="border-b border-[var(--border-color)] text-[var(--text-sub)] font-bold uppercase text-[11px]">
-                  <th class="py-2 px-1.5">Roll</th>
-                  <th class="py-2 px-2">Student Name</th>
-                  <th class="py-2 px-1 text-center">Sessions</th>
-                  <th class="py-2 px-1 text-center text-emerald-600">Present</th>
-                  <th class="py-2 px-1 text-center text-rose-600">Absent</th>
-                  <th class="py-2 px-1 text-center text-amber-600">Leave</th>
-                  <th class="py-2 px-1 text-center">Percent</th>
-                  <th class="py-2 px-1.5 text-center">Status</th>
-                  <th class="py-2 px-1.5 text-center no-print">Action</th>
-                </tr>
-              </thead>
-              <tbody id="report-table-body" class="divide-y divide-[var(--border-color)] font-medium text-[var(--text-main)]">
-                <!-- Populated via loadReport() -->
-              </tbody>
-            </table>
+        <div class="pg-body">
+          <div id="report-placeholder"></div>
+          <div id="report-content" class="hidden">
+            <div id="report-groups" class="pg-card rep-groups"></div>
+            <div id="report-attention"></div>
+            <div class="pg-head"><h3 id="report-list-title">All students</h3>
+              <button type="button" id="report-show-all" class="pg-link" onclick="filterReport('')" hidden>Show all</button>
+              <button type="button" id="btn-print-report" class="rep-print" onclick="printReport()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v8H6z"/></svg><span>Print sheet</span></button></div>
+            <div id="report-table-body" class="pg-card rep-list"></div>
           </div>
         </div>
       </section>
@@ -1120,6 +1032,17 @@
                   <input type="checkbox" id="admin-toggle-student-print" onchange="handleAdminToggleStudentPrint(this.checked)" checked>
                   <span class="switch-slider"></span>
                 </label>
+              </div>
+
+              <!-- First class of the course that ends with Class 10 -->
+              <div class="flex items-center justify-between gap-3 pt-2.5 border-t border-[var(--border-color)]">
+                <div class="min-w-0 flex-1">
+                  <div class="text-xs font-bold text-[var(--text-main)]">Junior course starts from</div>
+                  <div class="text-[11px] text-[var(--text-sub)] mt-0.5">Reports can show the whole course up to Class 10 together</div>
+                </div>
+                <select id="admin-junior-course-start" aria-label="Junior course starts from" onchange="handleAdminCourseStart(this.value)" class="touch-input flex-shrink-0 bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
+                  <option value="5">Class 5</option><option value="6">Class 6</option><option value="7">Class 7</option><option value="8">Class 8</option>
+                </select>
               </div>
             </div>
         </div>
@@ -6694,11 +6617,12 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js"></script>
-  <script src="/js/api.js"></script>
-  <script src="/js/app.js?v=28"></script>
+  <script src="/js/i18n.js?v=2"></script>
+  <script src="/js/api.js?v=2"></script>
+  <script src="/js/app.js?v=29"></script>
   <script src="/js/home.js?v=26"></script>
-  <script src="/js/pages.js?v=1"></script>
+  <script src="/js/pages.js?v=2"></script>
+  <script src="/js/report.js?v=1"></script>
   <script src="/js/workspace.js"></script>
   <script src="/js/promotion.js"></script>
   <script src="/js/guide-pdf.js"></script>

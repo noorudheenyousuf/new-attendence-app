@@ -13,6 +13,7 @@ const staffMiddleware = require('../middleware/staff');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const { getJwtSecret } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
+const { attendancePercent } = require('../utils/attendancePercent');
 const { normalizeStudentId, studentIdVariants, moveStudentRecords } = require('../utils/studentId');
 
 async function canModifyPublicStudent(user) {
@@ -145,10 +146,15 @@ async function attachAttendanceStatsToStudents(studentsList) {
     const { sessions, present, absent, leave } = stats.get(statsKey(st.isPrivate, st.ownerEmail, st.studentId)) ||
       { sessions: 0, present: 0, absent: 0, leave: 0 };
     if (sessions > 0) {
-      const percentage = Number(((present / sessions) * 100).toFixed(1));
-      st.attendance = Math.round((present / sessions) * 100);
+      const percentage = attendancePercent(present, absent);
       st.sessions = { total: sessions, present, absent, leave };
-      st.attendancePercentage = percentage;
+      if (percentage === null) {
+        delete st.attendance;
+        delete st.attendancePercentage;
+      } else {
+        st.attendance = Math.round(percentage);
+        st.attendancePercentage = percentage;
+      }
       st.attendanceSessions = sessions;
       st.attendancePresent = present;
       st.attendanceAbsent = absent;

@@ -263,3 +263,44 @@ test('class subjects without a record are created once, and reading subjects wri
   assert.equal(await Subject.countDocuments(), 3);
   assert.equal((await Subject.findOne({ name: 'maths' })).subjectCode, 'M1');
 });
+
+test('approved leave does not lower the percentage', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  const st = await student();
+  await student({ studentId: 2001, name: 'Always on leave', roll: 2 });
+  const add = (day, status) => Attendance.create({ date: `2026-01-0${day}`, class: 'Class 10', records: [{ studentId: 2000, status }, { studentId: 2001, status: 'L' }] });
+  await add(1, 'P'); await add(2, 'P'); await add(3, 'P'); await add(4, 'A'); await add(5, 'L');
+  const { body } = await admin.as.get('/api/reports/class?class=Class 10').expect(200);
+  assert.deepEqual(body.data.map(r => [r.percent, r.sessions, r.leave]), [[75, 5, 1], [null, 5, 5]]);
+  assert.equal(Number(body.summary.classAverage), 75);
+  const one = (await admin.as.get(`/api/students/${st._id}`).expect(200)).body.data;
+  assert.deepEqual([one.attendancePercentage, one.attendanceSessions], [75, 5]);
+});
+
+test('monthly report follows the students into their earlier classes', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  const teacher = await makeUser('teacher', 'Teacher One');
+  await student({ class: 'BS2' });
+  await student({ studentId: 2001, name: 'Other class', class: 'BS1' });
+  await student({ studentId: 2000, name: 'Private twin', class: 'BS2', isPrivate: true, ownerEmail: 'other@example.test' });
+  const add = (date, cls, records, extra = {}) => Attendance.create({ date, class: cls, subject: 'Fiqh', records, ...extra });
+  await add('2025-11-03', 'BS1', [{ studentId: 2000, status: 'A' }, { studentId: 2001, status: 'P' }]);
+  await add('2026-06-01', 'BS2', [{ studentId: '2000', status: 'P' }]);
+  await add('2026-06-02', 'BS2', [{ studentId: 2000, status: 'L' }], { subject: 'Quran' });
+  await add('2026-06-03', 'BS2', [{ studentId: 2000, status: 'A' }], { isPrivate: true, ownerEmail: 'other@example.test' });
+  const get = async (who, q) => (await who.as.get(`/api/reports/months?class=bs2${q}`).expect(200)).body.data;
+  const sum = rows => rows.counts.map(c => [c.month, c.class, c.present, c.absent, c.leave].join()).sort();
+
+  const all = await get(teacher, '');
+  assert.equal(all.length, 1);
+  const perMonth = {};
+  for (const c of all[0].counts) { const m = perMonth[c.month + c.class] ||= [0, 0, 0]; m[0] += c.present; m[1] += c.absent; m[2] += c.leave; }
+  assert.deepEqual(perMonth, { '2025-11BS1': [0, 1, 0], '2026-06BS2': [1, 0, 1] });
+  assert.deepEqual(sum((await get(teacher, '&year=2025'))[0]), ['2025-11,BS1,0,1,0']);
+  assert.deepEqual(sum((await get(teacher, '&subject=quran'))[0]), ['2026-06,BS2,0,0,1']);
+  const twin = (await get(admin, '')).find(r => r.name === 'Private twin');
+  assert.deepEqual(sum(twin), ['2026-06,BS2,0,1,0']);
+  await teacher.as.get('/api/reports/months').expect(400);
+  await teacher.as.get('/api/reports/months?class=BS2&year=20x6').expect(400);
+  await request(app).get('/api/reports/months?class=BS2').expect(401);
+});

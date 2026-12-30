@@ -48,7 +48,7 @@ router.use(adminMiddleware);
 // @desc    Update App Name & School Name & Permissions & App Logo
 router.put('/settings', async (req, res) => {
   try {
-    const { appName, schoolName, appLogo, headerActionButton, allowNonAdminEditDelete, showTeachersTabToAll, allowStudentDetailsPrint, studentFormFields, currentAcademicYear } = req.body;
+    const { appName, schoolName, appLogo, headerActionButton, allowNonAdminEditDelete, showTeachersTabToAll, allowStudentDetailsPrint, studentFormFields, currentAcademicYear, juniorCourseStart } = req.body;
     let settings = await AppSettings.findOne();
     if (!settings) {
       settings = new AppSettings();
@@ -65,6 +65,7 @@ router.put('/settings', async (req, res) => {
     if (allowNonAdminEditDelete !== undefined) settings.allowNonAdminEditDelete = Boolean(allowNonAdminEditDelete);
     if (showTeachersTabToAll !== undefined) settings.showTeachersTabToAll = Boolean(showTeachersTabToAll);
     if (allowStudentDetailsPrint !== undefined) settings.allowStudentDetailsPrint = Boolean(allowStudentDetailsPrint);
+    if (Number.isInteger(juniorCourseStart) && juniorCourseStart >= 1 && juniorCourseStart <= 9) settings.juniorCourseStart = juniorCourseStart;
     if (currentAcademicYear !== undefined && String(currentAcademicYear).trim()) {
       settings.currentAcademicYear = String(currentAcademicYear).trim();
     }

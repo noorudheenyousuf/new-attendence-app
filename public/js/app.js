@@ -608,12 +608,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       renderTeachersList();
       renderAttendancePlaceholder(); // Deferred: Show placeholder on initial load instead of auto-loading roster
 
-      // Set default year and month to current date for reports
-      const initDate = new Date();
-      const repYearEl = document.getElementById('report-year');
-      const repPeriodEl = document.getElementById('report-period');
-      if (repYearEl) repYearEl.value = initDate.getFullYear().toString();
-      if (repPeriodEl) repPeriodEl.value = 'all-year'; // Default to "All Months"
       renderReportPlaceholder(); // Deferred: Show placeholder on initial load instead of auto-loading report
 
       await loadActivityLogs();
@@ -1652,6 +1646,7 @@ async function loadAppSettings() {
         printToggle.checked = res.data.allowStudentDetailsPrint !== false;
       }
       _applyStudentPrintButtonVisibility();
+      showCourseSetting();
       applyDashboardSectionVisibility();
       applyHeaderButtonPreference();
 
@@ -2524,25 +2519,6 @@ function updateReportSubjectsDropdown(selectedClassName) {
   }
 }
 
-async function handleReportClassChange() {
-  const repClassEl = document.getElementById('report-class');
-  const selectedClass = repClassEl ? repClassEl.value : '';
-  reportReadyToLoad = true;
-  updateReportSubjectsDropdown(selectedClass);
-  await loadReport();
-}
-
-async function handleReportSubjectChange() {
-  reportReadyToLoad = true;
-  await loadReport();
-}
-
-async function handleReportFilterChange() {
-  if (reportReadyToLoad) {
-    await loadReport();
-  }
-}
-
 function populateSubjectDropdowns() {
   const selClassEl = document.getElementById('sel-class');
   const targetClass = selClassEl ? selClassEl.value : currentClass;
@@ -3100,56 +3076,6 @@ async function deleteSubject(id, name) {
 
 // ================= ATTENDANCE ROSTER =================
 // The roster is drawn in pages.js
-function renderReportPlaceholder() {
-  const container = document.getElementById('report-placeholder');
-  if (!container) return;
-
-  const isMl = (typeof getAppLanguage === 'function' ? getAppLanguage() : (localStorage.getItem('app_language') || 'en')) === 'ml';
-  const title = isMl ? 'ക്ലാസും വിഷയവും തിരഞ്ഞെടുക്കുക' : 'Select Class & Subject';
-  const desc = isMl ? 'മുകളിൽ ക്ലാസും വിഷയവും തിരഞ്ഞെടുത്താൽ റിപ്പോർട്ട് കാണാം.' : 'Choose a class and subject from the filters above to generate full attendance analytics and sheets.';
-  const badge = isMl ? 'മുകളിൽ തിരഞ്ഞെടുക്കുക' : 'Choose class & subject above';
-
-  container.innerHTML = `
-    <div class="flex flex-col items-center justify-center py-12 px-6 bg-[var(--card-bg)] rounded-3xl border border-[var(--border-color)] text-center shadow-xs my-1 relative overflow-hidden transition-all duration-300">
-      <!-- Standard Crisp Analytics / Bar-Chart Badge with Ambient Ring -->
-      <div class="relative flex items-center justify-center w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-[#245b70]/10 dark:bg-cyan-500/10 border border-[#245b70]/20 dark:border-cyan-400/20 ring-8 ring-[#245b70]/5 dark:ring-cyan-500/5 shadow-inner mb-4 transition-transform hover:scale-105 duration-300">
-        <svg class="w-8 h-8 sm:w-9 sm:h-9 text-[#245b70] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <line x1="18" y1="20" x2="18" y2="10"></line>
-          <line x1="12" y1="20" x2="12" y2="4"></line>
-          <line x1="6" y1="20" x2="6" y2="14"></line>
-          <path d="M3 20h18"></path>
-        </svg>
-      </div>
-      <h3 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight mb-1.5" data-i18n="placeholder_select_class_subject">${title}</h3>
-      <p class="text-xs sm:text-sm text-[var(--text-sub)] font-medium max-w-xs leading-relaxed mx-auto" data-i18n="placeholder_rep_desc">
-        ${desc}
-      </p>
-      <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--bg-page)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-sub)] mt-4 select-none">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#245b70] dark:bg-cyan-400 animate-pulse"></span>
-        <span data-i18n="placeholder_choose_badge">${badge}</span>
-      </div>
-    </div>
-  `;
-
-  _toggleReportControls(false);
-}
-
-function _toggleReportControls(show) {
-  const tableEl = document.getElementById('printable-report');
-  const printBtn = document.getElementById('btn-print-report');
-  const placeholderEl = document.getElementById('report-placeholder');
-
-  if (show) {
-    if (placeholderEl) placeholderEl.classList.add('hidden');
-    if (tableEl) tableEl.classList.remove('hidden');
-    if (printBtn) printBtn.classList.remove('hidden');
-  } else {
-    if (placeholderEl) placeholderEl.classList.remove('hidden');
-    if (tableEl) tableEl.classList.add('hidden');
-    if (printBtn) printBtn.classList.add('hidden');
-  }
-}
-
 let attendanceDirty = false;      // Marks changed since the last load or save
 let attendanceLoadedFor = null;   // The date, class and subject shown in the list
 let attendanceLoadToken = 0;
@@ -3329,97 +3255,6 @@ async function deleteCurrentAttendance() {
   }
 }
 
-// ================= REPORT PAGE =================
-// USER DIRECTIVE:
-// "in report page
-// roll no with rounded sqaure border solid background
-// student name,sessins,present,absent,late,percent,
-// action .....under of it a button named log when click it shows the date period present status etc"
-// "only show main name in filters not in the bracket"
-async function loadReport() {
-  if (!reportReadyToLoad) {
-    renderReportPlaceholder();
-    return;
-  }
-
-  const repClassEl = document.getElementById('report-class');
-  const repYearEl = document.getElementById('report-year');
-  const repPeriodEl = document.getElementById('report-period');
-  const repSubEl = document.getElementById('report-subject');
-
-  const repClass = repClassEl ? repClassEl.value : (currentClass || 'Class 10');
-  const repYear = repYearEl ? repYearEl.value : 'all';
-  const repPeriod = repPeriodEl ? repPeriodEl.value : 'all-year';
-  const repSubject = repSubEl ? repSubEl.value : 'whole';
-
-  try {
-    const res = await API.getClassReport(repClass, repYear, repPeriod, repSubject);
-    if (res.success) {
-      _toggleReportControls(true);
-      renderReportTable(res.data, res.summary);
-    }
-  } catch (error) {
-    console.log('[Report Load]', error);
-  }
-}
-
-function renderReportTable(data, summary) {
-  const tbody = document.getElementById('report-table-body');
-  const avgEl = document.getElementById('report-class-avg');
-  if (avgEl && summary) {
-    avgEl.innerText = summary.classAverage === null ? 'Class Avg: No data' : `Class Avg: ${summary.classAverage}%`;
-  }
-  if (!tbody) return;
-
-  if (!data || data.length === 0) {
-    tbody.innerHTML = `<tr><td colspan="9" class="py-6 text-center text-xs text-[var(--text-sub)]">No attendance records found for this selection.</td></tr>`;
-    return;
-  }
-
-  tbody.innerHTML = data.map(row => {
-    const effStatus = row.status || (row.percent >= 90 ? 'Excellent' : row.percent >= 75 ? 'Regular' : row.percent >= 60 ? 'Warning' : 'Critical');
-    const badgeClass =
-      effStatus === 'No data' ? 'bg-slate-500/15 text-[var(--text-sub)]' :
-      effStatus === 'Excellent' ? 'status-excellent' :
-      effStatus === 'Regular' ? 'status-regular' :
-      effStatus === 'Warning' ? 'status-warning' : 'status-critical';
-
-    return `
-    <tr>
-      <td class="py-2.5 px-2">
-        <!-- Roll No with rounded square border solid background -->
-        <span class="inline-flex items-center justify-center w-8 h-8 rounded-xl bg-[#245b70] text-white font-black text-xs shadow-sm">
-          ${row.roll}
-        </span>
-      </td>
-      <td class="py-2.5 px-2 font-bold">
-        <div class="flex items-center gap-2">
-          <img src="${isCustomPhoto(row.photoUrl) ? escapeHtml(row.photoUrl) : getInitialsAvatar(row.name, '245b70')}" onclick="openStudentDetailsModal('${escapeQuotes(String(row.studentId))}')" title="Click photo to view student profile" class="w-7 h-7 rounded-lg object-cover border border-[#245b70] shadow-sm cursor-pointer hover:scale-110 active:scale-95 transition">
-          <div>${escapeHtml(row.name)}</div>
-        </div>
-      </td>
-      <td class="py-2.5 px-1.5 text-center font-bold">${row.sessions}</td>
-      <td class="py-2.5 px-1.5 text-center font-bold text-emerald-600">${row.present}</td>
-      <td class="py-2.5 px-1.5 text-center font-bold text-rose-600">${row.absent}</td>
-      <td class="py-2.5 px-1.5 text-center font-bold text-amber-600">${row.late}</td>
-      <td class="py-2.5 px-1.5 text-center font-black ${row.percent === null ? 'text-[var(--text-sub)]' : row.percent >= 75 ? 'text-emerald-600' : 'text-rose-600'}">
-        ${row.percent === null ? '-' : `${row.percent}%`}
-      </td>
-      <td class="py-2.5 px-1.5 text-center">
-        <!-- Status: Excellent, Regular, Warning, Critical -->
-        <span class="status-badge ${badgeClass}">${escapeHtml(effStatus)}</span>
-      </td>
-      <td class="py-2.5 px-2 text-center no-print">
-        <!-- Action: Button named "Log" -->
-        <button onclick="openStudentLogModal('${escapeQuotes(String(row.studentId))}', '${escapeQuotes(row.name)}', '${escapeQuotes(String(row.roll ?? ''))}')" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-[#245b70]/10 hover:bg-[#245b70] hover:text-white text-[#245b70] transition shadow-sm">
-          Log
-        </button>
-      </td>
-    </tr>
-  `;
-  }).join('');
-}
-
 // Student Log Modal (When clicking "Log")
 // USER DIRECTIVE: "in report of students, in the log button click add in the window also their attendance like....present in green,,,absent in red ....late in yellew present at the top of log window"
 async function openStudentLogModal(studentId, name, roll) {
@@ -3482,26 +3317,6 @@ async function openStudentLogModal(studentId, name, roll) {
 
 function closeStudentLogModal() {
   document.getElementById('modal-student-log').classList.add('hidden');
-}
-
-async function printReport() {
-  const printable = document.getElementById('printable-report');
-  if (!printable || printable.classList.contains('hidden')) {
-    showToast('Please select a class and subject to load a report first.', true);
-    return;
-  }
-
-  const repClass = document.getElementById('report-class')?.value || (currentClass || 'all');
-  const repYear = document.getElementById('report-year')?.value || 'all';
-  const repPeriod = document.getElementById('report-period')?.value || 'all-year';
-  const repSubject = document.getElementById('report-subject')?.value || 'whole';
-
-  await generateAndPrintAttendanceSheet({
-    classVal: repClass,
-    subjectVal: repSubject,
-    yearVal: repYear,
-    monthVal: repPeriod
-  });
 }
 
 // ================= STUDENTS DIRECTORY =================
@@ -5848,7 +5663,8 @@ async function openStudentDetailsModal(studentId) {
         ? Math.round(Number(student.attendancePercentage))
         : undefined);
   if (!spmHas(pv) && Number(ss.total) > 0) {
-    pv = Math.round(((Number(ss.present) || 0) / Number(ss.total)) * 100);
+    pv = attendancePercentOf(Number(ss.present) || 0, Number(ss.absent) || 0);
+    if (pv !== null) pv = Math.round(pv);
   }
 
   let attHtml = '';
@@ -7178,7 +6994,7 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'announcements-board', 'messages'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'announcements-board', 'messages'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   closeHomeSheet();
 
@@ -10482,7 +10298,7 @@ async function executeIndividualAttendancePrint() {
   let presentCount = student.attendancePresent || 0;
   let absentCount = student.attendanceAbsent || 0;
   let leaveCount = student.attendanceLeave || 0;
-  let attPercentage = student.attendancePercentage !== undefined ? student.attendancePercentage : (totalSessions > 0 ? Math.round((presentCount / totalSessions) * 100) : 0);
+  let attPercentage = student.attendancePercentage !== undefined ? student.attendancePercentage : (attendancePercentOf(presentCount, absentCount) ?? 0);
 
   const monthNames = [
     { code: '06', name: 'June' },
@@ -11215,23 +11031,8 @@ function triggerStudentCardsPrint() {
   }, 1000);
 }
 
-window.addEventListener('beforeprint', () => {
-  const isDedicatedPrint = document.body.classList.contains('printing-attendance-sheet') ||
-    document.body.classList.contains('printing-student-roster') ||
-    document.body.classList.contains('printing-timetable') ||
-    document.body.classList.contains('printing-teacher-activity') ||
-    document.body.classList.contains('print-cards-active');
-
-  const reportView = document.getElementById('view-report');
-  const printable = document.getElementById('printable-report');
-  if (!isDedicatedPrint && reportView && !reportView.classList.contains('hidden') && printable && !printable.classList.contains('hidden')) {
-    document.body.classList.add('print-report-active');
-  }
-});
-
 window.addEventListener('afterprint', () => {
   document.body.classList.remove('print-cards-active');
-  document.body.classList.remove('print-report-active');
   document.body.classList.remove('printing-attendance-sheet');
   const printContainer = document.getElementById('attendance-print-sheet');
   if (printContainer) printContainer.innerHTML = '';
@@ -11635,10 +11436,11 @@ async function executeAttendanceExportCSV() {
   }
 }
 
-async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 'whole', yearVal = 'all', monthVal = 'all-year' } = {}) {
+async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 'whole', yearVal = 'all', monthVal = 'all-year', report = null } = {}) {
   try {
     showToast('Preparing A4 Attendance Sheet...');
-    const res = await API.getClassReport(classVal, yearVal, monthVal, subjectVal);
+    const res = report || await API.getClassReport(classVal, yearVal, monthVal, subjectVal);
+    const columns = (report && report.columns) || [];
     const data = (res && res.data) ? res.data : [];
 
     if (!data || data.length === 0) {
@@ -11658,104 +11460,75 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
     const subjectDisplay = (subjectVal === 'whole' || subjectVal === 'all') ? 'All Subjects' : subjectVal;
     const classDisplay = (classVal === 'all') ? 'All Classes' : classVal;
     const yearDisplay = (yearVal === 'all') ? 'All Years' : yearVal;
+    const periodDisplay = report ? report.period : `${monthDisplay} ${yearDisplay}`;
 
     const schoolTitle = (appSettings && appSettings.schoolName)
       ? appSettings.schoolName
       : (appSettings && appSettings.appName ? appSettings.appName : 'REGISTERLY');
 
     const totalStudents = data.length;
-    const totalSessions = data[0]?.sessions || (res.summary?.totalSessions || 0);
+    const totalSessions = report ? report.summary.totalSessions : (data[0]?.sessions || (res.summary?.totalSessions || 0));
     const avgPercent = res.summary.classAverage;
-
-    const totalPresent = data.reduce((acc, r) => acc + (r.present || 0), 0);
-    const totalAbsent = data.reduce((acc, r) => acc + (r.absent || 0), 0);
-    const totalLeave = data.reduce((acc, r) => acc + (r.leave || r.late || 0), 0);
 
     const printContainer = document.getElementById('attendance-print-sheet');
     if (!printContainer) return;
 
     const dateStr = new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
-    let html = `
-      <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff;">
-        <!-- Header -->
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #245b70; padding-bottom: 6px; margin-bottom: 8px;">
-          <div>
-            <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #245b70; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>
-            <h2 style="font-size: 11px; font-weight: 700; margin: 1px 0 0; color: #334155;">MONTHLY ATTENDANCE REPORT</h2>
+    const statusColors = { Excellent: '#15803d', Regular: '#1d4ed8', Warning: '#b45309', Critical: '#b91c1c', 'No data': '#64748b' };
+    const statusOf = row => row.status || reportStatusOf(row.percent);
+    const logo = (appSettings && appSettings.appLogo) || '/icons/mamba-logo.png';
+    const th = (text, align = 'center', width = '') => `<th style="padding: 6px 5px; text-align: ${align}; ${width ? `width: ${width};` : ''} font-size: 9pt; font-weight: 700; color: #0f172a; border-bottom: 2px solid #245b70;">${text}</th>`;
+    const td = (text, style = '') => `<td style="padding: 5px; text-align: center; font-size: 10pt; ${style}">${text}</td>`;
+    const fact = (label, value) => `<div><div style="font-size: 8.5pt; color: #475569;">${label}</div><div style="font-size: 12pt; font-weight: 700; color: #0f172a;">${value}</div></div>`;
+
+    const html = `
+      <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 8px 12px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
+        <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid #245b70;">
+          <img src="${escapeHtml(logo)}" alt="" style="width: 46px; height: 46px; object-fit: contain;">
+          <div style="flex: 1;">
+            <h1 style="font-size: 16pt; font-weight: 800; margin: 0; color: #245b70;">${escapeHtml(schoolTitle)}</h1>
+            <h2 style="font-size: 11pt; font-weight: 600; margin: 2px 0 0; color: #334155;">Attendance report</h2>
           </div>
-          <div style="text-align: right; font-size: 10px; color: #64748b; font-weight: 600; line-height: 1.3;">
-            <div>Class: <b style="color:#0f172a;">${escapeHtml(classDisplay)}</b></div>
-            <div>Subject: <b style="color:#0f172a;">${escapeHtml(subjectDisplay)}</b></div>
-            <div>Period: <b style="color:#0f172a;">${escapeHtml(monthDisplay)} ${escapeHtml(yearDisplay)}</b></div>
-            <div>Printed: ${dateStr}</div>
-          </div>
+          <div style="text-align: right; font-size: 9pt; color: #475569;">Printed ${dateStr}</div>
         </div>
 
-        <!-- KPI Summary Cards (Compact) -->
-        <div style="display:grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 8px;">
-          <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
-            <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Average Attendance</div>
-            <div style="font-size: 12pt; font-weight: 900; color: #245b70; margin-top: 1px;">${avgPercent === null ? "No data" : `${avgPercent}%`}</div>
-          </div>
-          <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
-            <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Students</div>
-            <div style="font-size: 12pt; font-weight: 900; color: #0f172a; margin-top: 1px;">${totalStudents}</div>
-          </div>
-          <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
-            <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Sessions</div>
-            <div style="font-size: 12pt; font-weight: 900; color: #0f172a; margin-top: 1px;">${totalSessions}</div>
-          </div>
-          <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
-            <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Present / Absent / Leave</div>
-            <div style="font-size: 10.5pt; font-weight: 900; color: #0f172a; margin-top: 2px;">
-              <span style="color:#16a34a;">${totalPresent}</span> / <span style="color:#dc2626;">${totalAbsent}</span> / <span style="color:#d97706;">${totalLeave}</span>
-            </div>
-          </div>
+        <div style="display: flex; justify-content: space-between; gap: 14px; padding: 10px 2px;">
+          ${fact('Class', escapeHtml(classDisplay))}
+          ${fact('Subject', escapeHtml(subjectDisplay))}
+          ${fact('Period', escapeHtml(periodDisplay))}
+          ${fact('Students', totalStudents)}
+          ${fact('Total sessions', totalSessions)}
+          ${fact('Class average', avgPercent === null ? 'No data' : `${avgPercent}%`)}
         </div>
 
-        <!-- Attendance Table -->
-        <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt;">
+        <table style="width: 100%; border-collapse: collapse;">
           <thead>
-            <tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1.5px solid #64748b;">
-              <th style="padding: 4px 6px; text-align: center; width: 40px; font-size: 8.5pt; font-weight: 800;">Roll</th>
-              <th style="padding: 4px 6px; text-align: left; font-size: 8.5pt; font-weight: 800;">Student Name</th>
-              <th style="padding: 4px 4px; text-align: center; width: 55px; font-size: 8.5pt; font-weight: 800;">Sessions</th>
-              <th style="padding: 4px 4px; text-align: center; width: 55px; font-size: 8.5pt; font-weight: 800; color: #16a34a;">Present</th>
-              <th style="padding: 4px 4px; text-align: center; width: 55px; font-size: 8.5pt; font-weight: 800; color: #dc2626;">Absent</th>
-              <th style="padding: 4px 4px; text-align: center; width: 50px; font-size: 8.5pt; font-weight: 800; color: #d97706;">Leave</th>
-              <th style="padding: 4px 4px; text-align: center; width: 60px; font-size: 8.5pt; font-weight: 800;">Percent</th>
-              <th style="padding: 4px 6px; text-align: center; width: 70px; font-size: 8.5pt; font-weight: 800;">Status</th>
+            <tr style="background: #eaf2f4;">
+              ${th('Roll', 'center', '34px')}${th('Student', 'left')}${columns.map(c => th(escapeHtml(c))).join('')}${th('Total')}${th('Present')}${th('Absent')}${th('Leave')}${th('Percent')}${th('Status', 'center', '66px')}
             </tr>
           </thead>
           <tbody>
-            ${data.map((row, idx) => {
-              const effStatus = row.status || (row.percent >= 90 ? 'Excellent' : row.percent >= 75 ? 'Regular' : row.percent >= 60 ? 'Warning' : 'Critical');
-              const statusColor = effStatus === 'No data' ? '#64748b' : effStatus === 'Excellent' ? '#16a34a' : effStatus === 'Regular' ? '#2563eb' : effStatus === 'Warning' ? '#d97706' : '#dc2626';
-              return `
-                <tr style="border-bottom: 1px solid #e2e8f0; ${idx % 2 === 1 ? 'background-color: #fafafa;' : ''}">
-                  <td style="padding: 3px 6px; text-align: center; font-weight: 700; font-size: 8.5pt;">${row.roll !== undefined ? row.roll : '-'}</td>
-                  <td style="padding: 3px 6px; text-align: left; font-weight: 700; font-size: 8.5pt;">${escapeHtml(row.name || '-')}</td>
-                  <td style="padding: 3px 4px; text-align: center; font-size: 8.5pt;">${row.sessions !== undefined ? row.sessions : 0}</td>
-                  <td style="padding: 3px 4px; text-align: center; font-weight: 700; color: #16a34a; font-size: 8.5pt;">${row.present !== undefined ? row.present : 0}</td>
-                  <td style="padding: 3px 4px; text-align: center; font-weight: 700; color: #dc2626; font-size: 8.5pt;">${row.absent !== undefined ? row.absent : 0}</td>
-                  <td style="padding: 3px 4px; text-align: center; color: #d97706; font-size: 8.5pt;">${row.leave !== undefined ? row.leave : (row.late !== undefined ? row.late : 0)}</td>
-                  <td style="padding: 3px 4px; text-align: center; font-weight: 800; font-size: 8.5pt;">${row.percent === null ? '-' : `${row.percent}%`}</td>
-                  <td style="padding: 3px 6px; text-align: center; font-weight: 700; color: ${statusColor}; font-size: 8.5pt;">${effStatus}</td>
-                </tr>
-              `;
-            }).join('')}
+            ${data.map((row, idx) => `
+                <tr style="border-bottom: 1px solid #cbd5e1; ${idx % 2 === 1 ? 'background: #f6f9fa;' : ''}">
+                  ${td(row.roll ?? '-', 'color: #475569;')}
+                  ${td(escapeHtml(row.name || '-'), 'text-align: left; font-weight: 700;')}
+                  ${columns.map((_, i) => td(row.parts[i] === null ? '-' : `${Math.round(row.parts[i])}%`, 'color: #475569;')).join('')}
+                  ${td(row.sessions || 0)}
+                  ${td(row.present || 0)}
+                  ${td(row.absent || 0, row.absent ? 'color: #b91c1c; font-weight: 700;' : '')}
+                  ${td(row.leave ?? row.late ?? 0)}
+                  ${td(row.percent === null ? '-' : `${row.percent}%`, 'font-weight: 800;')}
+                  ${td(statusOf(row), `font-weight: 700; font-size: 9pt; color: ${statusColors[statusOf(row)]};`)}
+                </tr>`).join('')}
           </tbody>
         </table>
 
-        <!-- Sign-off Footer -->
-        <div style="margin-top: 16px; display: flex; justify-content: space-between; font-size: 9.5pt; color: #475569; page-break-inside: avoid; break-inside: avoid;">
-          <div style="border-top: 1px dashed #94a3b8; width: 180px; padding-top: 4px; text-align: center;">
-            Class Teacher Signature
-          </div>
-          <div style="border-top: 1px dashed #94a3b8; width: 180px; padding-top: 4px; text-align: center;">
-            Principal / Head Signature
-          </div>
+        <p style="margin: 8px 2px 0; font-size: 8.5pt; color: #475569;">Excellent 90% and up, Regular 75 to 89%, Warning 60 to 74%, Critical below 60%. Leave does not lower the percentage.</p>
+
+        <div style="margin-top: 44px; display: flex; justify-content: space-between; font-size: 10pt; color: #334155; page-break-inside: avoid; break-inside: avoid;">
+          <div style="border-top: 1px solid #64748b; width: 190px; padding-top: 5px; text-align: center;">Class teacher</div>
+          <div style="border-top: 1px solid #64748b; width: 190px; padding-top: 5px; text-align: center;">Principal</div>
         </div>
       </div>
     `;

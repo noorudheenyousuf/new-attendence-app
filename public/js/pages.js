@@ -16,6 +16,7 @@ const PAGE_ICONS = {
   down: '<path d="M6 9l6 6 6-6"/>',
   seen: '<path d="M1 13l5 5L17 7M12 16l2 2L23 8"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
+  chart: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
   clipboard: '<rect x="4" y="4" width="16" height="18" rx="2.5"/><path d="M9 2h6v4H9zM9 14l2 2 4-4"/>'
 };
 const PAGE_TONES = ['blue', 'orange', 'teal', 'purple', 'pink', 'navy'];

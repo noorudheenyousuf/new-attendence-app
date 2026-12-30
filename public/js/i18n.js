@@ -1392,7 +1392,48 @@ const APP_PHRASES_ML = {
   "No attendance records found for selected filters": "ഹാജർ വിവരങ്ങളില്ല",
   "Student information not found": "വിദ്യാർത്ഥിയുടെ വിവരം കണ്ടില്ല",
   "Morning timetable snoozed for 15 mins": "15 മിനിറ്റ് കഴിഞ്ഞ് ഓർമ്മിപ്പിക്കാം",
-  "Class reminder snoozed for 2 mins": "2 മിനിറ്റ് കഴിഞ്ഞ് ഓർമ്മിപ്പിക്കാം"
+  "Class reminder snoozed for 2 mins": "2 മിനിറ്റ് കഴിഞ്ഞ് ഓർമ്മിപ്പിക്കാം",
+  "Choose a class": "ക്ലാസ് തിരഞ്ഞെടുക്കുക",
+  "Tap Class at the top to see the report.": "റിപ്പോർട്ട് കാണാൻ മുകളിൽ ക്ലാസ് തിരഞ്ഞെടുക്കുക.",
+  "class average": "ക്ലാസ് ശരാശരി",
+  "sessions": "ക്ലാസുകൾ",
+  "present": "ഹാജർ",
+  "absent": "ഇല്ല",
+  "leave": "ലീവ്",
+  "total": "ആകെ",
+  "Excellent": "മികച്ചത്",
+  "Regular": "നല്ലത്",
+  "Warning": "ശ്രദ്ധിക്കുക",
+  "Critical": "വളരെ കുറവ്",
+  "90% and up": "90% മുതൽ",
+  "75 to 89%": "75 – 89%",
+  "60 to 74%": "60 – 74%",
+  "Below 60%": "60%-ൽ താഴെ",
+  "Needs attention": "ശ്രദ്ധ വേണ്ടവർ",
+  "See all": "എല്ലാം കാണുക",
+  "Show all": "എല്ലാവരും",
+  "All students": "എല്ലാ കുട്ടികളും",
+  "Print sheet": "പ്രിന്റ്",
+  "No attendance was taken in this period": "ഈ കാലയളവിൽ ഹാജർ എടുത്തിട്ടില്ല",
+  "Could not load the report": "റിപ്പോർട്ട് ലഭിച്ചില്ല",
+  "Try again": "വീണ്ടും ശ്രമിക്കുക",
+  "Choose months": "മാസം തിരഞ്ഞെടുക്കുക",
+  "Choose a month": "ഒരു മാസം തിരഞ്ഞെടുക്കുക",
+  "This month": "ഈ മാസം",
+  "This year": "ഈ വർഷം",
+  "Last year": "കഴിഞ്ഞ വർഷം",
+  "Full course": "മുഴുവൻ കോഴ്സ്",
+  "All years": "എല്ലാ വർഷവും",
+  "Show the full year": "മുഴുവൻ വർഷം കാണിക്കുക",
+  "Show 1 month": "1 മാസം കാണിക്കുക",
+  "Class by class": "ഓരോ ക്ലാസിലും",
+  "Year by year": "ഓരോ വർഷവും",
+  "Last absences": "അവസാനം വരാത്ത ദിവസങ്ങൾ",
+  "See every session": "എല്ലാ ക്ലാസും കാണുക",
+  "There is no attendance to print for this period.": "ഈ കാലയളവിൽ പ്രിന്റ് ചെയ്യാൻ ഹാജർ ഇല്ല.",
+  "Course saved": "കോഴ്സ് സേവ് ചെയ്തു",
+  "Junior course starts from": "ജൂനിയർ കോഴ്സ് തുടങ്ങുന്ന ക്ലാസ്",
+  "Reports can show the whole course up to Class 10 together": "10 വരെയുള്ള മുഴുവൻ കോഴ്സും റിപ്പോർട്ടിൽ ഒരുമിച്ച് കാണാം"
 };
 
 const ML_SHORT_MONTHS = { Jan: 'ജനു', Feb: 'ഫെബ്രു', Mar: 'മാർച്ച്', Apr: 'ഏപ്രിൽ', May: 'മേയ്', Jun: 'ജൂൺ', Jul: 'ജൂലൈ', Aug: 'ഓഗ', Sep: 'സെപ്', Oct: 'ഒക്ടോ', Nov: 'നവം', Dec: 'ഡിസം' };
@@ -1402,6 +1443,12 @@ const APP_PATTERNS_ML = [
   [/^(SUN|MON|TUES|WEDNES|THURS|FRI|SATUR)DAY$/, m => APP_PHRASES_ML[m[0] + m.slice(1).toLowerCase()]],
   [/^(?:Live Sync • )?(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (?:(\d+) )?([A-Z][a-z]{2})(?: (\d+))?$/, (m, d, d1, mon, d2) => `${APP_PHRASES_ML[d]}, ${ML_SHORT_MONTHS[mon] || mon} ${d1 || d2}`],
   [/^([A-Z][a-z]{2}) (\d+), (\d{4})$/, (m, mon, d, y) => (ML_SHORT_MONTHS[mon] ? `${ML_SHORT_MONTHS[mon]} ${d}, ${y}` : m)],
+  [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)$/, m => ML_SHORT_MONTHS[m]],
+  [/^(?:[A-Z][a-z]{2}(?:, | – ))+[A-Z][a-z]{2} \d{4}$/, m => m.replace(/[A-Z][a-z]{2}/g, mon => ML_SHORT_MONTHS[mon] || mon)],
+  [/^Year (\d{4})$/, 'വർഷം $1'],
+  [/^(\d+) months (\d{4})$/, '$1 മാസം, $2'],
+  [/^Show (\d+) months$/, '$1 മാസം കാണിക്കുക'],
+  [/^Month by month, (\d{4})$/, 'ഓരോ മാസവും, $1'],
   [/^By: (.+)$/, 'എടുത്തത്: $1'],
   [/^(\d+)\/(\d+) Present \((.+)\)$/, '$2-ൽ $1 ഹാജർ ($3)'],
   [/^(\w+day)'s Schedule \((\d+) Class(?:es)?\)$/, (m, d, n) => `${APP_PHRASES_ML[d] || d} (${n} ക്ലാസ്)`],
@@ -1469,7 +1516,7 @@ let currentAppLanguage = 'en';
 let i18nObserver = null;
 
 // Printed records, the English guide and the PDF guide keep their own language
-const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet, textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
+const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet, textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
 
 function getAppLanguage() {
   try {

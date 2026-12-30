@@ -643,7 +643,7 @@
               <span class="gpdf-badge-lg" style="background:#d97706;">L</span>
               <div>
                 <div class="gpdf-status-t" style="color:#92400e;">Leave (അവധി)</div>
-                <div class="gpdf-status-d">Approved leave or absence with valid reason / parent intimation. Tracked separately from unexcused absences.</div>
+                <div class="gpdf-status-d">Approved leave or absence with valid reason / parent intimation. Tracked separately from unexcused absences and never lowers the percentage.</div>
               </div>
             </div>
           </div>

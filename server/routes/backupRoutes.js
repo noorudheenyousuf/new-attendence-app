@@ -15,6 +15,7 @@ const Event = require('../models/Event');
 const LeaveRequest = require('../models/LeaveRequest');
 const Enrollment = require('../models/Enrollment');
 const PromotionBatch = require('../models/PromotionBatch');
+const { attendancePercent } = require('../utils/attendancePercent');
 const authMiddleware = require('../middleware/auth');
 const adminMiddleware = require('../middleware/admin');
 const { restoreBackup } = require('../utils/backupRestore');
@@ -196,7 +197,7 @@ router.get('/year-archive', async (req, res) => {
     const enrichedStudents = students.map(s => {
       const key = `${Boolean(s.isPrivate)}|${(s.ownerEmail || '').toLowerCase()}|${String(s.studentId)}`;
       const st = studentStatsMap.get(key) || { sessions: 0, present: 0, absent: 0, leave: 0 };
-      const percentage = st.sessions > 0 ? Number(((st.present / st.sessions) * 100).toFixed(1)) : null;
+      const percentage = attendancePercent(st.present, st.absent);
       return {
         ...s,
         attendanceSessions: st.sessions,

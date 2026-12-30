@@ -318,6 +318,12 @@ const API = {
     return this.request(`/reports/class?${params.toString()}`);
   },
 
+  // Month by month counts for each student of a class; without a year, everything since they joined
+  async getReportMonths(className, subject = 'whole', year = '') {
+    const params = new URLSearchParams({ class: className, subject, ...(year ? { year } : {}) });
+    return this.request(`/reports/months?${params.toString()}`);
+  },
+
   async getStudentLogs(studentId) {
     return this.request(`/reports/student-logs/${studentId}`);
   },

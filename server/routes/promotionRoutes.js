@@ -1,4 +1,5 @@
 const express = require('express');
+const { attendancePercent } = require('../utils/attendancePercent');
 const router = express.Router();
 const Student = require('../models/Student');
 const Class = require('../models/Class');
@@ -80,9 +81,7 @@ async function computeAttendanceMap(studentsList, scopeInfo) {
   }
 
   for (const [, entry] of statsMap.entries()) {
-    entry.percentage = entry.sessions > 0
-      ? Number(((entry.present / entry.sessions) * 100).toFixed(1))
-      : null;
+    entry.percentage = attendancePercent(entry.present, entry.absent);
   }
   return statsMap;
 }

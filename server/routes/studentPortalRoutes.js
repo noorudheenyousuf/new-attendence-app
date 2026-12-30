@@ -13,6 +13,7 @@ const LeaveRequest = require('../models/LeaveRequest');
 const AppSettings = require('../models/AppSettings');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const { attendancePercent } = require('../utils/attendancePercent');
 const authMiddleware = require('../middleware/auth');
 const { createRateLimiter } = require('../middleware/rateLimit');
 const { getJwtSecret, setAuthCookie } = require('../config/jwt');
@@ -126,7 +127,7 @@ async function getStudentAttendanceData(studentDoc) {
     }
   }
 
-  const percentage = totalSessions > 0 ? Number(((presentCount / totalSessions) * 100).toFixed(1)) : null;
+  const percentage = attendancePercent(presentCount, absentCount);
 
   return {
     stats: {
@@ -825,7 +826,7 @@ router.get('/subjects', authMiddleware, async (req, res) => {
         }
       }
 
-      const percentage = total > 0 ? Number(((present / total) * 100).toFixed(1)) : null;
+      const percentage = attendancePercent(present, absent);
 
       return {
         _id: subj._id,
