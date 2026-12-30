@@ -16,10 +16,11 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=23">
+  <link rel="stylesheet" href="/css/style.css?v=24">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=23">
+  <link rel="stylesheet" href="/css/home.css?v=24">
   <script>
     (function() {
       try {
@@ -228,306 +229,51 @@
       <!-- ================= MAIN CONTENT VIEWPORT ================= -->
       <main class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[var(--bg-page)] pb-6 transition-colors duration-300">
 
-      <!-- 0. HOME / DASHBOARD VIEW (Default opening page) -->
-      <section id="view-home" class="space-y-4">
+      <!-- 0. HOME / DASHBOARD VIEW (Default opening page, filled by js/home.js) -->
+      <section id="view-home">
+        <div class="home-top">
+          <p id="home-salam">Assalamu Alaikum</p>
+          <h2 id="welcome-user-name">Ustadh</h2>
+          <div class="home-chips-top">
+            <button type="button" onclick="openAppDatePickerModal()" title="Change date"><span id="dashboard-day-name">Today</span> ▾</button>
+            <button type="button" onclick="openAcademicYearQuickModal()" title="Academic Year &amp; Archive Viewer"><span id="dashboard-academic-year">2026-27</span> ▾</button>
+            <button type="button" id="home-back-today" class="back" onclick="setActiveAppDateOffset(0)" hidden></button>
+          </div>
+        </div>
 
-        <!-- 1. GREETINGS CARD (Soft Lite Brand Gradient) -->
-        <div class="bg-gradient-to-br from-[#245b70]/[0.08] via-[#245b70]/[0.03] to-[var(--card-bg)] dark:from-[#245b70]/[0.18] dark:via-[#245b70]/[0.08] dark:to-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[#245b70]/15 dark:border-[#245b70]/25 shadow-xs space-y-2.5 relative overflow-hidden transition-all">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <button type="button" onclick="openAcademicYearQuickModal()" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-teal-50 dark:bg-teal-950/40 hover:bg-teal-100 dark:hover:bg-teal-900/60 text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-800/80 text-[11px] sm:text-xs font-bold shadow-2xs select-none cursor-pointer active:scale-95 transition" title="Academic Year & Archive Viewer">
-              <span id="dashboard-academic-year">Academic Year 2026-27</span>
-              <span class="w-1.5 h-1.5 rounded-full bg-teal-500"></span>
+        <div class="home-body">
+          <div id="home-hero" class="home-card" aria-live="polite"></div>
+          <div id="home-list" class="home-card" hidden></div>
+
+          <div class="home-tiles">
+            <button type="button" id="dash-stat-card-students" class="home-tile" onclick="selectTab('students')">
+              <span style="background:linear-gradient(135deg,#1d6fd8,#4b9bf5)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
+              <strong id="dash-stat-students">–</strong>
+              <small id="home-label-students">Students</small>
             </button>
-            <div onclick="openAppDatePickerModal()" title="Click to change app date" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white dark:bg-slate-900 text-teal-800 dark:text-teal-200 border border-teal-200/80 dark:border-teal-800/80 text-[11px] sm:text-xs font-black uppercase tracking-wider shadow-2xs select-none cursor-pointer">
-              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="dashboard-day-name">TODAY</span>
-            </div>
-          </div>
-          <div class="pt-1">
-            <h2 class="text-base sm:text-lg font-black text-[var(--text-main)] tracking-tight leading-snug">
-              <span class="inline-flex items-center gap-1.5 flex-wrap">
-                <span class="whitespace-nowrap flex-shrink-0">Assalamu Alaikum,</span>
-                <span class="inline-flex items-center gap-1.5 flex-wrap min-w-0">
-                  <span id="welcome-user-name" class="text-[#245b70] dark:text-cyan-400">Ustadh</span>
-                  <svg class="w-4 h-4 text-teal-600 dark:text-cyan-400 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path></svg>
-                </span>
-              </span>
-            </h2>
-            <p class="text-xs text-[var(--text-sub)] font-medium mt-0.5">
-              Ready for today's classes? Your teaching portal is live.
-            </p>
-          </div>
-        </div>
-
-        <!-- 2 & 3. TODAY'S STATUS + QUICK ATTENDANCE (1 col on Mobile, 2 cols side-by-side on Desktop) -->
-        <div class="space-y-4 lg:grid lg:grid-cols-2 lg:gap-4 lg:space-y-0">
-
-        <!-- 2. TODAY'S STATUS (Dedicated Card) -->
-        <div id="dash-today-status-card" class="custom-gradient-header rounded-2xl p-4 sm:p-5 text-white shadow-md border border-white/15 space-y-3.5 transition-all relative overflow-hidden">
-          <!-- Top Section: Title with Calendar/Status Icon -->
-          <div class="flex items-center justify-between border-b border-white/15 pb-2.5">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white shadow-inner flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-              </div>
-              <div>
-                <h4 class="text-xs sm:text-sm font-black tracking-wider uppercase text-white/95 leading-tight">Today's Status</h4>
-                <p class="text-[11px] text-white/70 font-medium">Your live class & schedule status</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-1.5 flex-shrink-0">
-              <button type="button" id="dash-back-to-today-btn" onclick="setActiveAppDateOffset(0)" class="hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-amber-400 hover:bg-amber-300 text-slate-950 text-[11px] font-black shadow-xs active:scale-95 transition whitespace-nowrap" title="Return to Today">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
-                <span>Back to Today</span>
-              </button>
-              <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-white shadow-xs select-none">
-                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                <span id="dash-status-header-pill-text">Live Schedule</span>
-              </div>
-            </div>
+            <button type="button" id="dash-stat-card-teachers" class="home-tile" onclick="selectTab('teachers')">
+              <span style="background:linear-gradient(135deg,#e0701c,#f7a14a)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></span>
+              <strong id="dash-stat-teachers">–</strong>
+              <small id="home-label-teachers">Teachers</small>
+            </button>
+            <button type="button" id="dash-stat-card-classes" class="home-tile" onclick="selectTab('classes')">
+              <span style="background:linear-gradient(135deg,#0f8a75,#2fbd9e)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/></svg></span>
+              <strong id="dash-stat-classes">–</strong>
+              <small id="home-label-classes">Classes</small>
+            </button>
+            <button type="button" id="dash-stat-card-subjects" class="home-tile" onclick="selectTab('subjects')">
+              <span style="background:linear-gradient(135deg,#6a49d1,#9577f2)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span>
+              <strong id="dash-stat-subjects">–</strong>
+              <small id="home-label-subjects">Subjects</small>
+            </button>
           </div>
 
-          <!-- Middle Section: Two Columns (Live In & Next Subject) -->
-          <div class="grid grid-cols-2 divide-x divide-white/15 gap-2">
-            <!-- Left: LIVE IN (Directly Clickable for 1-Tap Attendance) -->
-            <div id="dash-status-live-card" onclick="handleLiveSlotClick()" class="pr-2 min-w-0 cursor-pointer rounded-xl p-1.5 -m-1.5 hover:bg-white/10 active:scale-[0.98] transition group" title="Tap to mark attendance for the live class or open schedule">
-              <div class="flex items-center justify-between gap-1 mb-1">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 flex-shrink-0 animate-ping"></span>
-                  <span id="dash-status-live-label" class="text-[11px] font-black uppercase tracking-wider text-white/75 truncate">Live In</span>
-                </div>
-                <span id="dash-status-live-action-pill" class="hidden inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-400 text-slate-950 text-[11px] font-black uppercase tracking-wide flex-shrink-0 shadow-xs group-hover:bg-emerald-300 transition">
-                  <span>Mark</span>
-                  <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                </span>
-              </div>
-              <div id="dash-status-live-subject" class="text-sm sm:text-base font-black text-white truncate leading-tight group-hover:text-cyan-100 transition">--</div>
-              <div id="dash-status-live-meta" class="text-[11px] text-white/60 font-semibold truncate mt-0.5">Checking schedule...</div>
-            </div>
-
-            <!-- Right: NEXT SUBJECT -->
-            <div onclick="openTodayScheduleModal()" class="pl-3 min-w-0 cursor-pointer rounded-xl p-1.5 -m-1.5 hover:bg-white/10 active:scale-[0.98] transition group" title="Tap to view schedule">
-              <div class="flex items-center gap-1.5 mb-1">
-                <span class="w-1.5 h-1.5 rounded-full bg-amber-300 flex-shrink-0"></span>
-                <span id="dash-status-next-label" class="text-[11px] font-black uppercase tracking-wider text-white/75">Next Subject</span>
-              </div>
-              <div id="dash-status-next-subject" class="text-sm sm:text-base font-black text-white truncate leading-tight">--</div>
-              <div id="dash-status-next-meta" class="text-[11px] text-white/60 font-semibold truncate mt-0.5">Checking upcoming...</div>
-            </div>
-          </div>
-
-          <!-- Bottom Section: Two Statistic Boxes -->
-          <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <!-- Left Stat: Today's Classes -->
-            <div onclick="openTodayScheduleModal()" class="cursor-pointer bg-black/20 hover:bg-black/30 dark:bg-black/35 dark:hover:bg-black/45 rounded-xl p-2.5 border border-white/10 flex items-center justify-between shadow-inner active:scale-95 transition group" title="Click to view today's schedule and attendance status">
-              <div class="min-w-0">
-                <div id="dash-kpi-today-classes" class="text-base sm:text-lg font-black text-white leading-tight">0</div>
-                <div class="text-[11px] font-bold text-white/70 truncate mt-0.5 group-hover:text-white transition">Today's Classes</div>
-              </div>
-              <div class="w-7 h-7 rounded-lg bg-white/10 group-hover:bg-white/20 flex items-center justify-center text-white/90 flex-shrink-0 transition">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect>
-                  <line x1="16" y1="2" x2="16" y2="6"></line>
-                  <line x1="8" y1="2" x2="8" y2="6"></line>
-                  <line x1="3" y1="10" x2="21" y2="10"></line>
-                </svg>
-              </div>
-            </div>
-
-            <!-- Right Stat: Marked Today -->
-            <div onclick="openTodayMarkedModal()" class="cursor-pointer bg-black/20 hover:bg-black/30 dark:bg-black/35 dark:hover:bg-black/45 rounded-xl p-2.5 border border-white/10 flex items-center justify-between shadow-inner active:scale-95 transition group" title="Click to view today's marked attendance sessions">
-              <div class="min-w-0">
-                <div id="dash-kpi-attendance-marked" class="text-base sm:text-lg font-black text-white leading-tight">0</div>
-                <div class="text-[11px] font-bold text-white/70 truncate mt-0.5 group-hover:text-white transition">Marked Today</div>
-              </div>
-              <div class="w-7 h-7 rounded-lg bg-white/10 group-hover:bg-white/20 flex items-center justify-center text-white/90 flex-shrink-0 transition">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- 2. QUICK ATTENDANCE (Dedicated Card) -->
-        <div class="custom-gradient-header text-white p-4 sm:p-5 rounded-2xl shadow-lg border border-white/15 space-y-3 relative overflow-hidden">
-          <div class="flex items-center justify-between border-b border-white/15 pb-2.5">
-            <div class="flex items-center gap-2">
-              <div class="w-8 h-8 rounded-xl bg-white/20 flex items-center justify-center text-white shadow-inner flex-shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path><rect x="8" y="2" width="8" height="4" rx="1" ry="1"></rect><polyline points="9 11 12 14 22 4"></polyline></svg>
-              </div>
-              <div>
-                <h3 class="text-xs sm:text-sm font-black tracking-wider uppercase text-white/95 leading-tight">Quick Attendance</h3>
-                <p class="text-[11px] text-white/70 font-medium">Select class & subject to start session</p>
-              </div>
-            </div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/15 border border-white/20 text-[11px] font-bold text-white shadow-xs">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-              <span id="quick-att-date-display">Today</span>
-            </div>
-          </div>
-
-          <!-- Class and Subject in SAME LINE -->
-          <div class="grid grid-cols-2 gap-2 sm:gap-3">
-            <div>
-              <label for="quick-att-class" class="block text-[11px] font-black uppercase tracking-wider text-white/80 mb-1">Class</label>
-              <select id="quick-att-class" onchange="handleQuickAttendanceClassChange()" class="touch-input w-full bg-black/30 text-white border border-white/20 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-white/40">
-                <option value="" class="text-slate-900 bg-white">-- Select Class --</option>
-              </select>
-            </div>
-            <div>
-              <label for="quick-att-subject" class="block text-[11px] font-black uppercase tracking-wider text-white/80 mb-1">Subject</label>
-              <select id="quick-att-subject" class="touch-input w-full bg-black/30 text-white border border-white/20 rounded-xl px-2.5 sm:px-3 py-2 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-white/40">
-                <option value="" class="text-slate-900 bg-white">-- Select Subject --</option>
-              </select>
-            </div>
-          </div>
-
-          <button type="button" onclick="handleStartQuickAttendance()" class="touch-btn w-full py-2.5 bg-white text-[#245b70] hover:bg-slate-100 font-black text-xs sm:text-sm rounded-xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition">
-            <span>Start Attendance</span>
-            <svg class="w-4 h-4 text-[#245b70]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          <button type="button" id="btn-personal-workspace" class="home-workspace" onclick="openPersonalWorkspace()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+            <div><b id="home-workspace-title">Personal Workspace</b><small id="home-workspace-sub">Your private classes</small></div>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
           </button>
         </div>
-
-        </div>
-
-        <!-- 4. CAMPUS OVERVIEW (Container with 3 Sub-Cards) -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between px-1">
-            <div class="text-xs font-black uppercase tracking-wider text-[var(--text-main)] flex items-center gap-2">
-              <span class="w-2 h-2 rounded-full bg-[#245b70] dark:bg-cyan-400"></span>
-              <span>CAMPUS OVERVIEW</span>
-            </div>
-            <div id="dashboard-current-date-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[var(--card-bg)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-sub)] shadow-xs select-none">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-              <span id="dashboard-date-text">Live Sync • Today</span>
-            </div>
-          </div>
-
-          <div class="bg-[var(--card-bg)] p-3 sm:p-3.5 rounded-3xl border border-[var(--border-color)] shadow-sm">
-            <div class="grid grid-cols-3 gap-2 sm:gap-3">
-              <!-- Total Students -->
-              <button type="button" id="dash-stat-card-students" onclick="selectTab('students')" class="touch-btn p-3 rounded-2xl border border-teal-500/25 bg-gradient-to-b from-teal-500/10 to-teal-500/5 dark:from-teal-950/40 dark:to-teal-900/10 text-left transition active:scale-95 group flex flex-col justify-between shadow-2xs">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="text-[11px] font-black uppercase tracking-wider text-teal-800 dark:text-teal-300">STUDENTS</span>
-                  <div class="w-6 h-6 rounded-lg bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center flex-shrink-0">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-                  </div>
-                </div>
-                <div id="dash-stat-students" class="text-xl sm:text-2xl font-black text-[var(--text-main)] leading-none my-1.5">0</div>
-                <div class="flex items-center gap-1 flex-wrap mt-0.5">
-                  <span id="dash-stat-students-in" class="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold select-none">0 In</span>
-                  <span id="dash-stat-students-out" class="px-1.5 py-0.5 rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-300 text-[11px] font-extrabold select-none">0 Out</span>
-                </div>
-              </button>
-
-              <!-- Total Teachers / Faculty -->
-              <button type="button" id="dash-stat-card-teachers" onclick="selectTab('teachers')" class="touch-btn p-3 rounded-2xl border border-purple-500/25 bg-gradient-to-b from-purple-500/10 to-purple-500/5 dark:from-purple-950/40 dark:to-purple-900/10 text-left transition active:scale-95 group flex flex-col justify-between shadow-2xs">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="text-[11px] font-black uppercase tracking-wider text-purple-800 dark:text-purple-300">FACULTY</span>
-                  <div class="w-6 h-6 rounded-lg bg-purple-500/15 text-purple-700 dark:text-purple-300 flex items-center justify-center flex-shrink-0">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                  </div>
-                </div>
-                <div id="dash-stat-teachers" class="text-xl sm:text-2xl font-black text-[var(--text-main)] leading-none my-1.5">0</div>
-                <div class="flex items-center gap-1 flex-wrap mt-0.5">
-                  <span id="dash-stat-teachers-active" class="px-2 py-0.5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-300 text-[11px] font-extrabold select-none">100% Active</span>
-                </div>
-              </button>
-
-              <!-- Total Classes -->
-              <button type="button" id="dash-stat-card-classes" onclick="selectTab('classes')" class="touch-btn p-3 rounded-2xl border border-indigo-500/25 bg-gradient-to-b from-indigo-500/10 to-indigo-500/5 dark:from-indigo-950/40 dark:to-indigo-900/10 text-left transition active:scale-95 group flex flex-col justify-between shadow-2xs">
-                <div class="flex items-center justify-between mb-1">
-                  <span class="text-[11px] font-black uppercase tracking-wider text-indigo-800 dark:text-indigo-300">CLASSES</span>
-                  <div class="w-6 h-6 rounded-lg bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 flex items-center justify-center flex-shrink-0">
-                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-                  </div>
-                </div>
-                <div id="dash-stat-classes" class="text-xl sm:text-2xl font-black text-[var(--text-main)] leading-none my-1.5">0</div>
-                <div class="flex items-center gap-1 flex-wrap mt-0.5">
-                  <span id="dash-stat-classes-marked" class="px-2 py-0.5 rounded-md bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[11px] font-extrabold select-none">0 Marked</span>
-                </div>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. School Management (4 divs in 2x2 grid with distinct theme colors) -->
-        <div class="space-y-1.5">
-          <div class="flex items-center justify-between px-1">
-            <div>
-              <h4 class="text-xs font-black uppercase tracking-wider text-[var(--text-main)]">School Management</h4>
-              <p class="text-[11px] text-[var(--text-sub)]">Manage your school's resources</p>
-            </div>
-          </div>
-          <div class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
-            <!-- 1. Classes -->
-            <button type="button" id="dash-shortcut-classes" onclick="selectTab('classes')" class="touch-btn bg-teal-500/[0.06] hover:bg-teal-500/[0.12] dark:bg-teal-950/25 dark:hover:bg-teal-950/40 p-3.5 rounded-2xl border border-teal-500/20 shadow-sm flex items-center gap-3 transition active:scale-98 text-left group">
-              <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-[#245b70] dark:text-cyan-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-black text-[var(--text-main)] truncate">Classes</div>
-                <div class="text-[11px] text-[var(--text-sub)] leading-tight">Add & organize classes</div>
-              </div>
-            </button>
-
-            <!-- 2. Subjects -->
-            <button type="button" id="dash-shortcut-subjects" onclick="selectTab('subjects')" class="touch-btn bg-indigo-500/[0.06] hover:bg-indigo-500/[0.12] dark:bg-indigo-950/25 dark:hover:bg-indigo-950/40 p-3.5 rounded-2xl border border-indigo-500/20 shadow-sm flex items-center gap-3 transition active:scale-98 text-left group">
-              <div class="w-10 h-10 rounded-xl bg-indigo-500/15 text-indigo-600 dark:text-indigo-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-black text-[var(--text-main)] truncate">Subjects</div>
-                <div class="text-[11px] text-[var(--text-sub)] leading-tight">Curriculum & courses</div>
-              </div>
-            </button>
-
-            <!-- 3. Students -->
-            <button type="button" id="dash-shortcut-students" onclick="selectTab('students')" class="touch-btn bg-blue-500/[0.06] hover:bg-blue-500/[0.12] dark:bg-blue-950/25 dark:hover:bg-blue-950/40 p-3.5 rounded-2xl border border-blue-500/20 shadow-sm flex items-center gap-3 transition active:scale-98 text-left group">
-              <div class="w-10 h-10 rounded-xl bg-blue-500/15 text-blue-600 dark:text-blue-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-black text-[var(--text-main)] truncate">Students</div>
-                <div class="text-[11px] text-[var(--text-sub)] leading-tight">Roster & enrollment</div>
-              </div>
-            </button>
-
-            <!-- 4. Teachers -->
-            <button type="button" id="dash-shortcut-teachers" onclick="selectTab('teachers')" class="touch-btn bg-amber-500/[0.06] hover:bg-amber-500/[0.12] dark:bg-amber-950/25 dark:hover:bg-amber-950/40 p-3.5 rounded-2xl border border-amber-500/20 shadow-sm flex items-center gap-3 transition active:scale-98 text-left group">
-              <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center flex-shrink-0 group-hover:scale-105 transition">
-                <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-              </div>
-              <div class="min-w-0">
-                <div class="text-xs font-black text-[var(--text-main)] truncate">Teachers</div>
-                <div class="text-[11px] text-[var(--text-sub)] leading-tight">Faculty & timetables</div>
-              </div>
-            </button>
-          </div>
-        </div>
-
-
-        <!-- 7. PERSONAL WORKSPACE BUTTON -->
-        <button type="button" onclick="openPersonalWorkspace()" id="btn-personal-workspace"
-          class="touch-btn w-full flex items-center justify-between gap-3 px-4 py-3.5 rounded-2xl border-2 border-dashed border-pink-300 dark:border-pink-700 bg-gradient-to-r from-pink-50 to-rose-50 dark:from-pink-950/30 dark:to-rose-950/20 hover:from-pink-100 hover:to-rose-100 transition active:scale-98 group">
-          <div class="flex items-center gap-3">
-            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-pink-400 to-rose-500 flex items-center justify-center shadow-md group-hover:scale-105 transition flex-shrink-0">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-            </div>
-            <div class="text-left">
-              <div class="text-sm font-black text-pink-700 dark:text-pink-300">Personal Workspace</div>
-              <div class="text-[11px] text-pink-500 dark:text-pink-400 font-semibold">Your private corner &bull; Classes, Subjects &amp; Students</div>
-            </div>
-          </div>
-          <svg class="w-4 h-4 text-pink-400 group-hover:translate-x-0.5 transition flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
-
       </section>
 
       <!-- 1. ATTENDANCE VIEW -->
@@ -7104,41 +6850,6 @@
     </div>
   </div>
 
-  <!-- APP ACTIVE DATE PICKER MODAL (Triggered from Greeting Card Day Badge) -->
-  <div id="modal-app-date-picker" class="fixed inset-0 bg-slate-950/75 backdrop-blur-sm z-[75] flex items-center justify-center p-3 hidden no-print">
-    <div class="bg-[var(--card-bg)] w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-[var(--border-color)] space-y-4">
-      <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
-        <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-2xl bg-[#245b70]/12 text-[#245b70] dark:text-cyan-400 flex items-center justify-center flex-shrink-0">
-            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          </div>
-          <div>
-            <h3 class="text-sm font-black text-[var(--text-main)]">Change Active Date</h3>
-            <p class="text-[11px] text-[var(--text-sub)]">Switch timetable & attendance date quickly</p>
-          </div>
-        </div>
-        <button type="button" onclick="closeAppDatePickerModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] flex items-center justify-center font-bold text-sm transition">✕</button>
-      </div>
-
-      <!-- Quick Presets -->
-      <div class="grid grid-cols-3 gap-2">
-        <button type="button" onclick="setActiveAppDateOffset(-2)" class="py-2 px-2 rounded-xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] text-xs font-bold text-[var(--text-main)] transition active:scale-95">2 Days Ago</button>
-        <button type="button" onclick="setActiveAppDateOffset(-1)" class="py-2 px-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-xs font-black text-amber-700 dark:text-amber-300 transition active:scale-95">Yesterday</button>
-        <button type="button" onclick="setActiveAppDateOffset(0)" class="py-2 px-2 rounded-xl bg-teal-500/15 hover:bg-teal-500/25 border border-teal-500/30 text-xs font-black text-teal-700 dark:text-teal-300 transition active:scale-95">Today</button>
-      </div>
-
-      <!-- Custom Date Input -->
-      <div class="space-y-1.5">
-        <label for="app-date-picker-input" class="block text-[11px] font-bold text-[var(--text-main)]">Or Select Any Date</label>
-        <input type="date" id="app-date-picker-input" class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
-      </div>
-
-      <button type="button" onclick="applyAppDatePickerModal()" class="w-full py-2.5 rounded-xl bg-[#245b70] hover:bg-[#1a4454] text-white font-black text-xs shadow-sm active:scale-95 transition">
-        Apply Selected Date
-      </button>
-    </div>
-  </div>
-
   <!-- TOAST NOTIFICATION -->
   <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 bg-[#14323d] text-white text-xs font-bold px-4 py-2 rounded-full shadow-2xl flex items-center gap-1.5 transform -translate-y-20 opacity-0 transition-all duration-300 pointer-events-none no-print">
     <svg class="w-4 h-4 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
@@ -7148,7 +6859,8 @@
   <!-- SCRIPTS -->
   <script src="/js/i18n.js"></script>
   <script src="/js/api.js"></script>
-  <script src="/js/app.js"></script>
+  <script src="/js/app.js?v=24"></script>
+  <script src="/js/home.js?v=24"></script>
   <script src="/js/workspace.js"></script>
   <script src="/js/promotion.js"></script>
   <script src="/js/guide-pdf.js"></script>

@@ -139,7 +139,7 @@
       if (yearBadge) yearBadge.textContent = res.data.currentAcademicYear;
 
       const dashYr = document.getElementById('dashboard-academic-year');
-      if (dashYr) dashYr.textContent = `Academic Year ${res.data.currentAcademicYear}`;
+      if (dashYr) dashYr.textContent = res.data.currentAcademicYear;
 
       // Backup status & Safe Cleanup Gate
       const hasBackup = Boolean(res.data.lastYearBackupAt);
@@ -207,7 +207,7 @@
           appSettings.currentAcademicYear = val;
         }
         const dashYr = document.getElementById('dashboard-academic-year');
-        if (dashYr) dashYr.textContent = `Academic Year ${val}`;
+        if (dashYr) dashYr.textContent = val;
         notify(`Academic Year updated to ${val}`);
         syncAdminPromotionCard();
       }

@@ -1428,7 +1428,7 @@ let currentAppLanguage = 'en';
 let i18nObserver = null;
 
 // Printed records, the English guide and the PDF guide keep their own language
-const I18N_SKIP = '[data-i18n], textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
+const I18N_SKIP = '[data-i18n], #view-home, #home-sheet, textarea, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
 
 function getAppLanguage() {
   try {

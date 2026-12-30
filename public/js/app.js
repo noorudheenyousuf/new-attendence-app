@@ -1677,9 +1677,6 @@ function _applyTeachersTabVisibility() {
   const btn = document.getElementById('bottom-tab-teachers');
   if (btn) btn.style.display = (isAdmin || canSee) ? '' : 'none';
 
-  const shortcutTeachers = document.getElementById('dash-shortcut-teachers');
-  if (shortcutTeachers) shortcutTeachers.style.display = (isAdmin || canSee) ? '' : 'none';
-
   const statTeachers = document.getElementById('dash-stat-card-teachers');
   if (statTeachers) statTeachers.style.display = (isAdmin || canSee) ? '' : 'none';
 
@@ -1835,7 +1832,6 @@ function populateClassDropdowns() {
   if (editSubModal && !editSubModal.classList.contains('hidden')) {
     renderClassCheckboxes('edit-sub-classes-container', getSelectedClassCheckboxes('edit-sub-classes-container'));
   }
-  populateQuickAttendanceDropdowns();
 }
 
 // Drag & Drop Sorting for Classes (Only active after long press / hold)
@@ -6625,180 +6621,6 @@ function isAttendanceMarkedByCurrentUser(att, user) {
   return false;
 }
 
-let currentLiveSlotMatch = null;
-
-function handleLiveSlotClick() {
-  if (isActiveAppDateToday() && currentLiveSlotMatch && currentLiveSlotMatch.class) {
-    jumpToTakeAttendance(currentLiveSlotMatch.class, currentLiveSlotMatch.subject || '');
-  } else {
-    openTodayScheduleModal();
-  }
-}
-
-async function updateProfileDashboardKPIs() {
-  if (!currentUser) return;
-
-  const todayClassesEls = [document.getElementById('kpi-today-classes'), document.getElementById('dash-kpi-today-classes')].filter(Boolean);
-  const markedEls = [document.getElementById('kpi-attendance-marked'), document.getElementById('dash-kpi-attendance-marked')].filter(Boolean);
-  const liveSubEls = [document.getElementById('status-live-subject'), document.getElementById('dash-status-live-subject')].filter(Boolean);
-  const liveMetaEls = [document.getElementById('status-live-meta'), document.getElementById('dash-status-live-meta')].filter(Boolean);
-  const nextSubEls = [document.getElementById('status-next-subject'), document.getElementById('dash-status-next-subject')].filter(Boolean);
-  const nextMetaEls = [document.getElementById('status-next-meta'), document.getElementById('dash-status-next-meta')].filter(Boolean);
-  if (todayClassesEls.length === 0 && markedEls.length === 0 && liveSubEls.length === 0 && nextSubEls.length === 0) return;
-
-  const myName = (currentUser.name || '').trim().toLowerCase();
-  const myId = currentUser._id || currentUser.id || null;
-  const myEmail = (currentUser.email || '').trim().toLowerCase();
-  const isAdmin = currentUser.role === 'admin';
-
-  // 1. Calculate active date's classes, live subject, and next subject from timetable
-  let selectedDateSlotsCount = 0;
-  try {
-    const activeDt = getActiveAppDateObj();
-    const isToday = isActiveAppDateToday();
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const activeDayName = dayNames[activeDt.getDay()].toLowerCase();
-
-    const ttRes = await API.getTimetable('', '', myEmail);
-    const allSlots = (ttRes && ttRes.data) ? ttRes.data : (Array.isArray(ttRes) ? ttRes : []);
-    let mySlots = allSlots.filter(s => (s.teacherEmail || '').trim().toLowerCase() === myEmail);
-    if (isAdmin && mySlots.length === 0) {
-      mySlots = allSlots;
-    }
-
-    const todaySlots = mySlots.filter(s => {
-      const d = (s.day || '').trim().toLowerCase();
-      const days = Array.isArray(s.days) ? s.days.map(x => x.trim().toLowerCase()) : [];
-      const splitDays = d.split(',').map(x => x.trim().toLowerCase());
-      return d === activeDayName || d === 'all days' || splitDays.includes(activeDayName) || days.includes(activeDayName) || days.includes('all days');
-    });
-
-    selectedDateSlotsCount = todaySlots.length;
-    todayClassesEls.forEach(el => el.textContent = String(todaySlots.length));
-
-    const isMl = (typeof currentAppLanguage !== 'undefined' ? currentAppLanguage : localStorage.getItem('app_language')) === 'ml';
-    const backTodayBtn = document.getElementById('dash-back-to-today-btn');
-    const liveActionPill = document.getElementById('dash-status-live-action-pill');
-    const headerPillText = document.getElementById('dash-status-header-pill-text');
-    const liveLabelEl = document.getElementById('dash-status-live-label');
-    const nextLabelEl = document.getElementById('dash-status-next-label');
-
-    if (backTodayBtn) backTodayBtn.classList.toggle('hidden', isToday);
-    if (headerPillText) headerPillText.textContent = isToday ? 'Live Schedule' : 'Selected Date';
-    if (liveLabelEl) liveLabelEl.textContent = isToday ? 'Live In' : 'Selected Date';
-    if (nextLabelEl) nextLabelEl.textContent = isToday ? 'Next Subject' : 'Attendance';
-
-    currentLiveSlotMatch = null;
-
-    if (!isToday) {
-      const formattedSelected = activeDt.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-      liveSubEls.forEach(el => el.textContent = formattedSelected);
-      liveMetaEls.forEach(el => el.textContent = `${todaySlots.length} scheduled class${todaySlots.length === 1 ? '' : 'es'}`);
-      nextSubEls.forEach(el => el.textContent = todaySlots.length > 0 ? 'Tap Classes' : 'No Classes');
-      nextMetaEls.forEach(el => el.textContent = todaySlots.length > 0 ? 'Open timetable to mark fast' : 'No schedule on this date');
-      if (liveActionPill) {
-        liveActionPill.classList.toggle('hidden', todaySlots.length === 0);
-        const span = liveActionPill.querySelector('span');
-        if (span) span.textContent = 'Slots';
-      }
-    } else {
-      // Calculate Live and Next Subject for Today
-      const currentMin = activeDt.getHours() * 60 + activeDt.getMinutes();
-
-      const slotsWithRange = todaySlots.map(s => {
-        const range = _parseSlotTimeRange(s.timeSlot || s.time);
-        return {
-          slot: s,
-          startMin: range ? range.startMin : null,
-          endMin: range ? range.endMin : null,
-          range
-        };
-      }).sort((a, b) => {
-        if (a.startMin !== null && b.startMin !== null) return a.startMin - b.startMin;
-        return 0;
-      });
-
-      const liveMatch = slotsWithRange.find(item => {
-        if (item.startMin === null || item.endMin === null) return false;
-        return currentMin >= item.startMin && currentMin < item.endMin;
-      });
-
-      const nextMatch = slotsWithRange.find(item => {
-        if (item.startMin === null) return false;
-        return item.startMin > currentMin;
-      });
-
-      if (liveMatch && liveMatch.slot) {
-        currentLiveSlotMatch = {
-          class: liveMatch.slot.class || '',
-          subject: liveMatch.slot.subject || ''
-        };
-      }
-
-      if (liveActionPill) {
-        liveActionPill.classList.toggle('hidden', !currentLiveSlotMatch);
-        const span = liveActionPill.querySelector('span');
-        if (span) span.textContent = 'Mark';
-      }
-
-      if (liveSubEls.length > 0) {
-        if (liveMatch) {
-          const s = liveMatch.slot;
-          const timeText = s.timeSlot || s.time || '';
-          const classText = s.class ? (isMl ? `ക്ലാസ് ${s.class}` : `Class ${s.class}`) : '';
-          const liveMeta = [classText, timeText].filter(Boolean).join(' • ') || (isMl ? 'നടക്കുന്നു' : 'In session');
-          liveSubEls.forEach(el => el.textContent = s.subject || (isMl ? 'ക്ലാസ്' : 'Class'));
-          liveMetaEls.forEach(el => el.textContent = liveMeta);
-        } else {
-          const liveMeta = todaySlots.length === 0 ? (isMl ? 'ഇന്ന് ക്ലാസില്ല' : 'No classes today') : (isMl ? 'ഇപ്പോൾ ക്ലാസില്ല' : 'No active session');
-          liveSubEls.forEach(el => el.textContent = isMl ? 'ഇല്ല' : 'None');
-          liveMetaEls.forEach(el => el.textContent = liveMeta);
-        }
-      }
-
-      if (nextSubEls.length > 0) {
-        if (nextMatch) {
-          const s = nextMatch.slot;
-          const diff = nextMatch.startMin - currentMin;
-          const classText = s.class ? (isMl ? `ക്ലാസ് ${s.class}` : `Class ${s.class}`) : '';
-          const diffText = diff > 0 ? (isMl ? (diff < 60 ? `${diff} മിനിറ്റിനകം` : `${Math.floor(diff / 60)} മണിക്കൂർ ${diff % 60} മിനിറ്റിനകം`) : (diff < 60 ? `in ${diff}m` : `in ${Math.floor(diff / 60)}h ${diff % 60}m`)) : '';
-          const timeText = s.timeSlot || s.time || '';
-          const metaParts = [classText, diffText || timeText].filter(Boolean);
-          const nextMeta = metaParts.join(' • ') || (isMl ? 'അടുത്തത്' : 'Upcoming');
-          nextSubEls.forEach(el => el.textContent = s.subject || (isMl ? 'ക്ലാസ്' : 'Class'));
-          nextMetaEls.forEach(el => el.textContent = nextMeta);
-        } else {
-          if (todaySlots.length > 0) {
-            nextSubEls.forEach(el => el.textContent = isMl ? 'കഴിഞ്ഞു' : 'Done');
-            nextMetaEls.forEach(el => el.textContent = isMl ? 'ഇനി ക്ലാസില്ല' : 'All classes completed');
-          } else {
-            nextSubEls.forEach(el => el.textContent = isMl ? 'ഇല്ല' : 'None');
-            nextMetaEls.forEach(el => el.textContent = isMl ? 'ഇനി ക്ലാസില്ല' : 'No upcoming classes');
-          }
-        }
-      }
-    }
-  } catch (err) {
-    console.error('[Dashboard Status Error]', err);
-  }
-
-  // 2. Count attendance marked for active date from live Attendance documents
-  try {
-    const activeDateStr = getActiveAppDateStr();
-    const attRes = await API.getAttendance(activeDateStr);
-    const rawList = (attRes && attRes.data !== undefined) ? attRes.data : attRes;
-    const todayAttendances = Array.isArray(rawList) ? rawList : (rawList ? [rawList] : []);
-
-    const myAttendances = todayAttendances.filter(att => isAttendanceMarkedByCurrentUser(att, currentUser));
-    markedEls.forEach(el => el.textContent = String(myAttendances.length));
-    if (!isActiveAppDateToday() && selectedDateSlotsCount > 0) {
-      nextSubEls.forEach(el => el.textContent = `${myAttendances.length} / ${selectedDateSlotsCount} Marked`);
-    }
-  } catch (err) {
-    console.error('[Marked Today KPI Error]', err);
-  }
-}
-
 async function undoLog(logId) {
   const targetLog = (cachedActivityLogs || []).find(l => String(l._id) === String(logId));
   const actionName = targetLog ? targetLog.action : 'Action';
@@ -7546,6 +7368,8 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
+  document.getElementById('app-shell')?.classList.toggle('home-active', tab === 'home');
+  closeHomeSheet();
 
   // Revert pink theme when leaving workspace
   if (tab !== 'workspace' && typeof revertPinkTheme === 'function' && typeof pwActive !== 'undefined' && pwActive) {
@@ -7557,6 +7381,8 @@ async function selectTab(tab) {
   mainTabs.forEach(t => {
     const btn = document.getElementById(`bottom-tab-${t}`);
     if (btn) {
+      if (t === tab) btn.setAttribute('aria-current', 'page');
+      else btn.removeAttribute('aria-current');
       if (t === tab) {
         btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#245b70] dark:text-cyan-400 font-black tab-transition scale-105";
       } else {
@@ -7658,15 +7484,6 @@ function selectBottomTab(tab) {
 }
 
 // ================= HOME / SCHOOL DASHBOARD MODULE =================
-async function loadHomeDashboard() {
-  updateWelcomeGreeting();
-  populateQuickAttendanceDropdowns();
-  updateProfileDashboardKPIs();
-  await Promise.allSettled([
-    loadDashboardStats()
-  ]);
-}
-
 // Active App Date (defaults to Today; changeable via Greeting Card Day Badge)
 let activeAppDateStr = '';
 
@@ -7693,18 +7510,6 @@ function isActiveAppDateToday() {
   return getActiveAppDateStr() === formatLocalDate(new Date());
 }
 
-function openAppDatePickerModal() {
-  const modal = document.getElementById('modal-app-date-picker');
-  const input = document.getElementById('app-date-picker-input');
-  if (input) input.value = getActiveAppDateStr();
-  if (modal) modal.classList.remove('hidden');
-}
-
-function closeAppDatePickerModal() {
-  const modal = document.getElementById('modal-app-date-picker');
-  if (modal) modal.classList.add('hidden');
-}
-
 function syncAttendanceDateWithActiveDate(dateStr) {
   const targetDate = (dateStr && /^\d{4}-\d{2}-\d{2}$/.test(dateStr)) ? dateStr : getActiveAppDateStr();
   currentDateStr = targetDate;
@@ -7716,7 +7521,6 @@ function syncAttendanceDateWithActiveDate(dateStr) {
 async function setActiveAppDate(dateStr) {
   if (!dateStr || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return;
   activeAppDateStr = dateStr;
-  closeAppDatePickerModal();
 
   // Sync Attendance state & date display so jumping to Attendance uses this exact selected date
   syncAttendanceDateWithActiveDate(activeAppDateStr);
@@ -7737,401 +7541,9 @@ function setActiveAppDateOffset(daysOffset) {
   setActiveAppDate(formatLocalDate(d));
 }
 
-function applyAppDatePickerModal() {
-  const input = document.getElementById('app-date-picker-input');
-  if (!input || !input.value) {
-    showToast('Please select a date', true);
-    return;
-  }
-  setActiveAppDate(input.value);
-}
-
-function updateWelcomeGreeting() {
-  const greetingEl = document.getElementById('welcome-greeting');
-  const userEl = document.getElementById('welcome-user-name');
-  const academicYearEl = document.getElementById('dashboard-academic-year');
-  const dayNameEl = document.getElementById('dashboard-day-name');
-  const dateBadgeEl = document.getElementById('dashboard-date-text');
-  const qaDateEl = document.getElementById('quick-att-date-display');
-
-  const now = new Date();
-  const activeDt = getActiveAppDateObj();
-  const dayNames = ['SUNDAY', 'MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY'];
-  const activeDay = dayNames[activeDt.getDay()];
-
-  if (academicYearEl) {
-    const yr = (appSettings && (appSettings.currentAcademicYear || appSettings.academicYear))
-      ? (appSettings.currentAcademicYear || appSettings.academicYear)
-      : `${now.getFullYear()}-${String(now.getFullYear() + 1).slice(2)}`;
-    academicYearEl.textContent = `Academic Year ${yr}`;
-  }
-  if (dayNameEl) {
-    dayNameEl.textContent = activeDay;
-  }
-
-  const hour = now.getHours();
-  let greeting = 'Good Morning';
-  if (hour >= 12 && hour < 17) {
-    greeting = 'Good Afternoon';
-  } else if (hour >= 17 || hour < 5) {
-    greeting = 'Good Evening';
-  }
-
-  if (greetingEl) greetingEl.textContent = greeting;
-  if (userEl) userEl.textContent = (currentUser && currentUser.name) ? currentUser.name : 'Ustadh';
-
-  const dateOpts = { weekday: 'short', day: 'numeric', month: 'short' };
-  const formattedDate = activeDt.toLocaleDateString(undefined, dateOpts);
-  const isToday = isActiveAppDateToday();
-  if (dateBadgeEl) dateBadgeEl.textContent = isToday ? `Live Sync • ${formattedDate}` : `Selected • ${formattedDate}`;
-  if (qaDateEl) qaDateEl.textContent = formattedDate;
-}
-
 // Alias for backwards compatibility
 function renderDashboardGreetings() {
   updateWelcomeGreeting();
-}
-
-function populateQuickAttendanceDropdowns() {
-  const qaClass = document.getElementById('quick-att-class');
-  const qaSubject = document.getElementById('quick-att-subject');
-  if (!qaClass || !qaSubject) return;
-
-  const currentVal = qaClass.value;
-  const isTeacher = currentUser && currentUser.role !== 'admin';
-  const validClasses = isTeacher ? getTeacherAllowedClasses() : (classesList || []);
-  let html = `<option value="">-- Select Class --</option>`;
-  validClasses.forEach(c => {
-    const isSel = c.name === currentVal ? 'selected' : '';
-    html += `<option value="${escapeHtml(c.name)}" ${isSel}>${escapeHtml(c.name)}</option>`;
-  });
-  qaClass.innerHTML = html;
-
-  handleQuickAttendanceClassChange();
-}
-
-function handleQuickAttendanceClassChange() {
-  const qaClass = document.getElementById('quick-att-class');
-  const qaSubject = document.getElementById('quick-att-subject');
-  if (!qaClass || !qaSubject) return;
-
-  const selectedClass = qaClass.value;
-  if (!selectedClass) {
-    qaSubject.innerHTML = `<option value="">-- Select Subject --</option>`;
-    return;
-  }
-
-  const isTeacher = currentUser && currentUser.role !== 'admin';
-  if (isTeacher) {
-    const { teacherSubs, isCT } = getTeacherAllowedSubjectsForClass(selectedClass);
-    if (teacherSubs.length > 0) {
-      qaSubject.innerHTML = teacherSubs.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
-    } else if (isCT) {
-      qaSubject.innerHTML = `<option value="General">General (Class Teacher)</option>`;
-    } else {
-      qaSubject.innerHTML = `<option value="" disabled selected>No subjects assigned</option>`;
-    }
-  } else {
-    const validSubjects = getAppropriateSubjectsForClass(selectedClass);
-    if (validSubjects && validSubjects.length > 0) {
-      qaSubject.innerHTML = validSubjects.map(s => `<option value="${escapeHtml(s.name)}">${escapeHtml(s.name)}</option>`).join('');
-    } else {
-      qaSubject.innerHTML = `<option value="General">General</option>`;
-    }
-  }
-}
-
-async function handleStartQuickAttendance() {
-  const qaClass = document.getElementById('quick-att-class');
-  const qaSubject = document.getElementById('quick-att-subject');
-  const selectedClass = qaClass ? qaClass.value : '';
-  const selectedSubject = qaSubject ? qaSubject.value : '';
-
-  if (!selectedClass) {
-    showToast('Please select a class first', true);
-    return;
-  }
-
-  attendanceReadyToLoad = true;
-  const activeDateStr = getActiveAppDateStr();
-  syncAttendanceDateWithActiveDate(activeDateStr);
-  currentClass = selectedClass;
-  const selClass = document.getElementById('sel-class');
-  if (selClass) {
-    const matchOpt = Array.from(selClass.options).find(opt => isClassEqual(opt.value, selectedClass));
-    if (matchOpt) {
-      selClass.value = matchOpt.value;
-      currentClass = matchOpt.value;
-    } else {
-      const newOpt = document.createElement('option');
-      newOpt.value = selectedClass;
-      newOpt.textContent = selectedClass;
-      selClass.appendChild(newOpt);
-      selClass.value = selectedClass;
-    }
-  }
-
-  updateAttendanceSubjectsDropdown(currentClass, selectedSubject);
-  const selSubject = document.getElementById('sel-subject');
-  if (selSubject && selectedSubject) {
-    const matchSub = Array.from(selSubject.options).find(opt => isClassEqual(opt.value, selectedSubject));
-    if (matchSub) {
-      selSubject.value = matchSub.value;
-      currentSubject = matchSub.value;
-    } else {
-      const newOpt = document.createElement('option');
-      newOpt.value = selectedSubject;
-      newOpt.textContent = selectedSubject;
-      selSubject.appendChild(newOpt);
-      selSubject.value = selectedSubject;
-      currentSubject = selectedSubject;
-    }
-  }
-
-  const ok = await selectTab('attendance');
-  if (!ok) return;
-  await loadAttendanceRoster();
-  showToast(`Attendance ready for ${selectedClass} • ${selectedSubject || currentSubject}`);
-}
-
-async function loadDashboardStats() {
-  try {
-    const stEl = document.getElementById('dash-stat-students');
-    const stInEl = document.getElementById('dash-stat-students-in');
-    const stOutEl = document.getElementById('dash-stat-students-out');
-    const tcEl = document.getElementById('dash-stat-teachers');
-    const tcActEl = document.getElementById('dash-stat-teachers-active');
-    const clEl = document.getElementById('dash-stat-classes');
-    const clMarkedEl = document.getElementById('dash-stat-classes-marked');
-
-    // Campus Overview: public classes only
-    const totalClasses = (classesList || []).filter(c => !c.isPrivate).length;
-    if (clEl) clEl.textContent = String(totalClasses);
-    
-    // Total Teachers
-    let teacherCount = (cachedTeachersList || []).length;
-    if (teacherCount === 0) {
-      try {
-        const tRes = await API.getTeachers();
-        if (tRes && tRes.success && Array.isArray(tRes.data)) {
-          cachedTeachersList = tRes.data;
-          teacherCount = tRes.data.length;
-        }
-      } catch (_) {}
-    }
-    if (tcEl) tcEl.textContent = String(teacherCount);
-    if (tcActEl) tcActEl.textContent = '100% Active';
-
-    // Total Students from API — CAMPUS OVERVIEW: public only (exclude private workspace)
-    let totalStudents = 0;
-    try {
-      const res = await API.getStudents('all');
-      const studentData = (res && res.success && Array.isArray(res.data)) ? res.data : (Array.isArray(res) ? res : []);
-      // Only count public (non-private) students in campus overview
-      const publicStudents = studentData.filter(s => !s.isPrivate);
-      totalStudents = publicStudents.length;
-      if (stEl) stEl.textContent = String(totalStudents);
-    } catch (_) {}
-
-    // Calculate In / Out for students & marked classes
-    try {
-      const now = new Date();
-      const todayDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      const logs = cachedActivityLogs || [];
-      const markedClassesSet = new Set();
-      logs.forEach(log => {
-        if (log.action && log.action.toLowerCase().includes('attendance')) {
-          const logDate = log.timestamp || log.createdAt;
-          if (logDate && String(logDate).startsWith(todayDateStr)) {
-            if (log.targetClass) markedClassesSet.add(log.targetClass);
-            else if (log.details && typeof log.details === 'string') {
-              const match = log.details.match(/Class\s*([A-Za-z0-9_\-]+)/i);
-              if (match) markedClassesSet.add(match[1]);
-            }
-          }
-        }
-      });
-
-      const markedCount = markedClassesSet.size;
-      if (clMarkedEl) clMarkedEl.textContent = `${markedCount} Marked`;
-
-      if (stInEl && stOutEl) {
-        if (totalStudents > 0) {
-          const inCount = Math.max(0, totalStudents - (markedCount > 0 ? 1 : 0));
-          const outCount = totalStudents - inCount;
-          stInEl.textContent = `${inCount} In`;
-          stOutEl.textContent = `${outCount} Out`;
-        } else {
-          stInEl.textContent = `0 In`;
-          stOutEl.textContent = `0 Out`;
-        }
-      }
-    } catch (_) {}
-  } catch (e) {
-    console.log('[Dashboard Stats Error]', e);
-  }
-}
-
-async function loadDashboardTimetable() {
-  const container = document.getElementById('dash-today-timetable-container');
-  if (!container) return;
-
-  if (!currentUser) {
-    container.innerHTML = `
-      <div class="text-center py-6 px-4 rounded-xl border border-dashed border-[var(--border-color)] bg-[var(--bg-page)]">
-        <p class="text-xs text-[var(--text-sub)] font-medium">Please sign in to view your scheduled timetable</p>
-      </div>`;
-    return;
-  }
-
-  try {
-    const myEmail = (currentUser.email || '').trim().toLowerCase();
-    const isAdmin = currentUser.role === 'admin';
-    const now = new Date();
-    const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const todayName = dayNames[now.getDay()].toLowerCase();
-
-    const ttRes = await API.getTimetable('', '', myEmail);
-    const allSlots = (ttRes && ttRes.data) ? ttRes.data : (Array.isArray(ttRes) ? ttRes : []);
-    let mySlots = allSlots.filter(s => (s.teacherEmail || '').trim().toLowerCase() === myEmail);
-    if (isAdmin && mySlots.length === 0) {
-      mySlots = allSlots;
-    }
-
-    const todaySlots = mySlots.filter(s => {
-      const d = (s.day || '').trim().toLowerCase();
-      const days = Array.isArray(s.days) ? s.days.map(x => x.trim().toLowerCase()) : [];
-      const splitDays = d.split(',').map(x => x.trim().toLowerCase());
-      return d === todayName || d === 'all days' || splitDays.includes(todayName) || days.includes(todayName) || days.includes('all days');
-    });
-
-    if (todaySlots.length === 0) {
-      container.innerHTML = `
-        <div class="text-center py-6 px-4 rounded-xl border border-dashed border-[#245b70]/30 bg-white/70 dark:bg-slate-900/50 shadow-xs">
-          <svg class="w-8 h-8 mx-auto text-[#245b70]/60 dark:text-cyan-400/60 mb-1.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-          <div class="text-xs font-bold text-[var(--text-main)]">No classes scheduled for today</div>
-          <p class="text-[11px] text-[var(--text-sub)] mt-0.5">Enjoy your free time or prepare for upcoming classes</p>
-        </div>`;
-      return;
-    }
-
-    const currentMin = now.getHours() * 60 + now.getMinutes();
-
-    const slotsWithTiming = todaySlots.map(s => {
-      const range = _parseSlotTimeRange(s.timeSlot || s.time);
-      let status = 'upcoming';
-      if (range && range.startMin !== null && range.endMin !== null) {
-        if (currentMin >= range.startMin && currentMin < range.endMin) {
-          status = 'live';
-        } else if (currentMin >= range.endMin) {
-          status = 'completed';
-        } else {
-          status = 'upcoming';
-        }
-      }
-      return { slot: s, range, status, startMin: range ? range.startMin : 9999 };
-    }).sort((a, b) => a.startMin - b.startMin);
-
-    container.innerHTML = slotsWithTiming.map(item => {
-      const s = item.slot;
-      const timeStr = s.timeSlot || s.time || 'Scheduled Time';
-      const isLive = item.status === 'live';
-      const isCompleted = item.status === 'completed';
-
-      let statusBadge = '';
-      let cardStyle = '';
-
-      if (isLive) {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider bg-emerald-500 text-white shadow-sm animate-pulse"><span class="w-1.5 h-1.5 rounded-full bg-white"></span>Live Now</span>`;
-        cardStyle = `bg-white dark:bg-slate-900 border-2 border-[#245b70] dark:border-cyan-400 shadow-md ring-2 ring-[#245b70]/15`;
-      } else if (isCompleted) {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>Completed</span>`;
-        cardStyle = `bg-white/60 dark:bg-slate-900/40 border border-[#245b70]/15 opacity-75`;
-      } else {
-        statusBadge = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">Upcoming</span>`;
-        cardStyle = `bg-white/95 dark:bg-slate-900/85 border border-[#245b70]/20 hover:border-[#245b70]/50 shadow-xs`;
-      }
-
-      return `
-        <div class="p-3 rounded-xl flex items-center justify-between gap-3 ${cardStyle} transition">
-          <div class="flex items-center gap-3 min-w-0">
-            <div class="w-10 h-10 rounded-xl ${isLive ? 'bg-emerald-500 text-white' : 'bg-slate-200/70 dark:bg-slate-700 text-[var(--text-main)]'} flex flex-col items-center justify-center flex-shrink-0 text-center font-bold">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-2">
-                <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] truncate">${escapeHtml(s.subject || 'Class')}</h5>
-                ${statusBadge}
-              </div>
-              <div class="text-[11px] text-[var(--text-sub)] flex items-center gap-2 mt-0.5 truncate">
-                <span class="font-bold text-[#245b70] dark:text-cyan-400">${escapeHtml(s.class ? 'Class ' + s.class : '')}</span>
-                <span>•</span>
-                <span>${escapeHtml(timeStr)}</span>
-              </div>
-            </div>
-          </div>
-          ${!isCompleted ? `
-            <button type="button" onclick="startAttendanceFromTimetable('${escapeHtml(s.class || '')}', '${escapeHtml(s.subject || '')}')" class="flex-shrink-0 touch-btn px-2.5 py-1.5 rounded-lg ${isLive ? 'bg-[#245b70] text-white font-black' : 'bg-[var(--card-bg)] text-[#245b70] dark:text-cyan-400 font-bold border border-[var(--border-color)]'} text-[11px] hover:scale-105 active:scale-95 transition">
-              Mark
-            </button>
-          ` : ''}
-        </div>
-      `;
-    }).join('');
-  } catch (e) {
-    console.log('[Dashboard Timetable Error]', e);
-    container.innerHTML = `
-      <div class="text-center py-4 px-2 text-xs text-rose-500 font-semibold">
-        Could not load today's timetable.
-      </div>`;
-  }
-}
-
-async function startAttendanceFromTimetable(className, subjectName) {
-  if (!className) {
-    showToast('Class is not specified in this timetable slot', true);
-    return;
-  }
-
-  attendanceReadyToLoad = true;
-  currentClass = className;
-  const selClass = document.getElementById('sel-class');
-  if (selClass) {
-    const matchOpt = Array.from(selClass.options).find(opt => isClassEqual(opt.value, className));
-    if (matchOpt) {
-      selClass.value = matchOpt.value;
-      currentClass = matchOpt.value;
-    } else {
-      const newOpt = document.createElement('option');
-      newOpt.value = className;
-      newOpt.textContent = className;
-      selClass.appendChild(newOpt);
-      selClass.value = className;
-    }
-  }
-
-  updateAttendanceSubjectsDropdown(currentClass, subjectName);
-  const selSubject = document.getElementById('sel-subject');
-  if (selSubject && subjectName) {
-    const matchSub = Array.from(selSubject.options).find(opt => isClassEqual(opt.value, subjectName));
-    if (matchSub) {
-      selSubject.value = matchSub.value;
-      currentSubject = matchSub.value;
-    } else {
-      const newOpt = document.createElement('option');
-      newOpt.value = subjectName;
-      newOpt.textContent = subjectName;
-      selSubject.appendChild(newOpt);
-      selSubject.value = subjectName;
-      currentSubject = subjectName;
-    }
-  }
-
-  const ok = await selectTab('attendance');
-  if (!ok) return;
-
-  loadAttendanceRoster();
-  showToast(`Attendance ready for ${className} • ${subjectName || currentSubject}`);
 }
 
 // Account Settings Handlers

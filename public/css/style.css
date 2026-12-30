@@ -875,19 +875,12 @@ input:checked + .switch-slider:before {
   letter-spacing: normal;
 }
 
-/* Two-column shortcut tiles on phones: give long Malayalam words the arrow's space, and wrap instead of cutting */
+/* Two-column tiles on the profile page: give long Malayalam words the arrow's space, and wrap instead of cutting */
 @media (max-width: 639px) {
-  [lang="ml"] [id^="dash-stat-card-"] > div:first-child > div,
   [lang="ml"] #view-settings .grid-cols-2 .touch-btn > svg:last-child {
     display: none;
   }
-  [lang="ml"] [id^="dash-shortcut-"] {
-    padding-left: 10px;
-    padding-right: 8px;
-    gap: 8px;
-  }
-  [lang="ml"] #view-settings .grid-cols-2 .touch-btn .truncate,
-  [lang="ml"] [id^="dash-shortcut-"] .truncate {
+  [lang="ml"] #view-settings .grid-cols-2 .touch-btn .truncate {
     white-space: normal;
     line-height: 1.35;
   }
