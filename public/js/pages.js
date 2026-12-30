@@ -38,6 +38,34 @@ function pageEmpty(icon, title, text) {
   return `<div class="pg-card pg-empty"><span class="pg-tile tone-teal">${pageIcon(icon)}</span><h3>${escapeHtml(title)}</h3><p>${escapeHtml(text)}</p></div>`;
 }
 
+// Shows the choices of a select in a sheet from the bottom; the select keeps the value and its change handler.
+// With classSelectId, a class has to be chosen first.
+function openPickSheet(selectId, title, classSelectId) {
+  if (classSelectId && !document.getElementById(classSelectId)?.value) return openPickSheet(classSelectId, 'Select class');
+  const select = document.getElementById(selectId);
+  const options = [...select.options].filter(o => o.value && !o.disabled);
+  const body = openHomeSheet(tPhrase(title));
+  const wide = options.some(o => o.textContent.trim().length > 11);
+  body.innerHTML = `<h3>${escapeHtml(tPhrase(title))}</h3>
+    ${options.length > 15 ? `<input type="search" class="pick-search" placeholder="${escapeHtml(tPhrase('Search'))}" aria-label="${escapeHtml(tPhrase('Search'))}">` : ''}
+    <div class="pick-list ${wide ? 'wide' : ''}">${options.map((o, i) => `<button type="button" data-pick="${i}" aria-pressed="${o.selected}"><span>${escapeHtml(o.textContent.trim())}</span>${o.selected ? pageIcon('check') : ''}</button>`).join('')}</div>
+    ${options.length ? '' : `<p>${escapeHtml(tPhrase('Nothing to choose yet'))}</p>`}`;
+  body.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
+  body.querySelector('.pick-search')?.addEventListener('input', e => {
+    const find = e.target.value.trim().toLowerCase();
+    body.querySelectorAll('[data-pick]').forEach(b => { b.hidden = !b.textContent.toLowerCase().includes(find); });
+  });
+  body.onclick = e => {
+    const btn = e.target.closest('[data-pick]');
+    if (!btn) return;
+    closeHomeSheet();
+    const { value } = options[btn.dataset.pick];
+    if (select.value === value) return;
+    select.value = value;
+    select.dispatchEvent(new Event('change', { bubbles: true }));
+  };
+}
+
 // ================= ATTENDANCE =================
 
 let attendanceExists = false;       // The session in the list has been saved before

@@ -1393,6 +1393,8 @@ const APP_PHRASES_ML = {
   "Student information not found": "വിദ്യാർത്ഥിയുടെ വിവരം കണ്ടില്ല",
   "Morning timetable snoozed for 15 mins": "15 മിനിറ്റ് കഴിഞ്ഞ് ഓർമ്മിപ്പിക്കാം",
   "Class reminder snoozed for 2 mins": "2 മിനിറ്റ് കഴിഞ്ഞ് ഓർമ്മിപ്പിക്കാം",
+  "Select subject": "വിഷയം തിരഞ്ഞെടുക്കുക",
+  "Nothing to choose yet": "ഇവിടെ ഒന്നുമില്ല",
   "Choose a class": "ക്ലാസ് തിരഞ്ഞെടുക്കുക",
   "Tap Class at the top to see the report.": "റിപ്പോർട്ട് കാണാൻ മുകളിൽ ക്ലാസ് തിരഞ്ഞെടുക്കുക.",
   "class average": "ക്ലാസ് ശരാശരി",

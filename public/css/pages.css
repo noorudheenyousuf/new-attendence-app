@@ -415,3 +415,14 @@
 .rep-acts { display: flex; gap: 9px; }
 .rep-profile { flex-shrink: 0; color: var(--text-main); min-height: 50px; margin-top: 16px; padding: 0 18px; border-radius: 17px; background: var(--soft); font-size: 15px; font-weight: 700; }
 #home-sheet button:focus-visible { outline: 3px solid #1fb894; outline-offset: 2px; }
+
+/* ---------------- Class and subject sheet ---------------- */
+.pg-pick-tap { position: absolute; inset: 0; border-radius: inherit; }
+.pick-search { width: 100%; height: 46px; margin-top: 12px; padding: 0 14px; border: 1.5px solid var(--border-color); border-radius: 15px; background: var(--bg-page); color: var(--text-main); font-size: 16px; }
+.pick-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-top: 14px; }
+.pick-list.wide { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.pick-list button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 54px; padding: 6px 10px; border-radius: 17px; border: 1.5px solid var(--border-color); font-size: 15px; line-height: 1.25; font-weight: 700; overflow-wrap: anywhere; }
+.pick-list button[hidden] { display: none; }
+.pick-list button[aria-pressed="true"] { border-color: transparent; background: linear-gradient(110deg, #127a80, #148f79); color: #fff; box-shadow: 0 8px 16px -9px #127a80; }
+.pick-list button:active { transform: scale(.97); }
+.pick-list svg { flex-shrink: 0; width: 16px; height: 16px; stroke-width: 3; }
