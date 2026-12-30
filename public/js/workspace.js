@@ -81,7 +81,7 @@ async function openPersonalWorkspace() {
   // Reset bottom nav active state
   ['home','attendance','report','settings'].forEach(t => {
     const btn = document.getElementById(`bottom-tab-${t}`);
-    if (btn) btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#245b70] font-medium tab-transition";
+    if (btn) btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#12796f] font-medium tab-transition";
   });
 
   pwCurrentSubView = 'hub';

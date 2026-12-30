@@ -316,7 +316,7 @@ function openHomeSheet(label) {
   closeHomeSheet();
   const sheet = document.createElement('div');
   sheet.id = 'home-sheet';
-  sheet.className = 'no-print';
+  sheet.className = 'glass dark no-print';
   sheet.innerHTML = `<div class="home-sheet-panel" role="dialog" aria-modal="true" aria-label="${escapeHtml(label)}" tabindex="-1"><div class="home-grab"></div><div class="home-sheet-body"></div></div>`;
   sheet.addEventListener('click', e => { if (e.target === sheet) closeHomeSheet(); });
   document.body.appendChild(sheet);

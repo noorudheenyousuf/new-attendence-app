@@ -53,7 +53,7 @@
   }
 
   // ---------- 2. Crisp Inline SVG Icon Library (Explicit width/height) ----------
-  function svg(paths, color = '#245b70', size = 18, strokeWidth = 2.1) {
+  function svg(paths, color = '#12796f', size = 18, strokeWidth = 2.1) {
     return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="${strokeWidth}" stroke-linecap="round" stroke-linejoin="round" style="display:block;flex-shrink:0;">${paths}</svg>`;
   }
 
@@ -138,7 +138,7 @@
     `;
   }
 
-  function stepList(items, color = '#245b70') {
+  function stepList(items, color = '#12796f') {
     return `<div class="gpdf-steps">${items
       .map(
         (text, i) => `
@@ -296,7 +296,7 @@
         )}
 
         ${card(
-          ICONS.shield('#1e4d5f', 16),
+          ICONS.shield('#0f5c57', 16),
           'Two Strictly Separated Portals & Link Architecture',
           '#f8fafc',
           '#cbd5e1',
@@ -618,7 +618,7 @@
         )}
 
         ${card(
-          ICONS.zap('#1e4d5f', 16),
+          ICONS.zap('#0f5c57', 16),
           'Attendance Status Codes & Color Guide',
           '#f8fafc',
           '#cbd5e1',
@@ -951,7 +951,7 @@
         )}
 
         ${card(
-          ICONS.database('#1e4d5f', 16),
+          ICONS.database('#0f5c57', 16),
           '3. Admin Panel, Backups, Security & Customization',
           '#f8fafc',
           '#cbd5e1',
@@ -961,11 +961,11 @@
             ${bulletList([
               '<b>School Branding:</b> Customize App Name, School Name, and upload your official School Logo (automatically updates header, manifest, and device icon).',
               '<b>Permissions & Accounts:</b> Manage teacher accounts, Class Teacher roles, and Edit/Delete permissions.'
-            ], '#245b70')}
+            ], '#12796f')}
             ${bulletList([
               '<b>Full Backup & Restore:</b> Download complete JSON database backups and restore safely whenever needed.',
               '<b>Bilingual & Theme Controls:</b> Instant <b>English / മലയാളം</b> language toggle, header <b>Light / Dark Mode</b> button, Password Change, and full <b>Activity Audit Logs</b>.'
-            ], '#245b70')}
+            ], '#12796f')}
           </div>
           `
         )}
@@ -1099,7 +1099,7 @@
         )}
 
         ${card(
-          ICONS.shield('#1e4d5f', 16),
+          ICONS.shield('#0f5c57', 16),
           'ടീച്ചേഴ്സ് ലിങ്കും സ്റ്റുഡന്റ്സ് ലിങ്കും (പൂർണ്ണമായ വേർതിരിവ്)',
           '#f8fafc',
           '#cbd5e1',
@@ -1418,7 +1418,7 @@
         )}
 
         ${card(
-          ICONS.zap('#1e4d5f', 16),
+          ICONS.zap('#0f5c57', 16),
           'ഹാജർ സ്റ്റാറ്റസ് കോഡുകൾ (P / A / L)',
           '#f8fafc',
           '#cbd5e1',
@@ -1751,7 +1751,7 @@
         )}
 
         ${card(
-          ICONS.database('#1e4d5f', 16),
+          ICONS.database('#0f5c57', 16),
           '3. അഡ്മിൻ പാനൽ, ബാക്കപ്പ് & സെറ്റിംഗ്സ്',
           '#f8fafc',
           '#cbd5e1',
@@ -1761,11 +1761,11 @@
             ${bulletList([
               '<b>സ്കൂൾ ബ്രാൻഡിംഗ്:</b> ആപ്പിന്റെ പേര്, സ്കൂളിന്റെ പേര്, ഔദ്യോഗിക ലോഗോ എന്നിവ ഇഷ്ടാനുസരണം മാറ്റാം.',
               '<b>അക്കൗണ്ട് & പെർമിഷൻ നിയന്ത്രണം:</b> അധ്യാപക അക്കൗണ്ടുകൾ, ക്ലാസ് ടീച്ചർ റോൾ, എഡിറ്റ്/ഡിലീറ്റ് അധികാരങ്ങൾ എന്നിവ നിയന്ത്രിക്കാം.'
-            ], '#245b70')}
+            ], '#12796f')}
             ${bulletList([
               '<b>സമ്പൂർണ്ണ ബാക്കപ്പ് & റീസ്റ്റോർ:</b> ഡാറ്റാബേസ് മുഴുവനായി സുരക്ഷിതമായി ബാക്കപ്പ് എടുക്കാനും ആവശ്യമുള്ളപ്പോൾ തിരികെ ലോഡ് ചെയ്യാനും സാധിക്കും.',
               '<b>ഭാഷ, തീം & സുരക്ഷ:</b> മലയാളം/ഇംഗ്ലീഷ് മാറ്റം, ഹെഡറിലെ ലൈറ്റ്/ഡാർക്ക് മോഡ് ബട്ടൺ, പാസ്‌വേഡ് മാറ്റൽ, സമ്പൂർണ്ണ <b>പ്രവർത്തന ചരിത്രം</b>.'
-            ], '#245b70')}
+            ], '#12796f')}
           </div>
           `
         )}
@@ -1820,7 +1820,7 @@
       }
       /* Cover Page */
       .gpdf-cover-hero {
-        background: linear-gradient(135deg, #163d4d 0%, #245b70 55%, #0f766e 100%);
+        background: linear-gradient(135deg, #163d4d 0%, #12796f 55%, #0f766e 100%);
         color: #ffffff;
         padding: 36px 40px 30px 40px;
         border-bottom: 5px solid #22d3ee;
@@ -1886,7 +1886,7 @@
         font-size: 10.5px;
         font-weight: 800;
         letter-spacing: 0.8px;
-        color: #245b70;
+        color: #12796f;
         text-transform: uppercase;
         margin-bottom: 10px;
         display: flex;
@@ -1947,7 +1947,7 @@
         min-width: 28px;
         height: 22px;
         border-radius: 6px;
-        background: #245b70;
+        background: #12796f;
         color: #ffffff;
         font-size: 9.5px;
         font-weight: 800;
@@ -1959,7 +1959,7 @@
 
       /* Standard Inner Pages */
       .gpdf-topbar {
-        background: linear-gradient(90deg, #1b495b 0%, #245b70 100%);
+        background: linear-gradient(90deg, #1b495b 0%, #12796f 100%);
         color: #ffffff;
         padding: 14px 32px;
         display: flex;
@@ -2026,7 +2026,7 @@
         width: 64px;
         height: 4px;
         border-radius: 999px;
-        background: linear-gradient(90deg, #245b70, #14b8a6);
+        background: linear-gradient(90deg, #12796f, #14b8a6);
       }
 
       /* Cards & Components */
@@ -2162,7 +2162,7 @@
         overflow: hidden;
       }
       .gpdf-table th {
-        background: #245b70;
+        background: #12796f;
         color: #ffffff;
         text-align: left;
         padding: 7px 9px;
@@ -2263,7 +2263,7 @@
         flex-shrink: 0;
       }
       .gpdf-page-num {
-        color: #245b70;
+        color: #12796f;
         font-weight: 800;
       }
     `;

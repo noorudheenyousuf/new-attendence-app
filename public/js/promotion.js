@@ -226,7 +226,7 @@
     const admin = isAdminUser();
 
     const html = `
-      <div id="modal-academic-year-quick" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closePromotionModal('modal-academic-year-quick')">
+      <div id="modal-academic-year-quick" class="glass dark fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="if(event.target===this) closePromotionModal('modal-academic-year-quick')">
         <div class="bg-[var(--card-bg)] w-full max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-[var(--border-color)] space-y-4">
           <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
             <div>
@@ -245,16 +245,16 @@
               <span class="text-amber-600 font-black">→</span>
             </button>
 
-            <button type="button" onclick="closePromotionModal('modal-academic-year-quick'); openAlumniDirectoryModal();" class="touch-btn w-full p-3.5 rounded-2xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] flex items-center justify-between gap-3 text-left transition">
+            <button type="button" onclick="closePromotionModal('modal-academic-year-quick'); openAlumniDirectoryModal();" class="touch-btn w-full p-3.5 rounded-2xl bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] flex items-center justify-between gap-3 text-left transition">
               <div class="min-w-0">
                 <div class="text-xs font-black text-[var(--text-main)] flex items-center gap-1.5">${ICON.grad}<span>Alumni & TC Directory</span></div>
                 <div class="text-[11px] text-[var(--text-sub)]">Search graduated & transferred students, print profiles</div>
               </div>
-              <span class="text-[#245b70] dark:text-cyan-400 font-black">→</span>
+              <span class="text-[#12796f] dark:text-cyan-400 font-black">→</span>
             </button>
 
             ${admin ? `
-              <button type="button" onclick="closePromotionModal('modal-academic-year-quick'); openPromotionWizard();" class="touch-btn w-full p-3.5 rounded-2xl bg-[#245b70] hover:bg-[#1a4454] text-white flex items-center justify-between gap-3 text-left transition shadow-sm">
+              <button type="button" onclick="closePromotionModal('modal-academic-year-quick'); openPromotionWizard();" class="touch-btn w-full p-3.5 rounded-2xl bg-[#12796f] hover:bg-[#0c4f4c] text-white flex items-center justify-between gap-3 text-left transition shadow-sm">
                 <div class="min-w-0">
                   <div class="text-xs font-black flex items-center gap-1.5">${ICON.rocket}<span>Student Promotion Wizard</span></div>
                   <div class="text-[11px] text-white/80">Promote classes, auto-assign roll numbers by Rank & Undo</div>
@@ -289,7 +289,7 @@
     closeModalById('modal-promotion-wizard');
 
     root.insertAdjacentHTML('beforeend', `
-      <div id="modal-promotion-wizard" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
+      <div id="modal-promotion-wizard" class="glass dark fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
         <div class="bg-[var(--card-bg)] w-full max-w-2xl h-[92vh] sm:h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[var(--border-color)] flex flex-col overflow-hidden">
           <!-- Header -->
           <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-color)] flex-shrink-0">
@@ -446,7 +446,7 @@
 
               <!-- Row 3: 3-Button Segmented Pill -->
               <div class="promo-seg-pill grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)]">
-                <button type="button" onclick="setStudentPromotionAction('${escJs(sid)}', '${primaryAction}')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === primaryAction ? 'bg-[#245b70] text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
+                <button type="button" onclick="setStudentPromotionAction('${escJs(sid)}', '${primaryAction}')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === primaryAction ? 'bg-[#12796f] text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
                   ${primaryLabel}
                 </button>
                 <button type="button" onclick="setStudentPromotionAction('${escJs(sid)}', 'retain')" class="py-1.5 rounded-lg text-[11px] font-bold transition ${act === 'retain' ? 'bg-amber-500 text-white shadow-xs' : 'text-[var(--text-sub)] hover:text-[var(--text-main)]'}">
@@ -471,7 +471,7 @@
       // Whole-School Mapping Cards
       cardsHtml = `
         <div class="space-y-2">
-          <div class="text-[11px] font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wide">Auto Class Mapping (by Class Order)</div>
+          <div class="text-[11px] font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wide">Auto Class Mapping (by Class Order)</div>
           ${classes.map(c => {
             const mapped = PromoState.classMappings[c.name] || '__ALUMNI__';
             return `
@@ -493,10 +493,10 @@
     body.innerHTML = `
       <!-- 2-Tab Segmented Switch -->
       <div class="grid grid-cols-2 gap-1 p-1 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)]">
-        <button type="button" onclick="setPromotionMode('class')" class="py-2 rounded-xl text-xs font-black transition ${!isWhole ? 'bg-[#245b70] text-white shadow-sm' : 'text-[var(--text-sub)]'}">
+        <button type="button" onclick="setPromotionMode('class')" class="py-2 rounded-xl text-xs font-black transition ${!isWhole ? 'bg-[#12796f] text-white shadow-sm' : 'text-[var(--text-sub)]'}">
           Class-wise
         </button>
-        <button type="button" onclick="setPromotionMode('whole-school')" class="py-2 rounded-xl text-xs font-black transition ${isWhole ? 'bg-[#245b70] text-white shadow-sm' : 'text-[var(--text-sub)]'}">
+        <button type="button" onclick="setPromotionMode('whole-school')" class="py-2 rounded-xl text-xs font-black transition ${isWhole ? 'bg-[#12796f] text-white shadow-sm' : 'text-[var(--text-sub)]'}">
           Whole School
         </button>
       </div>
@@ -540,7 +540,7 @@
                   ? `${ICON.award} ${selectedClsObj.rankedCount} ranked · ${selectedClsObj.unrankedCount} unranked`
                   : `${ICON.info} No ranks entered — will preserve Roll #1..N automatically`}
               </span>
-              <button type="button" onclick="reorderCurrentClassRollsByRank()" class="text-[11px] font-black text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
+              <button type="button" onclick="reorderCurrentClassRollsByRank()" class="text-[11px] font-black text-[#12796f] dark:text-cyan-400 hover:underline inline-flex items-center gap-1">
                 ${ICON.award}<span>Re-order Existing Rolls by Rank Only</span>
               </button>
             </div>
@@ -575,7 +575,7 @@
 
     if (actionsEl) {
       actionsEl.innerHTML = `
-        <button type="button" onclick="goToPromotionConfirmStep()" ${sum.total === 0 ? 'disabled' : ''} class="touch-btn px-4 py-2 rounded-xl bg-[#245b70] hover:bg-[#1a4454] text-white font-black text-xs shadow-sm transition ${sum.total === 0 ? 'opacity-50 cursor-not-allowed' : ''}">
+        <button type="button" onclick="goToPromotionConfirmStep()" ${sum.total === 0 ? 'disabled' : ''} class="touch-btn px-4 py-2 rounded-xl bg-[#12796f] hover:bg-[#0c4f4c] text-white font-black text-xs shadow-sm transition ${sum.total === 0 ? 'opacity-50 cursor-not-allowed' : ''}">
           Preview & Confirm →
         </button>
       `;
@@ -599,7 +599,7 @@
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2">
           <div class="flex items-center justify-between">
             <div class="text-xs font-black text-[var(--text-main)]">Destination: ${esc(g.className)}</div>
-            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300">${g.count} students · ${esc(g.appliedMode)}</span>
+            <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#12796f]/15 text-[#12796f] dark:text-cyan-300">${g.count} students · ${esc(g.appliedMode)}</span>
           </div>
           <div class="divide-y divide-[var(--border-color)] max-h-48 overflow-y-auto">
             ${g.students.map(s => `
@@ -750,7 +750,7 @@
     closeModalById('modal-alumni-directory');
 
     root.insertAdjacentHTML('beforeend', `
-      <div id="modal-alumni-directory" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
+      <div id="modal-alumni-directory" class="glass dark fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
         <div class="bg-[var(--card-bg)] w-full max-w-2xl h-[90vh] sm:h-[85vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[var(--border-color)] flex flex-col overflow-hidden">
           <div class="flex items-center justify-between px-4 py-3.5 border-b border-[var(--border-color)] flex-shrink-0">
             <div>
@@ -796,7 +796,7 @@
 
     if (tabAlumni && tabTc) {
       const isAl = PromoState.dirType === 'alumni';
-      tabAlumni.className = `py-2 rounded-xl text-xs font-black transition ${isAl ? 'bg-[#245b70] text-white shadow-sm' : 'text-[var(--text-sub)]'}`;
+      tabAlumni.className = `py-2 rounded-xl text-xs font-black transition ${isAl ? 'bg-[#12796f] text-white shadow-sm' : 'text-[var(--text-sub)]'}`;
       tabTc.className = `py-2 rounded-xl text-xs font-black transition ${!isAl ? 'bg-rose-600 text-white shadow-sm' : 'text-[var(--text-sub)]'}`;
     }
 
@@ -854,7 +854,7 @@
             </div>
 
             <div class="flex items-center gap-2 pt-1">
-              <button type="button" onclick="printStandaloneStudentProfile(PromoState_getDirStudent(${idx}))" class="touch-btn flex-1 py-1.5 px-3 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[var(--text-main)] font-bold text-[11px] hover:bg-[#245b70]/10 transition inline-flex items-center justify-center gap-1.5">
+              <button type="button" onclick="printStandaloneStudentProfile(PromoState_getDirStudent(${idx}))" class="touch-btn flex-1 py-1.5 px-3 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[var(--text-main)] font-bold text-[11px] hover:bg-[#12796f]/10 transition inline-flex items-center justify-center gap-1.5">
                 ${ICON.print}<span>Print Profile</span>
               </button>
               ${admin ? `
@@ -971,7 +971,7 @@
     closeModalById('modal-offline-archive-viewer');
 
     root.insertAdjacentHTML('beforeend', `
-      <div id="modal-offline-archive-viewer" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
+      <div id="modal-offline-archive-viewer" class="glass dark fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
         <div class="bg-[var(--card-bg)] w-full max-w-2xl h-[92vh] sm:h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[var(--border-color)] flex flex-col overflow-hidden">
           <!-- Amber Read-Only Archive Banner -->
           <div class="archive-readonly-banner px-4 py-2.5 flex items-center justify-between gap-2 flex-shrink-0">
@@ -1007,7 +1007,7 @@
             Select any <code>REGISTERLY_Archive_*.json</code> file from your computer or library. View attendance %, ranks, and print student profiles without uploading to the database.
           </p>
         </div>
-        <label class="touch-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#245b70] hover:bg-[#1a4454] text-white font-black text-xs cursor-pointer shadow-md transition">
+        <label class="touch-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#12796f] hover:bg-[#0c4f4c] text-white font-black text-xs cursor-pointer shadow-md transition">
           <input type="file" accept=".json" class="hidden" onchange="handleArchiveJsonFileSelected(event)">
           <span>Choose Archive .JSON File</span>
         </label>
@@ -1119,7 +1119,7 @@
                   ${esc(s.class)} · Roll #${esc(s.roll)} · ID: ${esc(s.studentId)} · Attendance: <b>${esc(attPct)}</b>
                 </div>
               </div>
-              <button type="button" onclick="printArchivedStudentByIndex(${idx})" class="touch-btn flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-main)] hover:bg-[#245b70]/10 inline-flex items-center gap-1">
+              <button type="button" onclick="printArchivedStudentByIndex(${idx})" class="touch-btn flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-main)] hover:bg-[#12796f]/10 inline-flex items-center gap-1">
                 ${ICON.print}<span>Print</span>
               </button>
             </div>
@@ -1159,12 +1159,12 @@
         <style>
           @font-face { font-family: 'Noto Sans Malayalam App'; src: url('/fonts/noto-sans-malayalam.woff2') format('woff2'); font-weight: 100 900; unicode-range: U+0D00-0D7F, U+200C-200D, U+25CC; }
           body { font-family: 'Noto Sans Malayalam App', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 24px; line-height: 1.5; }
-          .header { border-bottom: 2px solid #245b70; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+          .header { border-bottom: 2px solid #12796f; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
           .badge { background: #e6f4f1; color: #115e59; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
           .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; margin-bottom: 16px; }
           .field label { display: block; font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; }
           .field div { font-size: 13px; font-weight: 600; }
-          h3 { font-size: 13px; text-transform: uppercase; color: #245b70; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 18px 0 10px; }
+          h3 { font-size: 13px; text-transform: uppercase; color: #12796f; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 18px 0 10px; }
           table { width: 100%; border-collapse: collapse; font-size: 12px; }
           th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
           th { background: #f8fafc; }
@@ -1174,7 +1174,7 @@
       <body>
         <div class="header">
           <div>
-            <div style="font-size:18px;font-weight:900;color:#245b70;">${esc(schoolName)}</div>
+            <div style="font-size:18px;font-weight:900;color:#12796f;">${esc(schoolName)}</div>
             <div style="font-size:12px;color:#475569;">Student Academic Record ${archiveYearLabel ? `(${esc(archiveYearLabel)} Archive)` : ''}</div>
           </div>
           <span class="badge">${esc((student.lifecycleStatus || 'active').toUpperCase())}</span>
@@ -1213,7 +1213,7 @@
         ` : ''}
 
         <div style="margin-top:24px;text-align:right;">
-          <button onclick="window.print()" style="padding:8px 16px;background:#245b70;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Print Profile</button>
+          <button onclick="window.print()" style="padding:8px 16px;background:#12796f;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Print Profile</button>
         </div>
       </body>
       </html>

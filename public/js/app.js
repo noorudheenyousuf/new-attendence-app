@@ -22,7 +22,7 @@ function isCustomPhoto(url) {
 // Generate theme-colored initials avatar (SVG Data-URI, rounded-square compatible)
 // USER DIRECTIVE: Students name default avatar always only show first letter (whether 1 part or 2 parts).
 // Teachers avatar shows 1 letter if 1 word, or 2 letters of 2 parts if 2+ words (forTeacher = true).
-function getInitialsAvatar(name = '', bgColor = '245b70', textColor = 'ffffff', forTeacher = false) {
+function getInitialsAvatar(name = '', bgColor = '12796f', textColor = 'ffffff', forTeacher = false) {
   const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
   let initials = '';
   if (forTeacher && parts.length >= 2) {
@@ -31,7 +31,7 @@ function getInitialsAvatar(name = '', bgColor = '245b70', textColor = 'ffffff', 
     initials = parts[0][0].toUpperCase();
   }
 
-  const cleanBg = (bgColor || '245b70').replace('#', '');
+  const cleanBg = (bgColor || '12796f').replace('#', '');
   const cleanText = (textColor || 'ffffff').replace('#', '');
 
   if (!initials) {
@@ -331,8 +331,8 @@ function renderProfileAssignments(name, email) {
 
   if (assign.assignedClasses.length > 0) {
     classesContainer.innerHTML = assign.assignedClasses.map(c => `
-      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/20 font-bold text-xs shadow-2xs select-none">
-        <span class="w-1.5 h-1.5 rounded-full bg-[#245b70] dark:bg-cyan-400"></span>
+      <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 border border-[#12796f]/20 font-bold text-xs shadow-2xs select-none">
+        <span class="w-1.5 h-1.5 rounded-full bg-[#12796f] dark:bg-cyan-400"></span>
         <span>${escapeHtml(c)}</span>
       </span>
     `).join('');
@@ -773,7 +773,7 @@ function renderGuideLanguage(lang) {
 }
 
 // ================= CUSTOM DIALOG MODAL (CONFIRM / PROMPT / ALERT) =================
-// 6:00 AM Morning Modal Gradient & Style: #1e4d5f -> #245b70 -> #123644
+// 6:00 AM Morning Modal Gradient & Style: #0f5c57 -> #12796f -> #0b3b40
 window.showCustomConfirm = function(opts) {
   return new Promise((resolve) => {
     const modal = document.getElementById('modal-custom-dialog');
@@ -1270,7 +1270,7 @@ function updateUserUI() {
       if (isAdmin) {
         settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30";
       } else {
-        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-[#245b70]/15 text-[#245b70] dark:text-cyan-300 border border-[#245b70]/20";
+        settingsRole.className = "inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-black tracking-wide uppercase bg-[#12796f]/15 text-[#12796f] dark:text-cyan-300 border border-[#12796f]/20";
       }
       settingsRole.classList.remove('hidden');
     }
@@ -1285,7 +1285,7 @@ function updateUserUI() {
   const myAssign = getTeacherAssignments(currentUser.name, currentUser.email);
   if (clsPills) {
     clsPills.innerHTML = myAssign.assignedClasses.length > 0
-      ? myAssign.assignedClasses.map(c => `<span class="px-2.5 py-1 rounded-xl bg-white/70 dark:bg-slate-900/60 backdrop-blur-xs text-[#245b70] dark:text-cyan-300 border border-[#245b70]/30 font-bold text-xs shadow-2xs">${escapeHtml(c)}</span>`).join(' ')
+      ? myAssign.assignedClasses.map(c => `<span class="px-2.5 py-1 rounded-xl bg-white/70 dark:bg-slate-900/60 backdrop-blur-xs text-[#12796f] dark:text-cyan-300 border border-[#12796f]/30 font-bold text-xs shadow-2xs">${escapeHtml(c)}</span>`).join(' ')
       : '<span class="text-[11px] text-[var(--text-sub)] italic">None assigned</span>';
   }
   if (subPills) {
@@ -1410,9 +1410,9 @@ function updateAdminLogoPreview(logoUrl, letter = 'M') {
   document.querySelectorAll('.admin-preset-icon-btn').forEach(btn => {
     const presetPath = btn.getAttribute('data-preset-logo') || '';
     const isActive = presetPath === activeLogo;
-    btn.classList.toggle('border-[#245b70]', isActive);
+    btn.classList.toggle('border-[#12796f]', isActive);
     btn.classList.toggle('ring-2', isActive);
-    btn.classList.toggle('ring-[#245b70]/25', isActive);
+    btn.classList.toggle('ring-[#12796f]/25', isActive);
     btn.classList.toggle('border-transparent', !isActive);
   });
 }
@@ -2831,7 +2831,7 @@ function _generateSubjectCardHtml(s, index, categoryContext = '') {
        ondrop="handleSubjectDrop(event, ${index})">
     <div class="flex items-center gap-3">
       <!-- Drag Handle Icon -->
-      <div class="drag-handle text-[var(--text-sub)] hover:text-[#245b70] p-1 flex-shrink-0 cursor-grab active:cursor-grabbing" title="Hold card or drag handle to reorder">
+      <div class="drag-handle text-[var(--text-sub)] hover:text-[#12796f] p-1 flex-shrink-0 cursor-grab active:cursor-grabbing" title="Hold card or drag handle to reorder">
         <svg class="w-4 h-4 pointer-events-none" viewBox="0 0 24 24" fill="currentColor">
           <circle cx="9" cy="6" r="1.5"/><circle cx="15" cy="6" r="1.5"/>
           <circle cx="9" cy="12" r="1.5"/><circle cx="15" cy="12" r="1.5"/>
@@ -2841,14 +2841,14 @@ function _generateSubjectCardHtml(s, index, categoryContext = '') {
       <div>
         <div class="flex items-center gap-2">
           <h3 class="font-bold text-[var(--text-main)] text-sm select-none">${s.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(s.name)}</h3>
-          <span class="text-[11px] font-black px-1.5 py-0.2 rounded bg-[#245b70]/10 text-[#245b70] dark:bg-cyan-400/10 dark:text-cyan-400 select-none">${escapeHtml(s.subjectCode)}</span>
+          <span class="text-[11px] font-black px-1.5 py-0.2 rounded bg-[#12796f]/10 text-[#12796f] dark:bg-cyan-400/10 dark:text-cyan-400 select-none">${escapeHtml(s.subjectCode)}</span>
         </div>
         ${s.teacher ? `<p class="text-xs text-[var(--text-sub)] mt-0.5 select-none">Teacher: ${escapeHtml(s.teacher)}</p>` : ''}
       </div>
     </div>
     ${canUserEditDelete() ? `
     <div class="flex items-center gap-1.5 flex-shrink-0">
-      <button onclick="openEditSubjectModal('${s._id}', '${escapeQuotes(s.name)}', '${escapeQuotes(s.subjectCode)}', '${escapeQuotes(s.teacher || '')}')" title="Edit Subject" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-main)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition">
+      <button onclick="openEditSubjectModal('${s._id}', '${escapeQuotes(s.name)}', '${escapeQuotes(s.subjectCode)}', '${escapeQuotes(s.teacher || '')}')" title="Edit Subject" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-main)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition">
         <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
       </button>
       <button onclick="deleteSubject('${s._id}', '${escapeQuotes(s.name)}')" title="Delete Subject" class="w-8 h-8 rounded-xl btn-delete flex items-center justify-center transition">
@@ -2894,14 +2894,14 @@ function renderSubjectsList() {
     html += `
       <div class="space-y-2.5 pt-1 pb-1">
         <div class="flex items-center justify-between pt-2 pb-1 select-none">
-          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#245b70] via-[#2a6880] to-[#1e4e60] text-white shadow-sm border border-[#245b70]/40">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#12796f] via-[#168a7a] to-[#1e4e60] text-white shadow-sm border border-[#12796f]/40">
             <svg class="w-3.5 h-3.5 text-white/90 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
             <span class="text-xs font-black tracking-wider uppercase">${escapeHtml(clsName)}</span>
             <span class="inline-flex items-center px-2 py-0.5 rounded-xl bg-white/20 text-white font-black text-[11px] shadow-2xs">
               TOTAL: ${classSubs.length}
             </span>
           </div>
-          <div class="h-[2px] flex-1 bg-gradient-to-r from-[#245b70]/30 via-[#245b70]/15 to-transparent rounded-full ml-3"></div>
+          <div class="h-[2px] flex-1 bg-gradient-to-r from-[#12796f]/30 via-[#12796f]/15 to-transparent rounded-full ml-3"></div>
         </div>
         <div class="space-y-2.5">
           ${classSubs.length > 0
@@ -2911,7 +2911,7 @@ function renderSubjectsList() {
               }).join('')
             : `<div class="p-3 rounded-2xl bg-[var(--card-bg)] border border-dashed border-[var(--border-color)] flex items-center justify-between gap-2 text-xs text-[var(--text-sub)]">
                  <span>No subjects assigned to <strong class="text-[var(--text-main)]">${escapeHtml(clsName)}</strong> yet.</span>
-                 <button type="button" onclick="openSubjectModalForClass('${escapeQuotes(clsName)}')" class="px-2.5 py-1 rounded-xl bg-[#245b70]/10 hover:bg-[#245b70] text-[#245b70] dark:text-cyan-300 hover:text-white font-bold text-[11px] transition">+ Add Subject</button>
+                 <button type="button" onclick="openSubjectModalForClass('${escapeQuotes(clsName)}')" class="px-2.5 py-1 rounded-xl bg-[#12796f]/10 hover:bg-[#12796f] text-[#12796f] dark:text-cyan-300 hover:text-white font-bold text-[11px] transition">+ Add Subject</button>
                </div>`
           }
         </div>
@@ -3305,7 +3305,7 @@ async function openStudentLogModal(studentId, name, roll) {
             <div class="min-w-0 pr-2">
               <div class="font-bold text-[var(--text-main)] flex items-center gap-2 flex-wrap">
                 <span>${escapeHtml(log.date)}</span>
-                <span class="text-[11px] font-black px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:bg-[#245b70]/30 dark:text-cyan-300">
+                <span class="text-[11px] font-black px-2 py-0.5 rounded-md bg-[#12796f]/10 text-[#12796f] dark:bg-[#12796f]/30 dark:text-cyan-300">
                   ${escapeHtml(subjectName)}
                 </span>
               </div>
@@ -3436,11 +3436,11 @@ async function renderStudentsDirectory() {
       <div id="student-card-${escapeHtml(String(st.studentId))}" class="bg-[var(--card-bg)] p-3.5 rounded-2xl border border-[var(--border-color)] shadow-sm space-y-2">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-2.5 min-w-0 select-none">
-            <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#245b70] flex-shrink-0 shadow-sm cursor-pointer hover:scale-105 active:scale-95 transition" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
+            <img src="${isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '12796f')}" alt="${escapeHtml(st.name)}" class="w-11 h-11 rounded-2xl object-cover border border-[#12796f] flex-shrink-0 shadow-sm cursor-pointer hover:scale-105 active:scale-95 transition" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">
             <div class="truncate">
               <div class="flex items-center gap-1.5">
                 <span class="font-extrabold text-[var(--text-main)] text-sm truncate">${st.isPrivate ? '<svg style="display:inline;width:11px;height:11px;color:#db2777;vertical-align:middle;margin-right:3px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' : ''}${escapeHtml(st.name)}</span>
-                <span class="text-[11px] font-black bg-[#245b70]/10 text-[#245b70] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${escapeHtml(String(st.studentId))}</span>
+                <span class="text-[11px] font-black bg-[#12796f]/10 text-[#12796f] px-1.5 py-0.2 rounded flex-shrink-0">ID: ${escapeHtml(String(st.studentId))}</span>
               </div>
               <p class="text-xs text-[var(--text-sub)] truncate">${escapeHtml(st.class)} · Roll: ${escapeHtml(String(st.roll ?? ''))}</p>
             </div>
@@ -3449,7 +3449,7 @@ async function renderStudentsDirectory() {
           <!-- Edit and Delete Buttons -->
           ${canUserEditDelete() ? `
           <div class="flex items-center gap-1 flex-shrink-0">
-            <button onclick="openEditStudentModal('${escapeQuotes(String(st._id))}')" title="Edit Student (All fields)" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-main)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition">
+            <button onclick="openEditStudentModal('${escapeQuotes(String(st._id))}')" title="Edit Student (All fields)" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-main)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
             <button onclick="confirmDeleteStudent('${escapeQuotes(String(st._id))}', '${escapeQuotes(st.name)}', '${escapeQuotes(String(st.studentId))}')" title="Delete Student" class="w-8 h-8 rounded-xl btn-delete flex items-center justify-center transition">
@@ -3479,14 +3479,14 @@ async function renderStudentsDirectory() {
           groupsHtml.push(`
             <div class="class-student-group space-y-2.5">
               <div class="flex items-center justify-between pt-3 pb-1 select-none">
-                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#245b70] via-[#2a6880] to-[#1e4e60] text-white shadow-sm border border-[#245b70]/40">
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-2xl bg-gradient-to-r from-[#12796f] via-[#168a7a] to-[#1e4e60] text-white shadow-sm border border-[#12796f]/40">
                   <svg class="w-3.5 h-3.5 text-white/90 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>
                   <span class="text-xs font-black tracking-wider uppercase">${escapeHtml(clsName)}</span>
                   <span class="inline-flex items-center px-2 py-0.5 rounded-xl bg-white/20 text-white font-black text-[11px] shadow-2xs">
                     TOTAL: ${clsStudents.length}
                   </span>
                 </div>
-                <div class="h-[2px] flex-1 bg-gradient-to-r from-[#245b70]/30 via-[#245b70]/15 to-transparent rounded-full ml-3"></div>
+                <div class="h-[2px] flex-1 bg-gradient-to-r from-[#12796f]/30 via-[#12796f]/15 to-transparent rounded-full ml-3"></div>
               </div>
               <div class="space-y-2">
                 ${clsStudents.map(st => renderStudentCardItem(st)).join('')}
@@ -3687,7 +3687,7 @@ async function openProfileEditPage(targetUserId = null) {
     if (emailInput) {
       emailInput.value = teacher.email || '';
       emailInput.readOnly = false;
-      emailInput.className = "touch-input w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] focus:border-transparent transition";
+      emailInput.className = "touch-input w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#12796f] focus:border-transparent transition";
     }
     if (emailBadge) {
       emailBadge.textContent = 'Admin Editable';
@@ -3728,7 +3728,7 @@ async function openProfileEditPage(targetUserId = null) {
       const isAdmin = currentUser.role === 'admin';
       emailInput.readOnly = !isAdmin;
       if (isAdmin) {
-        emailInput.className = "touch-input w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#245b70] focus:border-transparent transition";
+        emailInput.className = "touch-input w-full pl-10 pr-4 py-2.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-main)] focus:outline-none focus:ring-2 focus:ring-[#12796f] focus:border-transparent transition";
         if (emailBadge) {
           emailBadge.textContent = 'Admin Editable';
           emailBadge.className = 'text-[11px] font-bold text-amber-600 dark:text-amber-400';
@@ -4038,7 +4038,7 @@ function renderDynamicStudentInputs(prefix = 'new', student = null) {
       const isHidden = field.enabled === false;
 
       html += `
-        <div class="${spanClass} field-drag-card relative p-3 rounded-2xl border-2 ${isHidden ? 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/40 opacity-60' : 'border-[#245b70]/30 hover:border-[#245b70] bg-[var(--card-bg)] shadow-xs'} transition group"
+        <div class="${spanClass} field-drag-card relative p-3 rounded-2xl border-2 ${isHidden ? 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/40 opacity-60' : 'border-[#12796f]/30 hover:border-[#12796f] bg-[var(--card-bg)] shadow-xs'} transition group"
              draggable="true"
              tabindex="0"
              data-index="${idx}"
@@ -4054,19 +4054,19 @@ function renderDynamicStudentInputs(prefix = 'new', student = null) {
           
           <!-- Card Header: Drag handle, Size toggle, Edit key, Delete -->
           <div class="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-[var(--border-color)]">
-            <div class="flex items-center gap-1.5 cursor-grab active:cursor-grabbing text-[#245b70] dark:text-cyan-400">
+            <div class="flex items-center gap-1.5 cursor-grab active:cursor-grabbing text-[#12796f] dark:text-cyan-400">
               <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
               <span class="text-[11px] font-black uppercase tracking-wider">Drag to Move</span>
             </div>
 
             <div class="flex items-center gap-1">
               <!-- 1-Click Size Toggle -->
-              <button type="button" onclick="toggleAdminStudentFieldSize(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black border transition ${field.size === 'full' ? 'bg-[#245b70] text-white border-[#245b70]' : 'bg-[var(--bg-page)] text-[var(--text-main)] border-[var(--border-color)]'}" title="Click to toggle Half / Full width">
+              <button type="button" onclick="toggleAdminStudentFieldSize(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black border transition ${field.size === 'full' ? 'bg-[#12796f] text-white border-[#12796f]' : 'bg-[var(--bg-page)] text-[var(--text-main)] border-[var(--border-color)]'}" title="Click to toggle Half / Full width">
                 ${field.size === 'full' ? 'Full (100%)' : 'Half (50%)'}
               </button>
 
               <!-- Edit Key / Button -->
-              <button type="button" onclick="openFieldEditModal(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-teal-500/10 hover:bg-[#245b70] text-[#245b70] hover:text-white transition flex items-center gap-1" title="Click or press 'E' key to edit label & properties">
+              <button type="button" onclick="openFieldEditModal(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-teal-500/10 hover:bg-[#12796f] text-[#12796f] hover:text-white transition flex items-center gap-1" title="Click or press 'E' key to edit label & properties">
                 <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
                 <span>Edit</span>
               </button>
@@ -4345,11 +4345,11 @@ function setFieldEditorSize(size) {
 
   if (halfBtn && fullBtn) {
     if (size === 'half') {
-      halfBtn.className = 'p-2.5 rounded-xl border border-[#245b70] bg-[#245b70] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm';
+      halfBtn.className = 'p-2.5 rounded-xl border border-[#12796f] bg-[#12796f] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm';
       fullBtn.className = 'p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-main)] text-xs font-bold transition flex items-center justify-center gap-1.5';
     } else {
       halfBtn.className = 'p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-main)] text-xs font-bold transition flex items-center justify-center gap-1.5';
-      fullBtn.className = 'p-2.5 rounded-xl border border-[#245b70] bg-[#245b70] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm';
+      fullBtn.className = 'p-2.5 rounded-xl border border-[#12796f] bg-[#12796f] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm';
     }
   }
 }
@@ -4480,7 +4480,7 @@ function handleStudentNameInput(type) {
   if (type === 'edit' && editStudentPhotoUrl) return;
 
   const nameVal = nameInput.value.trim();
-  preview.src = getInitialsAvatar(nameVal, '245b70');
+  preview.src = getInitialsAvatar(nameVal, '12796f');
 }
 
 // Helper: Enforce auto-roll lock for non-admin users (only Admin can edit roll number)
@@ -4756,7 +4756,7 @@ function resetNewStudentFieldsForNextEntry(keepClassName = '') {
   newStudentPhotoUrl = '';
   newStudentBase64Photo = '';
   const preview = document.getElementById('new-preview-photo');
-  if (preview) preview.src = getInitialsAvatar('', '245b70');
+  if (preview) preview.src = getInitialsAvatar('', '12796f');
   setSelectedStudentGender('new', 'Male');
   handleGuardianChange('new');
   clearAllStudentModalErrors('new');
@@ -5089,7 +5089,7 @@ async function openEditStudentModal(id) {
     editStudentBase64Photo = student.photoUrl || '';
     document.getElementById('edit-student-modal-title').innerText = `Edit Student: ${student.name}`;
     document.getElementById('edit-student-id').value = student.studentId;
-    document.getElementById('edit-preview-photo').src = isCustomPhoto(student.photoUrl) ? student.photoUrl : getInitialsAvatar(student.name, '245b70');
+    document.getElementById('edit-preview-photo').src = isCustomPhoto(student.photoUrl) ? student.photoUrl : getInitialsAvatar(student.name, '12796f');
 
     // Populate class options in select
     const classSelect = document.getElementById('edit-student-class');
@@ -5341,7 +5341,7 @@ function spmInitials(s) {
 }
 
 function spmHue(s) {
-  const colors = ['#2c526a', '#3e8c82', '#b0733a', '#7a5aa6', '#c2546b', '#3a7bb0'];
+  const colors = ['#12695f', '#3e8c82', '#b0733a', '#7a5aa6', '#c2546b', '#3a7bb0'];
   const str = String(s || 'T');
   let sum = 0;
   for (let i = 0; i < str.length; i++) sum += str.charCodeAt(i);
@@ -5389,7 +5389,7 @@ function renderStudentRemarksList(student, containerId) {
 
     const actionsHtml = canModify ? `
       <div class="flex items-center gap-1 ml-auto flex-shrink-0">
-        <button type="button" onclick="handleEditStudentRemark('${student._id}', '${rem._id}')" title="Edit Remark" class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[11px] font-bold text-[var(--text-main)] hover:bg-[#245b70] hover:text-white transition">Edit</button>
+        <button type="button" onclick="handleEditStudentRemark('${student._id}', '${rem._id}')" title="Edit Remark" class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[11px] font-bold text-[var(--text-main)] hover:bg-[#12796f] hover:text-white transition">Edit</button>
         <button type="button" onclick="handleDeleteStudentRemark('${student._id}', '${rem._id}')" title="Delete Remark" class="px-1.5 py-0.5 rounded bg-rose-500/10 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white transition">Delete</button>
       </div>
     ` : '';
@@ -5411,10 +5411,10 @@ function renderStudentRemarksList(student, containerId) {
       `;
     }
 
-    const avatarSrc = hasCustomAv ? rem.teacherAvatar : getInitialsAvatar(tName, '245b70', 'ffffff', true);
+    const avatarSrc = hasCustomAv ? rem.teacherAvatar : getInitialsAvatar(tName, '12796f', 'ffffff', true);
     return `
       <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)]">
-        <img src="${avatarSrc}" alt="${escapeHtml(tName)}" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[#245b70]/30">
+        <img src="${avatarSrc}" alt="${escapeHtml(tName)}" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[#12796f]/30">
         <div class="flex-1 min-w-0">
           <div class="flex items-center justify-between gap-1">
             <h5 class="text-xs font-extrabold text-[var(--text-main)] truncate">${escapeHtml(tName)}</h5>
@@ -5744,7 +5744,7 @@ async function openStudentDetailsModal(studentId) {
           <div class="text-[11px] text-[var(--spm-mute)]">Pre-filled with ${escapeHtml(student.name || 'student')}'s existing details</div>
         </div>
         <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[11px] transition active:scale-95">Copy Form Link</button>
+          <button type="button" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-[#12796f] hover:bg-[#0c4f4c] text-white font-bold text-[11px] transition active:scale-95">Copy Form Link</button>
           <button type="button" onclick="sharePrefilledStudentFormWhatsApp('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition active:scale-95">WhatsApp</button>
         </div>
       </div>
@@ -5757,8 +5757,8 @@ async function openStudentDetailsModal(studentId) {
       <div id="details-student-remarks-list" class="space-y-2.5"></div>
       ${isStaff && student._id ? `
         <div id="details-add-remark-box" class="pt-3 mt-3 border-t border-[var(--spm-line)] space-y-2">
-          <textarea id="details-new-remark-text" rows="2" placeholder="Write a teacher remark..." class="w-full bg-[var(--card-bg)] border border-[var(--spm-line)] rounded-2xl p-2.5 text-xs font-semibold text-[var(--spm-ink)] focus:outline-none focus:border-[#2c526a]"></textarea>
-          <button type="button" onclick="handleAddRemarkFromDetailsModal()" class="px-3.5 py-1.5 rounded-xl bg-[#2c526a] hover:bg-[#1e3a4c] text-white font-bold text-xs transition">
+          <textarea id="details-new-remark-text" rows="2" placeholder="Write a teacher remark..." class="w-full bg-[var(--card-bg)] border border-[var(--spm-line)] rounded-2xl p-2.5 text-xs font-semibold text-[var(--spm-ink)] focus:outline-none focus:border-[#12695f]"></textarea>
+          <button type="button" onclick="handleAddRemarkFromDetailsModal()" class="px-3.5 py-1.5 rounded-xl bg-[#12695f] hover:bg-[#1e3a4c] text-white font-bold text-xs transition">
             + Add Remark
           </button>
         </div>
@@ -5816,7 +5816,7 @@ function closeStudentDetailsModal() {
 // Triggered when teacher taps photo in the Details Modal
 function triggerEnlargeFromDetails() {
   if (currentDetailsStudent) {
-    const fallback = getInitialsAvatar(currentDetailsStudent.name, '2c526a');
+    const fallback = getInitialsAvatar(currentDetailsStudent.name, '12695f');
     const url = isCustomPhoto(currentDetailsStudent.photoUrl) ? currentDetailsStudent.photoUrl : fallback;
     openEnlargedPhoto(url, currentDetailsStudent.name, currentDetailsStudent);
   }
@@ -5859,7 +5859,7 @@ function openEnlargedPhoto(photoUrl, name, studentObj = null) {
   const hasCustom = isCustomPhoto(student.photoUrl || photoUrl);
   const highClarityUrl = hasCustom
     ? getHighClarityPhotoUrl(student.photoUrl || photoUrl)
-    : getInitialsAvatar(student.name || 'S', '245b70');
+    : getInitialsAvatar(student.name || 'S', '12796f');
 
   if (spinner) spinner.classList.remove('hidden');
   if (img) {
@@ -5891,7 +5891,7 @@ async function downloadCurrentEnlargedPhoto() {
   const filename = `${cleanName}${studentId}${className}.jpg`;
 
   const hasCustom = isCustomPhoto(st.photoUrl);
-  const photoUrl = hasCustom ? getHighClarityPhotoUrl(st.photoUrl) : getInitialsAvatar(st.name || 'S', '245b70');
+  const photoUrl = hasCustom ? getHighClarityPhotoUrl(st.photoUrl) : getInitialsAvatar(st.name || 'S', '12796f');
 
   const downloadingMsg = typeof t === 'function' ? (t('downloading_photo') || 'Downloading photo in full clarity...') : 'Downloading photo in full clarity...';
   const successMsg = typeof t === 'function' ? (t('photo_downloaded') || 'Photo downloaded in full clarity!') : 'Photo downloaded in full clarity!';
@@ -6027,7 +6027,7 @@ function syncActivityLogFilterButtons(filter) {
     const btnAll = document.getElementById(allId);
     const btnMine = document.getElementById(mineId);
     if (!btnAll || !btnMine) return;
-    const activeCls = 'px-2.5 py-0.5 rounded-full bg-[#245b70] text-white shadow-xs font-bold transition';
+    const activeCls = 'px-2.5 py-0.5 rounded-full bg-[#12796f] text-white shadow-xs font-bold transition';
     const inactiveCls = 'px-2.5 py-0.5 rounded-full text-[var(--text-sub)] hover:text-[var(--text-main)] font-semibold transition';
     btnAll.className = filter === 'all' ? activeCls : inactiveCls;
     btnMine.className = filter === 'mine' ? activeCls : inactiveCls;
@@ -6122,8 +6122,8 @@ function renderActivityLogsList() {
 
   const rowsHtml = visibleLogs.map(log => {
     const actionLower = (log.action || '').toLowerCase();
-    let dotColor = 'bg-[#245b70]';
-    let dotBorder = 'ring-[#245b70]/25';
+    let dotColor = 'bg-[#12796f]';
+    let dotBorder = 'ring-[#12796f]/25';
     if (log.isUndone) {
       dotColor = 'bg-slate-400';
       dotBorder = 'ring-slate-400/25';
@@ -6188,7 +6188,7 @@ function renderActivityLogsList() {
 
   const viewAllBtnHtml = hasMore ? `
     <div class="pt-2 text-center">
-      <button type="button" onclick="toggleActivityLogsExpanded()" class="text-[11px] font-bold text-[#245b70] dark:text-cyan-400 hover:underline inline-flex items-center gap-1 py-1 px-2 rounded-lg transition">
+      <button type="button" onclick="toggleActivityLogsExpanded()" class="text-[11px] font-bold text-[#12796f] dark:text-cyan-400 hover:underline inline-flex items-center gap-1 py-1 px-2 rounded-lg transition">
         <span>${activityLogsExpanded ? 'Show Less' : `View All Activities (${filteredLogs.length}) →`}</span>
       </button>
     </div>
@@ -6426,7 +6426,7 @@ async function loadAdminTeachersList() {
             </div>
             <div class="flex items-center justify-end gap-1.5 flex-wrap">
               <button onclick="toggleTeacherAdminRole('${escapeQuotes(String(t._id))}', '${escapeQuotes(t.name)}', '${escapeQuotes(t.role)}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold transition shadow-sm ${
-                isAdmin ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#245b70] hover:bg-[#1b4454] text-white'
+                isAdmin ? 'bg-amber-600 hover:bg-amber-700 text-white' : 'bg-[#12796f] hover:bg-[#1b4454] text-white'
               }">
                 ${isAdmin ? 'Remove Admin' : 'Make Admin'}
               </button>
@@ -7021,9 +7021,9 @@ async function selectTab(tab) {
       if (t === tab) btn.setAttribute('aria-current', 'page');
       else btn.removeAttribute('aria-current');
       if (t === tab) {
-        btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#245b70] dark:text-cyan-400 font-black tab-transition scale-105";
+        btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#12796f] dark:text-cyan-400 font-black tab-transition scale-105";
       } else {
-        btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#245b70] font-medium tab-transition";
+        btn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#12796f] font-medium tab-transition";
       }
     }
   });
@@ -7031,8 +7031,8 @@ async function selectTab(tab) {
   // Update desktop sidebar navigation active highlight
   document.querySelectorAll('.desktop-nav-btn').forEach(btn => {
     const isCurrent = btn.id === `desktop-nav-${tab}`;
-    btn.classList.toggle('bg-[#245b70]/12', isCurrent);
-    btn.classList.toggle('text-[#245b70]', isCurrent);
+    btn.classList.toggle('bg-[#12796f]/12', isCurrent);
+    btn.classList.toggle('text-[#12796f]', isCurrent);
     btn.classList.toggle('dark:text-cyan-300', isCurrent);
     btn.classList.toggle('font-black', isCurrent);
     btn.classList.toggle('text-[var(--text-sub)]', !isCurrent);
@@ -7044,7 +7044,7 @@ async function selectTab(tab) {
     const btn = document.getElementById(`top-tab-${t}`);
     if (btn) {
       if (t === tab) {
-        btn.className = "flex-1 py-2 px-1 sm:px-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 sm:gap-1.5 bg-white text-[#245b70] shadow-md tab-transition truncate";
+        btn.className = "flex-1 py-2 px-1 sm:px-2.5 rounded-xl text-xs sm:text-sm font-black flex items-center justify-center gap-1 sm:gap-1.5 bg-white text-[#12796f] shadow-md tab-transition truncate";
       } else {
         btn.className = "flex-1 py-2 px-1 sm:px-2.5 rounded-xl text-xs sm:text-sm font-semibold flex items-center justify-center gap-1 sm:gap-1.5 text-white/90 hover:text-white tab-transition truncate";
       }
@@ -7893,7 +7893,7 @@ async function populateTeacherDropdowns(targetSelectId, selectedValue = '') {
 // Generate friendly fallback avatar (theme color rounded square)
 function getEmailAvatarPreview(email, name = '') {
   const label = (name || email || 'Teacher').trim();
-  return getInitialsAvatar(label, '245b70', 'ffffff', true);
+  return getInitialsAvatar(label, '12796f', 'ffffff', true);
 }
 
 // Live email typing avatar preview
@@ -8277,7 +8277,7 @@ async function renderTeachersList(skipFetch = false) {
     const selectedClass = classEl ? classEl.value : 'all';
 
     container.innerHTML = teachers.map((t, index) => {
-      const avatar = isCustomPhoto(t.avatarUrl) ? t.avatarUrl : getInitialsAvatar(t.name || t.email, '245b70', 'ffffff', true);
+      const avatar = isCustomPhoto(t.avatarUrl) ? t.avatarUrl : getInitialsAvatar(t.name || t.email, '12796f', 'ffffff', true);
       const isPlaced = recentlyPlacedTeacherId && String(recentlyPlacedTeacherId) === String(t._id);
       const placedClass = isPlaced ? ' drag-item-placed' : '';
       const canManage = canUserEditDelete();
@@ -8305,7 +8305,7 @@ async function renderTeachersList(skipFetch = false) {
         : `<span class="text-xs text-[var(--text-sub)] italic">None assigned</span>`;
 
       const classesPills = tAssign.assignedClasses.length > 0
-        ? tAssign.assignedClasses.map(c => `<span class="px-2 py-0.5 rounded-lg bg-[#245b70]/10 text-[#245b70] dark:bg-cyan-900/30 dark:text-cyan-300 border border-[#245b70]/20 dark:border-cyan-700/30 font-bold text-xs shadow-sm">${escapeHtml(c)}</span>`).join(' ')
+        ? tAssign.assignedClasses.map(c => `<span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:bg-cyan-900/30 dark:text-cyan-300 border border-[#12796f]/20 dark:border-cyan-700/30 font-bold text-xs shadow-sm">${escapeHtml(c)}</span>`).join(' ')
         : `<span class="text-xs text-[var(--text-sub)] italic">None assigned</span>`;
 
       const totalAllTime = t.totalAllTimeSessions !== undefined ? t.totalAllTimeSessions : (t.sessionCount || 0);
@@ -8337,7 +8337,7 @@ async function renderTeachersList(skipFetch = false) {
           <div class="flex gap-0">
             <!-- Left: Avatar column -->
             <div class="flex-shrink-0 flex flex-col items-center justify-start pt-3.5 px-3 pb-3">
-              <img src="${avatar}" alt="${escapeHtml(t.name)}" class="w-14 h-14 rounded-2xl object-cover border-2 border-[#245b70]/40 shadow-sm">
+              <img src="${avatar}" alt="${escapeHtml(t.name)}" class="w-14 h-14 rounded-2xl object-cover border-2 border-[#12796f]/40 shadow-sm">
             </div>
 
             <!-- Right: Content column -->
@@ -8365,7 +8365,7 @@ async function renderTeachersList(skipFetch = false) {
                     </svg>
                   </div>
                   <button onclick="openProfileEditPage('${t._id}')" title="Edit Teacher"
-                    class="w-7 h-7 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition border border-[var(--border-color)]">
+                    class="w-7 h-7 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition border border-[var(--border-color)]">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
                   </button>
                   <button onclick="handleDeleteTeacher('${t._id}', this.getAttribute('data-name'))" data-name="${escapeHtml(t.name)}" title="Delete Teacher"
@@ -8383,7 +8383,7 @@ async function renderTeachersList(skipFetch = false) {
                   <span>Timetable</span>
                 </button>
                 <button onclick="openTeacherLogModal('${t._id}')"
-                  class="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 hover:bg-[#245b70] hover:text-white text-xs font-bold transition shadow-sm" title="View teacher report & session logs">
+                  class="flex-1 flex items-center justify-center gap-1 px-2 py-1.5 rounded-xl bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 hover:bg-[#12796f] hover:text-white text-xs font-bold transition shadow-sm" title="View teacher report & session logs">
                   <svg class="w-3.5 h-3.5 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><polyline points="10 9 9 9 8 9"></polyline></svg>
                   <span>${sessionButtonLabel}</span>
                 </button>
@@ -8400,7 +8400,7 @@ async function renderTeachersList(skipFetch = false) {
 
           <!-- Classes strip -->
           <div class="border-t border-[var(--border-color)] bg-[var(--bg-page)] px-3 py-2 flex items-start gap-2">
-            <span class="text-[11px] font-bold text-[#245b70] dark:text-cyan-400 uppercase tracking-wide pt-0.5 flex-shrink-0">Classes</span>
+            <span class="text-[11px] font-bold text-[#12796f] dark:text-cyan-400 uppercase tracking-wide pt-0.5 flex-shrink-0">Classes</span>
             <div class="flex flex-wrap gap-1 flex-1">${classesPills}</div>
           </div>
           <!-- Subjects strip at bottom -->
@@ -8420,7 +8420,7 @@ async function renderTeachersList(skipFetch = false) {
 function openAddTeacherModal() {
   newTeacherPhotoUrl = '';
   const preview = document.getElementById('new-teacher-preview-photo');
-  if (preview) preview.src = getInitialsAvatar('', '245b70', 'ffffff', true);
+  if (preview) preview.src = getInitialsAvatar('', '12796f', 'ffffff', true);
 
   document.getElementById('new-teacher-name').value = '';
   document.getElementById('new-teacher-email').value = '';
@@ -8584,7 +8584,7 @@ async function openTeacherLogModal(teacherId) {
       const tLogAssign = getTeacherAssignments(teacher.name, teacher.email);
       if (classesWrap) {
         classesWrap.innerHTML = tLogAssign.assignedClasses.length > 0
-          ? tLogAssign.assignedClasses.map(c => `<span class="px-2 py-0.5 rounded-lg bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-xs">${escapeHtml(c)}</span>`).join('')
+          ? tLogAssign.assignedClasses.map(c => `<span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-xs">${escapeHtml(c)}</span>`).join('')
           : `<span class="text-xs text-[var(--text-sub)] italic">None</span>`;
       }
       if (subjectsWrap) {
@@ -8654,11 +8654,11 @@ function renderTeacherLogSessionsList() {
   sessionsContainer.innerHTML = filtered.map(s => {
     const summary = s.summary || { total: 0, present: 0, absent: 0, late: 0, percentage: 0 };
     return `
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] flex items-center justify-between gap-3 text-xs hover:border-[#245b70] transition shadow-sm">
+      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] flex items-center justify-between gap-3 text-xs hover:border-[#12796f] transition shadow-sm">
         <div class="space-y-1 min-w-0">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="font-extrabold text-[var(--text-main)] text-xs">${escapeHtml(s.date)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(s.class)}</span>
+            <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(s.class)}</span>
             <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">${escapeHtml(s.subject || 'All Subjects')}</span>
           </div>
           
@@ -8669,7 +8669,7 @@ function renderTeacherLogSessionsList() {
           <span class="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">${summary.present} P</span>
           <span class="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">${summary.absent} A</span>
           <span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">${summary.leave !== undefined ? summary.leave : summary.late} Leave</span>
-          <span class="px-2 py-0.5 rounded-lg bg-[#245b70] text-white font-extrabold">${summary.percentage}%</span>
+          <span class="px-2 py-0.5 rounded-lg bg-[#12796f] text-white font-extrabold">${summary.percentage}%</span>
         </div>
       </div>
     `;
@@ -8925,7 +8925,7 @@ function handleMessagesSearch(query) {
 async function loadMessages() {
   const container = document.getElementById('messages-list-container');
   if (!container) return;
-  container.innerHTML = `<div class="flex items-center justify-center py-12"><div class="w-7 h-7 rounded-full border-3 border-[#245b70] border-t-transparent animate-spin"></div></div>`;
+  container.innerHTML = `<div class="flex items-center justify-center py-12"><div class="w-7 h-7 rounded-full border-3 border-[#12796f] border-t-transparent animate-spin"></div></div>`;
   try {
     const res = await API.getMessages();
     const messages = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
@@ -9070,7 +9070,7 @@ function _updateTimetableDayTabs() {
   document.querySelectorAll('.tt-day-btn').forEach(btn => {
     const day = btn.getAttribute('data-day');
     if (day === currentTimetableDay || (currentTimetableDay === 'all' && day === 'all')) {
-      btn.className = 'tt-day-btn px-2.5 py-1 rounded-xl bg-[#245b70] text-white shadow-sm transition font-bold text-xs';
+      btn.className = 'tt-day-btn px-2.5 py-1 rounded-xl bg-[#12796f] text-white shadow-sm transition font-bold text-xs';
     } else {
       btn.className = 'tt-day-btn px-2.5 py-1 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] transition font-bold text-xs border border-[var(--border-color)]';
     }
@@ -9086,7 +9086,7 @@ async function selectTimetableDay(day) {
 async function renderTimetableSlots() {
   const container = document.getElementById('timetable-slots-container');
   if (!container) return;
-  container.innerHTML = `<div class="flex items-center justify-center py-8"><div class="w-6 h-6 rounded-full border-2 border-[#245b70] border-t-transparent animate-spin"></div></div>`;
+  container.innerHTML = `<div class="flex items-center justify-center py-8"><div class="w-6 h-6 rounded-full border-2 border-[#12796f] border-t-transparent animate-spin"></div></div>`;
 
   const classFilter = document.getElementById('timetable-filter-class');
   const selectedClass = classFilter ? classFilter.value : 'all';
@@ -9147,7 +9147,7 @@ function renderSlotDayChips(initialDays = []) {
   container.innerHTML = daysList.map(d => {
     const isSelected = selectedSlotDays.includes(d.full) || (d.full === 'All Days' && selectedSlotDays.includes('All Days'));
     const btnCls = isSelected
-      ? 'bg-[#245b70] text-white border-[#245b70] shadow-xs'
+      ? 'bg-[#12796f] text-white border-[#12796f] shadow-xs'
       : 'bg-[var(--bg-page)] text-[var(--text-sub)] border-[var(--border-color)] hover:text-[var(--text-main)]';
     return `
       <button type="button" onclick="toggleSlotDaySelection('${d.full}')"
@@ -9181,7 +9181,7 @@ function toggleSlotDaySelection(dayName) {
     const d = btn.getAttribute('data-day');
     const isSelected = selectedSlotDays.includes(d);
     if (isSelected) {
-      btn.className = 'slot-day-chip px-2 py-1.5 rounded-xl border text-xs font-bold transition flex items-center justify-center bg-[#245b70] text-white border-[#245b70] shadow-xs';
+      btn.className = 'slot-day-chip px-2 py-1.5 rounded-xl border text-xs font-bold transition flex items-center justify-center bg-[#12796f] text-white border-[#12796f] shadow-xs';
     } else {
       btn.className = 'slot-day-chip px-2 py-1.5 rounded-xl border text-xs font-bold transition flex items-center justify-center bg-[var(--bg-page)] text-[var(--text-sub)] border-[var(--border-color)] hover:text-[var(--text-main)]';
     }
@@ -9653,7 +9653,7 @@ function printTimetableSchedule() {
 
     return `
       <div style="margin-bottom: 20px; break-inside: avoid;">
-        <div style="background: #f1f5f9; padding: 6px 12px; border-left: 4px solid #245b70; font-weight: 800; font-size: 13px; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px;">
+        <div style="background: #f1f5f9; padding: 6px 12px; border-left: 4px solid #12796f; font-weight: 800; font-size: 13px; color: #1e293b; text-transform: uppercase; letter-spacing: 0.5px;">
           ${day}
         </div>
         <table style="width: 100%; border-collapse: collapse; margin-top: 4px; text-align: left;">
@@ -9685,12 +9685,12 @@ function printTimetableSchedule() {
     <div style="font-family: 'Noto Sans Malayalam App', system-ui, -apple-system, sans-serif; padding: 24px; color: #0f172a; max-width: 900px; margin: 0 auto;">
       <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
         <div>
-          <h1 style="margin: 0; font-size: 22px; font-weight: 900; color: #245b70; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(appName)}</h1>
+          <h1 style="margin: 0; font-size: 22px; font-weight: 900; color: #12796f; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(appName)}</h1>
           <h2 style="margin: 4px 0 0 0; font-size: 16px; font-weight: 700; color: #1e293b;">Timetable: ${escapeHtml(teacherDisplay)}</h2>
         </div>
         <div style="text-align: right; font-size: 11px; color: #64748b;">
           <div>Generated: ${escapeHtml(dateStr)}</div>
-          <div style="font-weight: 600; color: #245b70; margin-top: 2px;">Official Schedule</div>
+          <div style="font-weight: 600; color: #12796f; margin-top: 2px;">Official Schedule</div>
         </div>
       </div>
       <div>
@@ -9777,7 +9777,7 @@ function _generateTimetableSlotsHtml(slots) {
 
     const editDelBtns = canEditThisSlot ? `
       <div class="flex gap-1 flex-shrink-0">
-        <button type="button" onclick="openAddTimetableSlotModal('${escapeHtml(String(slot._id))}')" title="Edit Slot" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:bg-[#245b70] hover:text-white flex items-center justify-center transition border border-[var(--border-color)] active:scale-95 shadow-xs">
+        <button type="button" onclick="openAddTimetableSlotModal('${escapeHtml(String(slot._id))}')" title="Edit Slot" class="w-8 h-8 rounded-xl bg-[var(--bg-page)] text-[var(--text-sub)] hover:bg-[#12796f] hover:text-white flex items-center justify-center transition border border-[var(--border-color)] active:scale-95 shadow-xs">
           <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
         </button>
         <button type="button" onclick="deleteTimetableSlot('${escapeHtml(String(slot._id))}')" title="Delete Slot" class="w-8 h-8 rounded-xl btn-delete flex items-center justify-center transition active:scale-95 shadow-xs">
@@ -9787,7 +9787,7 @@ function _generateTimetableSlotsHtml(slots) {
 
     const liveBorderClass = isLiveNow
       ? 'border-emerald-500/60 dark:border-emerald-400/60 shadow-md shadow-emerald-500/10 ring-1 ring-emerald-500/30'
-      : 'border-[var(--border-color)] hover:border-[#245b70]';
+      : 'border-[var(--border-color)] hover:border-[#12796f]';
 
     return `
       <div class="bg-[var(--bg-page)] p-3 rounded-2xl border ${liveBorderClass} flex items-center justify-between gap-3 transition shadow-sm cursor-grab active:cursor-grabbing"
@@ -9798,10 +9798,10 @@ function _generateTimetableSlotsHtml(slots) {
         ondrop="handleTimetableDrop(event, '${slot._id}')"
         ondragend="handleTimetableDragEnd(event)">
         <div class="flex items-center gap-2.5 min-w-0 flex-1">
-          <div class="cursor-grab text-slate-400 hover:text-[#245b70] flex-shrink-0" title="Drag to reorder slots">
+          <div class="cursor-grab text-slate-400 hover:text-[#12796f] flex-shrink-0" title="Drag to reorder slots">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
           </div>
-          <div class="flex-shrink-0 w-9 h-9 rounded-xl ${isLiveNow ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#245b70]/10 text-[#245b70] dark:text-cyan-400'} flex items-center justify-center">
+          <div class="flex-shrink-0 w-9 h-9 rounded-xl ${isLiveNow ? 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400' : 'bg-[#12796f]/10 text-[#12796f] dark:text-cyan-400'} flex items-center justify-center">
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
           </div>
           <div class="min-w-0 space-y-1 flex-1">
@@ -9811,7 +9811,7 @@ function _generateTimetableSlotsHtml(slots) {
             </div>
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">${escapeHtml(slot.subject || '')}</span>
-              <span class="px-2 py-0.5 rounded-lg bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(slot.class || '')}</span>
+              <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(slot.class || '')}</span>
               ${slot.room ? `<span class="text-[11px] text-[var(--text-sub)]">· ${escapeHtml(slot.room)}</span>` : ''}
             </div>
             ${dayBadgesHtml ? `
@@ -10359,8 +10359,8 @@ async function executeIndividualAttendancePrint() {
   const html = `
     <div style="font-family: 'Noto Sans Malayalam App', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; line-height: 1.4;">
       <!-- Header -->
-      <div style="border-bottom: 2.5px solid #1e4d5f; padding-bottom: 12px; margin-bottom: 18px;">
-        <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #1e4d5f; text-transform: uppercase;">STUDENT ATTENDANCE RECORD</div>
+      <div style="border-bottom: 2.5px solid #0f5c57; padding-bottom: 12px; margin-bottom: 18px;">
+        <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #0f5c57; text-transform: uppercase;">STUDENT ATTENDANCE RECORD</div>
         <h1 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 4px 0 2px; letter-spacing: -0.02em;">INDIVIDUAL ATTENDANCE REPORT</h1>
         <div style="font-size: 11px; font-weight: 600; color: #475569;">
           Academic Year: <strong style="color: #0f172a;">[${escapeHtml(String(yearVal))}]</strong> | Status As Of: <strong style="color: #0f172a;">[${todayStr}]</strong>
@@ -10369,7 +10369,7 @@ async function executeIndividualAttendancePrint() {
 
       <!-- 1. STUDENT IDENTIFICATION -->
       <div style="margin-bottom: 18px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
           1. STUDENT IDENTIFICATION
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 10.5px;">
@@ -10398,17 +10398,17 @@ async function executeIndividualAttendancePrint() {
 
       <!-- 2. OVERALL ATTENDANCE SUMMARY -->
       <div style="margin-bottom: 18px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
           2. OVERALL ATTENDANCE SUMMARY
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 11px; text-align: center;">
           <thead>
-            <tr style="background: #1e4d5f; color: #ffffff;">
-              <th style="padding: 8px; border: 1px solid #1e4d5f; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">TOTAL SESSIONS</th>
-              <th style="padding: 8px; border: 1px solid #1e4d5f; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">PRESENT</th>
-              <th style="padding: 8px; border: 1px solid #1e4d5f; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">ABSENT</th>
-              <th style="padding: 8px; border: 1px solid #1e4d5f; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">LEAVE</th>
-              <th style="padding: 8px; border: 1px solid #1e4d5f; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">ATTENDANCE %</th>
+            <tr style="background: #0f5c57; color: #ffffff;">
+              <th style="padding: 8px; border: 1px solid #0f5c57; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">TOTAL SESSIONS</th>
+              <th style="padding: 8px; border: 1px solid #0f5c57; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">PRESENT</th>
+              <th style="padding: 8px; border: 1px solid #0f5c57; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">ABSENT</th>
+              <th style="padding: 8px; border: 1px solid #0f5c57; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">LEAVE</th>
+              <th style="padding: 8px; border: 1px solid #0f5c57; font-weight: 800; font-size: 10px; letter-spacing: 0.05em; text-transform: uppercase;">ATTENDANCE %</th>
             </tr>
           </thead>
           <tbody>
@@ -10417,7 +10417,7 @@ async function executeIndividualAttendancePrint() {
               <td style="border: 1px solid #cbd5e1; padding: 10px; color: #059669;">${presentCount}</td>
               <td style="border: 1px solid #cbd5e1; padding: 10px; color: #e11d48;">${absentCount}</td>
               <td style="border: 1px solid #cbd5e1; padding: 10px; color: #d97706;">${leaveCount}</td>
-              <td style="border: 1px solid #cbd5e1; padding: 10px; color: #1e4d5f;">${attPercentage}%</td>
+              <td style="border: 1px solid #cbd5e1; padding: 10px; color: #0f5c57;">${attPercentage}%</td>
             </tr>
           </tbody>
         </table>
@@ -10425,7 +10425,7 @@ async function executeIndividualAttendancePrint() {
 
       <!-- 3. MONTH-WISE ATTENDANCE BREAKDOWN -->
       <div style="margin-bottom: 18px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
           3. MONTH-WISE ATTENDANCE BREAKDOWN
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 10px;">
@@ -10453,7 +10453,7 @@ async function executeIndividualAttendancePrint() {
 
       <!-- 4. TEACHER'S REMARKS & OBSERVATIONS (FREE FOR HANDWRITING) -->
       <div style="margin-bottom: 24px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 6px;">
           4. TEACHER'S REMARKS & OBSERVATIONS
         </div>
         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; min-height: 75px; background: #fafafa; color: #94a3b8; font-size: 10px; font-style: italic;">
@@ -10673,9 +10673,9 @@ async function executeIndividualStudentDataPrint() {
   const html = `
     <div style="font-family: 'Noto Sans Malayalam App', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #0f172a; padding: 24px; max-width: 820px; margin: 0 auto; line-height: 1.35;">
       <!-- Header with Photo Box in Top Right (Template 2) -->
-      <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #1e4d5f; padding-bottom: 12px; margin-bottom: 16px;">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2.5px solid #0f5c57; padding-bottom: 12px; margin-bottom: 16px;">
         <div style="flex: 1; min-width: 0;">
-          <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #1e4d5f; text-transform: uppercase;">STUDENT INFORMATION RECORD</div>
+          <div style="font-size: 10px; font-weight: 800; letter-spacing: 0.1em; color: #0f5c57; text-transform: uppercase;">STUDENT INFORMATION RECORD</div>
           <h1 style="font-size: 22px; font-weight: 900; color: #0f172a; margin: 3px 0 2px; letter-spacing: -0.02em; text-transform: uppercase;">${escapeHtml(student.name)}</h1>
           <div style="font-size: 11px; font-weight: 700; color: #475569;">
             Student ID: <strong style="color: #0f172a;">${escapeHtml(String(student.studentId))}</strong> | Roll No.: <strong style="color: #0f172a;">${escapeHtml(student.roll || '-')}</strong> | Class: <strong style="color: #0f172a;">${escapeHtml(student.class)}</strong>
@@ -10688,7 +10688,7 @@ async function executeIndividualStudentDataPrint() {
 
       <!-- 1. PERSONAL DETAILS -->
       <div style="margin-bottom: 14px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
           1. PERSONAL DETAILS
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 10.5px;">
@@ -10715,7 +10715,7 @@ async function executeIndividualStudentDataPrint() {
 
       <!-- 2. ADDRESS DETAILS -->
       <div style="margin-bottom: 14px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
           2. ADDRESS DETAILS
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 10.5px;">
@@ -10742,7 +10742,7 @@ async function executeIndividualStudentDataPrint() {
 
       <!-- 3. FAMILY & GUARDIAN DETAILS -->
       <div style="margin-bottom: 14px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
           3. FAMILY & GUARDIAN DETAILS
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 10.5px;">
@@ -10771,7 +10771,7 @@ async function executeIndividualStudentDataPrint() {
 
       <!-- 4. ACADEMIC STATUS (DYNAMIC) -->
       <div style="margin-bottom: 14px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
           4. ACADEMIC STATUS
         </div>
         <table style="width: 100%; border-collapse: collapse; border: 1px solid #cbd5e1; font-size: 10.5px;">
@@ -10799,7 +10799,7 @@ async function executeIndividualStudentDataPrint() {
 
       <!-- 5. TEACHERS' REMARKS (FREE FOR HANDWRITING) -->
       <div style="margin-bottom: 24px;">
-        <div style="font-size: 11px; font-weight: 900; color: #1e4d5f; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
+        <div style="font-size: 11px; font-weight: 900; color: #0f5c57; letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 5px;">
           5. TEACHERS' REMARKS
         </div>
         <div style="border: 1px solid #cbd5e1; border-radius: 6px; padding: 12px; min-height: 80px; background: #fafafa; color: #94a3b8; font-size: 10px; font-style: italic;">
@@ -10952,7 +10952,7 @@ async function executeStudentPrintA4() {
     pages.forEach((pageStudents, pageIdx) => {
       html += `<div class="a4-page">`;
       pageStudents.forEach(st => {
-        const photo = isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '245b70');
+        const photo = isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '12796f');
         const fatherName = (st.familyDetails && st.familyDetails.fatherName) || '-';
         const fatherMobile = (st.familyDetails && st.familyDetails.fatherMobile) || '-';
         const motherName = (st.familyDetails && st.familyDetails.motherName) || '-';
@@ -11204,7 +11204,7 @@ async function executeStudentRosterPrintA4() {
     const cols = [];
     cols.push({ label: '#', align: 'center', width: '35px', render: (st, idx) => idx + 1 });
     if (fields.photo) cols.push({ label: 'Photo', align: 'center', width: '45px', render: st => {
-      const p = isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '245b70');
+      const p = isCustomPhoto(st.photoUrl) ? escapeHtml(st.photoUrl) : getInitialsAvatar(st.name, '12796f');
       return `<img src="${p}" style="width:28px;height:28px;border-radius:6px;object-fit:cover;display:inline-block;border:1px solid #cbd5e1;">`;
     }});
     if (fields.id) cols.push({ label: 'ID', align: 'left', render: st => escapeHtml(String(st.studentId || st._id || '-')) });
@@ -11241,9 +11241,9 @@ async function executeStudentRosterPrintA4() {
 
     let html = `
       <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background:#fff;">
-        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #245b70; padding-bottom: 6px; margin-bottom: 8px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #12796f; padding-bottom: 6px; margin-bottom: 8px;">
           <div>
-            <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #245b70; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>
+            <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #12796f; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>
             <h2 style="font-size: 11px; font-weight: 700; margin: 1px 0 0; color: #334155;">STUDENT ROSTER / REGISTER SHEET</h2>
           </div>
           <div style="text-align: right; font-size: 10px; color: #64748b; font-weight: 600; line-height: 1.3;">
@@ -11488,16 +11488,16 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
     const statusColors = { Excellent: '#15803d', Regular: '#1d4ed8', Warning: '#b45309', Critical: '#b91c1c', 'No data': '#64748b' };
     const statusOf = row => row.status || reportStatusOf(row.percent);
     const logo = (appSettings && appSettings.appLogo) || '/icons/mamba-logo.png';
-    const th = (text, align = 'center', width = '') => `<th style="padding: 6px 5px; text-align: ${align}; ${width ? `width: ${width};` : ''} font-size: 9pt; font-weight: 700; color: #0f172a; border-bottom: 2px solid #245b70;">${text}</th>`;
+    const th = (text, align = 'center', width = '') => `<th style="padding: 6px 5px; text-align: ${align}; ${width ? `width: ${width};` : ''} font-size: 9pt; font-weight: 700; color: #0f172a; border-bottom: 2px solid #12796f;">${text}</th>`;
     const td = (text, style = '') => `<td style="padding: 5px; text-align: center; font-size: 10pt; ${style}">${text}</td>`;
     const fact = (label, value) => `<div><div style="font-size: 8.5pt; color: #475569;">${label}</div><div style="font-size: 12pt; font-weight: 700; color: #0f172a;">${value}</div></div>`;
 
     const html = `
       <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 8px 12px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact;">
-        <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid #245b70;">
+        <div style="display: flex; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 2px solid #12796f;">
           <img src="${escapeHtml(logo)}" alt="" style="width: 46px; height: 46px; object-fit: contain;">
           <div style="flex: 1;">
-            <h1 style="font-size: 16pt; font-weight: 800; margin: 0; color: #245b70;">${escapeHtml(schoolTitle)}</h1>
+            <h1 style="font-size: 16pt; font-weight: 800; margin: 0; color: #12796f;">${escapeHtml(schoolTitle)}</h1>
             <h2 style="font-size: 11pt; font-weight: 600; margin: 2px 0 0; color: #334155;">Attendance report</h2>
           </div>
           <div style="text-align: right; font-size: 9pt; color: #475569;">Printed ${dateStr}</div>
@@ -11673,9 +11673,9 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
 
   let html = `
     <div style="font-family: 'Noto Sans Malayalam App', Arial, sans-serif; padding: 10px 14px; color: #0f172a; max-width: 900px; margin: 0 auto; background: #fff;">
-      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #245b70; padding-bottom: 6px; margin-bottom: 8px;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; border-bottom: 1.5px solid #12796f; padding-bottom: 6px; margin-bottom: 8px;">
         <div>
-          <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #245b70; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>
+          <h1 style="font-size: 16px; font-weight: 900; margin: 0; color: #12796f; letter-spacing: 0.5px;">${escapeHtml(schoolTitle)}</h1>
           <h2 style="font-size: 11px; font-weight: 700; margin: 1px 0 0; color: #334155;">TEACHER ACTIVITY & ATTENDANCE LOG</h2>
         </div>
         <div style="text-align: right; font-size: 10px; color: #64748b; font-weight: 600; line-height: 1.3;">
@@ -11689,7 +11689,7 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
       <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
         <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
           <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Sessions</div>
-          <div style="font-size: 12pt; font-weight: 900; color: #245b70; margin-top: 1px;">${stats.totalSessions || sessions.length}</div>
+          <div style="font-size: 12pt; font-weight: 900; color: #12796f; margin-top: 1px;">${stats.totalSessions || sessions.length}</div>
         </div>
         <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
           <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Active Days</div>
@@ -12847,8 +12847,8 @@ async function initStudentPortal() {
       const customAvatar = (student && isCustomPhoto(student.photoUrl))
         ? student.photoUrl
         : ((user && isCustomPhoto(user.avatarUrl)) ? user.avatarUrl : '');
-      avatarEl.src = customAvatar || getInitialsAvatar(displayName, '245b70');
-      avatarEl.onerror = () => { avatarEl.src = getInitialsAvatar(displayName, '245b70'); };
+      avatarEl.src = customAvatar || getInitialsAvatar(displayName, '12796f');
+      avatarEl.onerror = () => { avatarEl.src = getInitialsAvatar(displayName, '12796f'); };
     }
 
     if (student) {
@@ -12969,7 +12969,7 @@ async function initStudentPortal() {
       const phoneInput = document.getElementById('spf-father-mobile');
       if (phoneInput && user && user.phone && !phoneInput.value) phoneInput.value = user.phone;
       const previewEl = document.getElementById('spf-photo-preview');
-      if (previewEl) previewEl.src = getInitialsAvatar(user && user.name ? user.name : 'Student', '245b70');
+      if (previewEl) previewEl.src = getInitialsAvatar(user && user.name ? user.name : 'Student', '12796f');
       const photoUrlInput = document.getElementById('spf-photo-url');
       if (photoUrlInput) photoUrlInput.value = '';
       const admDateInput = document.getElementById('spf-admission-date');
@@ -13036,7 +13036,7 @@ function renderStudentIdCard(student) {
 
   const photoEl = document.getElementById('sp-card-photo');
   if (photoEl) {
-    const fallbackAvatar = getInitialsAvatar(student.name || 'Student', '245b70');
+    const fallbackAvatar = getInitialsAvatar(student.name || 'Student', '12796f');
     photoEl.src = isCustomPhoto(student.photoUrl) ? student.photoUrl : fallbackAvatar;
     photoEl.onerror = () => { photoEl.src = fallbackAvatar; };
   }
@@ -13260,7 +13260,7 @@ function handleOnboardingNameChange() {
   if (photoUrlInput && photoUrlInput.value && isCustomPhoto(photoUrlInput.value)) return;
   const nameVal = document.getElementById('spf-name')?.value || 'Student';
   const previewEl = document.getElementById('spf-photo-preview');
-  if (previewEl) previewEl.src = getInitialsAvatar(nameVal, '245b70');
+  if (previewEl) previewEl.src = getInitialsAvatar(nameVal, '12796f');
 }
 
 function handleOnboardingDobChange() {
@@ -13414,9 +13414,9 @@ function switchStudentPortalTab(tab, subTab) {
       if (t === activeBottomTab) bBtn.setAttribute('aria-current', 'page');
       else bBtn.removeAttribute('aria-current');
       if (t === activeBottomTab) {
-        bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#245b70] dark:text-cyan-400 font-black tab-transition scale-105";
+        bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#12796f] dark:text-cyan-400 font-black tab-transition scale-105";
       } else {
-        bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#245b70] font-medium tab-transition";
+        bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#12796f] font-medium tab-transition";
       }
     }
 
@@ -13495,7 +13495,7 @@ async function loadStudentHomeDashboard() {
       } else {
         todaySlotsContainer.innerHTML = slots.map((s, idx) => {
           return `
-            <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-3 shadow-2xs hover:border-[#245b70]/40 transition">
+            <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-3 shadow-2xs hover:border-[#12796f]/40 transition">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
                   ${escapeHtml((s.subject || 'SUB').substring(0, 3).toUpperCase())}
@@ -13509,7 +13509,7 @@ async function loadStudentHomeDashboard() {
                 </div>
               </div>
               <div class="text-right flex-shrink-0">
-                <span class="px-2.5 py-1 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[#245b70] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
+                <span class="px-2.5 py-1 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[#12796f] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
                   ${escapeHtml(s.timeSlot || '--:--')}
                 </span>
               </div>
@@ -13534,7 +13534,7 @@ async function loadStudentHomeDashboard() {
           const isImp = n.priority === 'important';
           const dateStr = n.publishedAt ? new Date(n.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
           return `
-            <div onclick="openStudentNoticeModal('${escapeQuotes(String(n._id))}', 'announcement')" class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition active:scale-98 cursor-pointer space-y-1 shadow-2xs">
+            <div onclick="openStudentNoticeModal('${escapeQuotes(String(n._id))}', 'announcement')" class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#12796f]/40 transition active:scale-98 cursor-pointer space-y-1 shadow-2xs">
               <div class="flex items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 min-w-0">
                   ${isImp ? '<span class="px-1.5 py-0.2 rounded bg-amber-500 text-white font-black text-[11px] uppercase">Alert</span>' : '<span class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)] font-bold text-[11px]">Circular</span>'}
@@ -13617,7 +13617,7 @@ function filterStudentTimetable(day) {
     const btn = document.getElementById(`spt-day-${d}`);
     if (btn) {
       if (d === day) {
-        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[#245b70] text-white transition flex-shrink-0 shadow-2xs";
+        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[#12796f] text-white transition flex-shrink-0 shadow-2xs";
       } else {
         btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] border border-[var(--border-color)] transition flex-shrink-0";
       }
@@ -13650,7 +13650,7 @@ function renderStudentTimetableSlots(slots) {
   container.innerHTML = slots.map(s => {
     const daysLabel = Array.isArray(s.days) && s.days.length > 0 ? s.days.join(', ') : (s.day || 'All Days');
     return `
-      <div class="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition flex items-center justify-between gap-3 shadow-2xs">
+      <div class="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#12796f]/40 transition flex items-center justify-between gap-3 shadow-2xs">
         <div class="flex items-center gap-3">
           <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
             ${escapeHtml((s.subject || 'SUB').substring(0, 3).toUpperCase())}
@@ -13658,14 +13658,14 @@ function renderStudentTimetableSlots(slots) {
           <div>
             <div class="flex items-center gap-2 flex-wrap">
               <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'Subject')}</h4>
-              <span class="px-2 py-0.2 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(daysLabel)}</span>
+              <span class="px-2 py-0.2 rounded-md bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(daysLabel)}</span>
               ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px]">Room: ${escapeHtml(s.room)}</span>` : ''}
             </div>
             <p class="text-[11px] text-[var(--text-sub)] font-medium mt-0.5">Teacher: <b>${escapeHtml(s.teacherName || s.teacherEmail || 'Teacher')}</b></p>
           </div>
         </div>
         <div class="text-right flex-shrink-0">
-          <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-[var(--border-color)] text-[#245b70] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
+          <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-[var(--border-color)] text-[#12796f] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
             ${escapeHtml(s.timeSlot || '--:--')}
           </span>
         </div>
@@ -13699,7 +13699,7 @@ async function loadStudentSubjects() {
       const att = s.attendance || {};
       const pctStr = att.percentage !== null ? `${att.percentage}%` : 'N/A';
       return `
-        <div class="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#245b70]/40 transition space-y-3 shadow-2xs">
+        <div class="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#12796f]/40 transition space-y-3 shadow-2xs">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-center gap-3 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
@@ -13710,14 +13710,14 @@ async function loadStudentSubjects() {
                 <p class="text-[11px] text-[var(--text-sub)] font-medium truncate">Faculty: <b>${escapeHtml(s.teacher || 'Assigned')}</b></p>
               </div>
             </div>
-            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#245b70]/10 text-[#245b70] dark:text-cyan-300 font-mono text-[11px] font-bold flex-shrink-0">${escapeHtml(s.subjectCode)}</span>` : ''}
+            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-mono text-[11px] font-bold flex-shrink-0">${escapeHtml(s.subjectCode)}</span>` : ''}
           </div>
 
           <!-- Subject Attendance Bar -->
           <div class="space-y-1">
             <div class="flex items-center justify-between text-[11px]">
               <span class="text-[var(--text-sub)] font-semibold">Subject Attendance</span>
-              <span class="font-extrabold text-[#245b70] dark:text-cyan-400">${pctStr}</span>
+              <span class="font-extrabold text-[#12796f] dark:text-cyan-400">${pctStr}</span>
             </div>
             <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
               <div class="h-full bg-teal-600 rounded-full" style="width: ${att.percentage || 0}%"></div>
@@ -13726,7 +13726,7 @@ async function loadStudentSubjects() {
 
           <div class="pt-1 flex items-center justify-between border-t border-[var(--border-color)]">
             <span class="text-[11px] text-[var(--text-sub)]">${att.present || 0} / ${att.totalSessions || 0} Sessions</span>
-            <button type="button" onclick="openStudentSubjectModal('${s._id}')" class="text-xs font-bold text-[#245b70] dark:text-cyan-400 hover:underline flex items-center gap-1">
+            <button type="button" onclick="openStudentSubjectModal('${s._id}')" class="text-xs font-bold text-[#12796f] dark:text-cyan-400 hover:underline flex items-center gap-1">
               <span>Details</span>
               <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
             </button>
@@ -13881,10 +13881,10 @@ function renderStudentCalendar(year, month) {
     }
 
     const isToday = isCurrentMonth && d === todayDate;
-    const ringClass = isToday ? 'ring-2 ring-[#245b70]' : '';
+    const ringClass = isToday ? 'ring-2 ring-[#12796f]' : '';
 
     html += `
-      <button type="button" onclick="selectStudentCalendarDate(${d})" class="touch-btn h-10 rounded-xl ${bgClass} border border-[var(--border-color)] ${ringClass} flex flex-col items-center justify-center p-0.5 transition active:scale-95 group hover:border-[#245b70]/60">
+      <button type="button" onclick="selectStudentCalendarDate(${d})" class="touch-btn h-10 rounded-xl ${bgClass} border border-[var(--border-color)] ${ringClass} flex flex-col items-center justify-center p-0.5 transition active:scale-95 group hover:border-[#12796f]/60">
         <span class="text-xs font-black ${textClass} leading-tight">${d}</span>
         <span class="w-1.5 h-1.5 rounded-full ${dotClass} mt-0.5"></span>
       </button>
@@ -13982,7 +13982,7 @@ async function loadSubjectAttendanceBreakdown() {
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-1.5 shadow-2xs">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-[var(--text-main)]">${escapeHtml(s.name || '')}</span>
-            <span class="text-xs font-black text-[#245b70] dark:text-cyan-400">${escapeHtml(pctStr)}</span>
+            <span class="text-xs font-black text-[#12796f] dark:text-cyan-400">${escapeHtml(pctStr)}</span>
           </div>
           <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
             <div class="h-full bg-teal-600 rounded-full" style="width: ${Number(pct) || 0}%"></div>
@@ -14005,7 +14005,7 @@ function filterStudentAttendanceSessions(status) {
     const btn = document.getElementById(`sp-afilt-${st}`);
     if (btn) {
       if (st === status) {
-        btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[#245b70] text-white";
+        btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[#12796f] text-white";
       } else {
         btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[var(--bg-page)] text-[var(--text-sub)]";
       }
@@ -14083,7 +14083,7 @@ function filterStudentUpdates(category) {
     const btn = document.getElementById(`sp-ufilt-${cat}`);
     if (btn) {
       if (cat === category) {
-        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[#245b70] text-white transition flex-shrink-0 shadow-2xs";
+        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[#12796f] text-white transition flex-shrink-0 shadow-2xs";
       } else {
         btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] border border-[var(--border-color)] transition flex-shrink-0";
       }
@@ -14206,7 +14206,7 @@ function renderFilteredStudentUpdates() {
                 </div>
                 <div class="min-w-0 flex-1 space-y-1">
                   <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded-full ${isImp ? 'bg-amber-500 text-white' : 'bg-white/90 dark:bg-slate-800 text-[#245b70] dark:text-cyan-300 border border-slate-200/80 dark:border-slate-700'} font-black text-[11px] uppercase tracking-wider">${isImp ? 'Important' : 'Announcement'}</span>
+                    <span class="px-2 py-0.5 rounded-full ${isImp ? 'bg-amber-500 text-white' : 'bg-white/90 dark:bg-slate-800 text-[#12796f] dark:text-cyan-300 border border-slate-200/80 dark:border-slate-700'} font-black text-[11px] uppercase tracking-wider">${isImp ? 'Important' : 'Announcement'}</span>
                     <span class="text-[11px] text-[var(--text-sub)] font-bold flex-shrink-0">${dateStr}</span>
                   </div>
                   <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(n.title || '')}</h5>
@@ -14218,7 +14218,7 @@ function renderFilteredStudentUpdates() {
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
                   <b>${escapeHtml(n.createdByName || 'Administration')}</b>
                 </span>
-                <span class="text-[#245b70] dark:text-cyan-400 font-black inline-flex items-center gap-1">
+                <span class="text-[#12796f] dark:text-cyan-400 font-black inline-flex items-center gap-1">
                   <span>Read More</span>
                   <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
                 </span>
@@ -14748,14 +14748,14 @@ function renderOutcomers(list) {
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border ${borderClass} shadow-sm transition-all">
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div class="flex items-center gap-3 min-w-0 flex-1">
-            <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click photo to view student profile" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition">
+            <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '12796f')}" alt="${escapeHtml(s.name)}" onclick="openStudentDetailsModal('${escapeQuotes(String(s._id || s.studentId))}')" title="Click photo to view student profile" class="w-12 h-12 rounded-2xl object-cover border border-[var(--border-color)] bg-slate-200 flex-shrink-0 cursor-pointer hover:scale-105 active:scale-95 transition">
             <div class="min-w-0 flex-1">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <h4 class="font-black text-sm sm:text-base text-[var(--text-main)] truncate max-w-full">${escapeHtml(s.name)}</h4>
                 ${statusBadge}
               </div>
               <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
-                <span class="px-2 py-0.5 rounded-lg bg-[#245b70]/12 text-[#245b70] dark:text-cyan-300 font-extrabold text-[11px] whitespace-nowrap">Class: ${escapeHtml(s.class || 'Unassigned')}</span>
+                <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/12 text-[#12796f] dark:text-cyan-300 font-extrabold text-[11px] whitespace-nowrap">Class: ${escapeHtml(s.class || 'Unassigned')}</span>
                 <span class="px-2 py-0.5 rounded-lg bg-slate-500/10 text-[var(--text-main)] font-bold text-[11px] whitespace-nowrap">Roll: #${s.roll ?? '-'}</span>
                 <span class="px-2 py-0.5 rounded-lg bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px] whitespace-nowrap">ID: ${escapeHtml(String(s.studentId ?? '-'))}</span>
               </div>
@@ -14764,8 +14764,8 @@ function renderOutcomers(list) {
 
           <!-- Actions -->
           <div class="flex items-center gap-2 w-full sm:w-auto sm:flex-shrink-0 justify-end flex-wrap">
-            <button type="button" onclick="openOutcomerDetailsPage('${s._id}')" class="px-3.5 py-2 rounded-xl bg-[var(--bg-page)] hover:bg-[#245b70]/10 border border-[var(--border-color)] text-[var(--text-main)] font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap">
-              <svg class="w-3.5 h-3.5 text-[#245b70] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+            <button type="button" onclick="openOutcomerDetailsPage('${s._id}')" class="px-3.5 py-2 rounded-xl bg-[var(--bg-page)] hover:bg-[#12796f]/10 border border-[var(--border-color)] text-[var(--text-main)] font-bold text-xs flex items-center justify-center gap-1.5 transition active:scale-95 whitespace-nowrap">
+              <svg class="w-3.5 h-3.5 text-[#12796f] dark:text-cyan-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
               <span>Details</span>
             </button>
             ${isPending ? `
@@ -14863,7 +14863,7 @@ function openOutcomerDetailsPage(id) {
   `;
 
   const phoneLink = (num) => num
-    ? `<a href="tel:${escapeHtml(num)}" class="text-[#245b70] dark:text-cyan-400 underline font-black inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>${escapeHtml(num)}</a>`
+    ? `<a href="tel:${escapeHtml(num)}" class="text-[#12796f] dark:text-cyan-400 underline font-black inline-flex items-center gap-1"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>${escapeHtml(num)}</a>`
     : '-';
 
   const contentEl = document.getElementById('outcomer-details-content');
@@ -14871,14 +14871,14 @@ function openOutcomerDetailsPage(id) {
     contentEl.innerHTML = `
       <!-- Profile Hero Card -->
       <div class="bg-[var(--card-bg)] rounded-3xl p-5 border border-[var(--border-color)] shadow-sm flex flex-col sm:flex-row sm:items-center gap-4">
-        <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '245b70')}" alt="${escapeHtml(s.name)}" class="w-20 h-20 rounded-3xl object-cover border-2 border-[#245b70]/30 bg-slate-200 flex-shrink-0">
+        <img src="${isCustomPhoto(s.photoUrl) ? escapeHtml(s.photoUrl) : getInitialsAvatar(s.name, '12796f')}" alt="${escapeHtml(s.name)}" class="w-20 h-20 rounded-3xl object-cover border-2 border-[#12796f]/30 bg-slate-200 flex-shrink-0">
         <div class="min-w-0 flex-1 space-y-2">
           <div class="flex items-center gap-2 flex-wrap">
             <h3 class="text-lg sm:text-xl font-black text-[var(--text-main)]">${escapeHtml(s.name)}</h3>
             ${statusBadge}
           </div>
           <div class="flex items-center gap-2 flex-wrap">
-            <span class="px-2.5 py-1 rounded-xl bg-[#245b70]/12 text-[#245b70] dark:text-cyan-300 font-extrabold text-xs">Class: ${escapeHtml(s.class || 'Unassigned')}</span>
+            <span class="px-2.5 py-1 rounded-xl bg-[#12796f]/12 text-[#12796f] dark:text-cyan-300 font-extrabold text-xs">Class: ${escapeHtml(s.class || 'Unassigned')}</span>
             <span class="px-2.5 py-1 rounded-xl bg-slate-500/10 text-[var(--text-main)] font-bold text-xs">Roll: #${s.roll ?? '-'}</span>
             <span class="px-2.5 py-1 rounded-xl bg-slate-500/10 text-[var(--text-sub)] font-bold text-xs">ID: ${escapeHtml(String(s.studentId ?? '-'))}</span>
           </div>
@@ -14888,7 +14888,7 @@ function openOutcomerDetailsPage(id) {
 
       <!-- Personal Details -->
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">
+        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
           <span>Personal Information</span>
         </div>
@@ -14903,7 +14903,7 @@ function openOutcomerDetailsPage(id) {
 
       <!-- Family & Guardian Details -->
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">
+        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
           <span>Family & Guardian Details</span>
         </div>
@@ -14922,7 +14922,7 @@ function openOutcomerDetailsPage(id) {
 
       <!-- Residential Address -->
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">
+        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
           <span>Residential Address</span>
         </div>
@@ -14937,7 +14937,7 @@ function openOutcomerDetailsPage(id) {
 
       <!-- Academic Details -->
       <div class="bg-[var(--card-bg)] rounded-3xl p-4 sm:p-5 border border-[var(--border-color)] shadow-sm space-y-3">
-        <div class="flex items-center gap-2 text-xs font-black text-[#245b70] dark:text-cyan-400 uppercase tracking-wider">
+        <div class="flex items-center gap-2 text-xs font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>
           <span>Academic Details</span>
         </div>
@@ -15135,12 +15135,12 @@ function switchAdminAETab(tab) {
 
   if (tabAnn) {
     tabAnn.className = isAnn
-      ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-[#245b70] text-white transition'
+      ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-[#12796f] text-white transition'
       : 'px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition';
   }
   if (tabEvt) {
     tabEvt.className = !isAnn
-      ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-[#245b70] text-white transition'
+      ? 'px-3 py-1.5 rounded-lg text-xs font-black bg-[#12796f] text-white transition'
       : 'px-3 py-1.5 rounded-lg text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition';
   }
   if (panelAnn) panelAnn.classList.toggle('hidden', !isAnn);
@@ -15186,7 +15186,7 @@ function renderAdminAnnouncementsList() {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
-              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-[#245b70]/12 text-[#245b70] dark:text-cyan-300'}">${isImp ? 'Important' : 'Normal'}</span>
+              <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${isImp ? 'bg-amber-500 text-white' : 'bg-[#12796f]/12 text-[#12796f] dark:text-cyan-300'}">${isImp ? 'Important' : 'Normal'}</span>
               ${!isPub ? '<span class="px-2 py-0.5 rounded-md text-[11px] font-bold uppercase bg-slate-500/15 text-[var(--text-sub)]">Draft</span>' : ''}
               <span class="text-[11px] text-[var(--text-sub)] font-semibold">${escapeHtml(dateStr)}</span>
             </div>
@@ -15194,7 +15194,7 @@ function renderAdminAnnouncementsList() {
             <p class="text-[11px] text-[var(--text-sub)] mt-0.5 line-clamp-2">${escapeHtml(a.description || '')}</p>
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
-            <button type="button" onclick="editAdminAnnouncement('${a._id}')" class="p-1.5 rounded-lg bg-[#245b70]/10 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 transition" title="Edit Announcement">
+            <button type="button" onclick="editAdminAnnouncement('${a._id}')" class="p-1.5 rounded-lg bg-[#12796f]/10 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 transition" title="Edit Announcement">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
             <button type="button" onclick="deleteAdminAnnouncement('${a._id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition" title="Delete Announcement">
@@ -15309,14 +15309,14 @@ function renderAdminEventsList() {
           <div class="min-w-0 flex-1">
             <div class="flex items-center gap-1.5 flex-wrap">
               <span class="px-2 py-0.5 rounded-md text-[11px] font-black uppercase tracking-wider ${badgeCls}">${escapeHtml(st)}</span>
-              <span class="text-[11px] font-bold text-[#245b70] dark:text-cyan-300">${escapeHtml(ev.date || '')}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}</span>
+              <span class="text-[11px] font-bold text-[#12796f] dark:text-cyan-300">${escapeHtml(ev.date || '')}${ev.time ? ` • ${escapeHtml(ev.time)}` : ''}</span>
             </div>
             <h4 class="text-xs font-black text-[var(--text-main)] mt-1 leading-snug">${escapeHtml(ev.name)}</h4>
             ${ev.location ? `<p class="text-[11px] text-[var(--text-sub)] font-semibold mt-0.5">Location: ${escapeHtml(ev.location)}</p>` : ''}
             ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] mt-0.5 line-clamp-2">${escapeHtml(ev.description)}</p>` : ''}
           </div>
           <div class="flex items-center gap-1 flex-shrink-0">
-            <button type="button" onclick="editAdminEvent('${ev._id}')" class="p-1.5 rounded-lg bg-[#245b70]/10 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 transition" title="Edit Event">
+            <button type="button" onclick="editAdminEvent('${ev._id}')" class="p-1.5 rounded-lg bg-[#12796f]/10 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 transition" title="Edit Event">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
             </button>
             <button type="button" onclick="deleteAdminEvent('${ev._id}')" class="p-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 transition" title="Delete Event">
@@ -15469,12 +15469,12 @@ function switchStudentLinkMode(mode) {
 
   if (tabDet) {
     tabDet.className = currentStudentLinkMode === 'details'
-      ? 'py-2 rounded-xl text-xs font-black bg-[#245b70] text-white shadow-xs transition'
+      ? 'py-2 rounded-xl text-xs font-black bg-[#12796f] text-white shadow-xs transition'
       : 'py-2 rounded-xl text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition';
   }
   if (tabCode) {
     tabCode.className = currentStudentLinkMode === 'code'
-      ? 'py-2 rounded-xl text-xs font-black bg-[#245b70] text-white shadow-xs transition'
+      ? 'py-2 rounded-xl text-xs font-black bg-[#12796f] text-white shadow-xs transition'
       : 'py-2 rounded-xl text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition';
   }
   if (panelDet) panelDet.classList.toggle('hidden', currentStudentLinkMode !== 'details');
@@ -15607,7 +15607,7 @@ async function loadStudentAppAccessCard(student) {
             <div class="text-[11px] text-[var(--text-sub)]">Student can access their ID card, timetable & attendance</div>
           </div>
           <div class="flex items-center gap-1.5 flex-wrap">
-            ${currentRole === 'admin' ? `<button type="button" onclick="resetAccountPassword('${d.linkedUser.id}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-[#245b70]/10 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
+            ${currentRole === 'admin' ? `<button type="button" onclick="resetAccountPassword('${d.linkedUser.id}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-[#12796f]/10 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
               Reset Password
             </button>` : ''}
             <button type="button" onclick="handleUnlinkStudentUser('${sObjId}', '${sName}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 font-bold text-[11px] transition active:scale-95 whitespace-nowrap">
@@ -15622,13 +15622,13 @@ async function loadStudentAppAccessCard(student) {
 
       const codeHtml = d.connectCode
         ? `
-          <div class="p-2.5 rounded-xl bg-[var(--card-bg)] border border-[#245b70]/25 flex items-center justify-between gap-2 flex-wrap">
+          <div class="p-2.5 rounded-xl bg-[var(--card-bg)] border border-[#12796f]/25 flex items-center justify-between gap-2 flex-wrap">
             <div>
               <div class="text-[11px] font-bold text-[var(--text-sub)] uppercase">Active Connect Code</div>
-              <div class="text-sm font-black tracking-widest text-[#245b70] dark:text-cyan-300">${escapeHtml(d.connectCode)}</div>
+              <div class="text-sm font-black tracking-widest text-[#12796f] dark:text-cyan-300">${escapeHtml(d.connectCode)}</div>
             </div>
             <div class="flex items-center gap-1.5">
-              <button type="button" onclick="copyStudentConnectLink('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-[#245b70] hover:bg-[#1a4454] text-white font-bold text-[11px] transition active:scale-95">Copy Link</button>
+              <button type="button" onclick="copyStudentConnectLink('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-[#12796f] hover:bg-[#0c4f4c] text-white font-bold text-[11px] transition active:scale-95">Copy Link</button>
               <button type="button" onclick="shareStudentConnectWhatsApp('${escapeQuotes(d.connectCode)}', '${sName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition active:scale-95">WhatsApp</button>
             </div>
           </div>
@@ -15646,7 +15646,7 @@ async function loadStudentAppAccessCard(student) {
               </select>
               <button type="button" onclick="handleManualLinkStudentUser('${sObjId}')" class="px-2.5 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-700 text-white font-bold text-[11px] whitespace-nowrap active:scale-95 transition">Link</button>
             </div>
-            ${currentRole === 'admin' ? `<button type="button" onclick="resetSelectedStudentLogin()" class="px-2.5 py-1.5 rounded-xl bg-[#245b70]/10 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 font-bold text-[11px] transition active:scale-95">Reset Password of Selected Login</button>` : ''}
+            ${currentRole === 'admin' ? `<button type="button" onclick="resetSelectedStudentLogin()" class="px-2.5 py-1.5 rounded-xl bg-[#12796f]/10 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 font-bold text-[11px] transition active:scale-95">Reset Password of Selected Login</button>` : ''}
           </div>
         `
         : '';
@@ -15654,7 +15654,7 @@ async function loadStudentAppAccessCard(student) {
       body.innerHTML = `
         <p class="text-[11px] text-[var(--text-sub)] leading-snug">Generate a 1-tap Connect Link/Code so this student can attach their Student App login without creating a duplicate.</p>
         ${codeHtml}
-        <button type="button" onclick="handleGenerateConnectCode('${sObjId}', '${sName}')" class="w-full py-2 rounded-xl bg-[#245b70]/12 hover:bg-[#245b70]/20 text-[#245b70] dark:text-cyan-300 font-black text-[11px] transition active:scale-98">
+        <button type="button" onclick="handleGenerateConnectCode('${sObjId}', '${sName}')" class="w-full py-2 rounded-xl bg-[#12796f]/12 hover:bg-[#12796f]/20 text-[#12796f] dark:text-cyan-300 font-black text-[11px] transition active:scale-98">
           ${d.connectCode ? 'Generate New Connect Code' : 'Generate Connect Code & 1-Tap Link'}
         </button>
         ${unlinkedOpts}
