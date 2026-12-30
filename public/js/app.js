@@ -743,6 +743,7 @@ function switchGuideLanguage(lang) {
 }
 
 function renderGuideLanguage(lang) {
+  if (typeof renderAppGuide === 'function') renderAppGuide();
   const isMl = lang === 'ml';
   window.currentGuideLanguage = isMl ? 'ml' : 'en';
   const mlContent = document.getElementById('guide-content-ml');
