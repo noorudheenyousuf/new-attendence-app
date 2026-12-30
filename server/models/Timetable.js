@@ -51,6 +51,11 @@ const timetableSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  // Week day -> the moment from which the class counts on that day, when it is later than createdAt
+  startedOn: {
+    type: mongoose.Schema.Types.Mixed,
+    default: undefined
+  },
   createdAt: {
     type: Date,
     default: Date.now

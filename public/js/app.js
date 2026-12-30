@@ -3127,7 +3127,7 @@ function exitStudentFormLayoutEditor() {
   isStudentFormEditMode = false;
 
   const titleEl = document.getElementById('modal-add-student-title');
-  if (titleEl) titleEl.innerText = 'Add Student';
+  if (titleEl) titleEl.innerText = 'Add student';
 
   const statsEl = document.getElementById('modal-add-student-stats');
   if (statsEl) statsEl.classList.remove('hidden');
@@ -3418,7 +3418,7 @@ function handleStudentNameInput(type) {
   if (type === 'edit' && editStudentPhotoUrl) return;
 
   const nameVal = nameInput.value.trim();
-  preview.src = getInitialsAvatar(nameVal, '12796f');
+  preview.src = getInitialsAvatar(nameVal, 'ddf5ee', '12796f');
 }
 
 // Helper: Enforce auto-roll lock for non-admin users (only Admin can edit roll number)
@@ -3508,15 +3508,12 @@ function handleGuardianChange(prefix) {
 }
 
 function getSelectedStudentGender(prefix) {
-  const checked = document.querySelector(`input[name="${prefix}-student-gender"]:checked`);
-  return checked ? checked.value : '';
+  return getStudentInputValue(prefix, 'gender');
 }
 
 function setSelectedStudentGender(prefix, val) {
-  const radios = document.querySelectorAll(`input[name="${prefix}-student-gender"]`);
-  radios.forEach(r => {
-    r.checked = Boolean(val && r.value.toLowerCase() === String(val).toLowerCase());
-  });
+  const sel = document.getElementById(`${prefix}-student-gender`);
+  if (sel) sel.value = [...sel.options].map(o => o.value).find(v => v && v.toLowerCase() === String(val || '').toLowerCase()) || '';
 }
 
 function clearFieldError(prefix, field) {
@@ -3533,16 +3530,13 @@ function showFieldError(prefix, field, msg) {
     errEl.textContent = msg;
     errEl.classList.remove('hidden');
   }
-  const mode = prefix === 'edit' ? 'edit' : 'add';
-  const fieldTabMap = {
-    name: 'basic', studentId: 'basic', roll: 'basic', class: 'basic',
-    studentEmail: 'personal', studentPhone: 'personal',
-    pinCode: 'address',
-    fatherMobile: 'family', motherNumber: 'family', guardianNumber: 'family'
-  };
-  const targetTab = fieldTabMap[field];
-  if (targetTab && typeof switchStudentModalTab === 'function') {
-    switchStudentModalTab(mode, targetTab);
+  // The first wrong field is brought into view
+  const first = document.querySelector(`#modal-${prefix === 'new' ? 'add' : 'edit'}-student .sm-err:not(.hidden)`);
+  if (first && first === errEl) {
+    if (prefix === 'new' && first.closest('.sm-more')) toggleAddStudentFastMode(false);
+    first.parentElement.scrollIntoView({ block: 'center' });
+    const input = first.parentElement.querySelector('input, select');
+    if (input) input.focus({ preventScroll: true });
   }
 }
 
@@ -3620,7 +3614,7 @@ function getStudentFormStateSerialized(prefix) {
     'address', 'place', 'district', 'state', 'pinCode',
     'fatherName', 'motherName', 'fatherMobile', 'motherNumber',
     'guardian', 'guardianName', 'guardianNumber', 'guardianRelation', 'guardianOccupation',
-    'admissionNo', 'admissionDate', 'rank', 'previousCollege', 'initialRemark'
+    'admissionNo', 'admissionDate', 'yearJoined', 'rank', 'previousCollege', 'initialRemark'
   ];
   const state = {};
   keys.forEach(k => {
@@ -3642,20 +3636,6 @@ function isStudentFormDirty(prefix) {
 
 let addStudentSessionCount = 0;
 
-function switchStudentModalTab(mode, tabName) {
-  const prefix = mode === 'edit' ? 'edit' : 'add';
-  const tabs = document.querySelectorAll(`[data-student-tab^="${prefix}-"]`);
-  const panes = document.querySelectorAll(`[data-student-pane^="${prefix}-"]`);
-  tabs.forEach(btn => {
-    const isTarget = btn.getAttribute('data-student-tab') === `${prefix}-${tabName}`;
-    btn.classList.toggle('active', isTarget);
-  });
-  panes.forEach(pane => {
-    const isTarget = pane.getAttribute('data-student-pane') === `${prefix}-${tabName}`;
-    pane.classList.toggle('student-modal-pane-inactive', !isTarget);
-  });
-}
-
 function toggleAddStudentFastMode(forceVal = null) {
   const modal = document.getElementById('modal-add-student');
   const btn = document.getElementById('btn-toggle-fast-student-mode');
@@ -3663,12 +3643,8 @@ function toggleAddStudentFastMode(forceVal = null) {
   if (!modal) return;
   const nextState = forceVal !== null ? Boolean(forceVal) : !modal.classList.contains('add-student-fast-mode');
   modal.classList.toggle('add-student-fast-mode', nextState);
-  if (nextState) switchStudentModalTab('add', 'basic');
   if (label) label.textContent = nextState ? 'Fast Mode: ON' : 'Fast Mode: OFF';
-  if (btn) {
-    btn.classList.toggle('bg-amber-500/15', nextState);
-    btn.classList.toggle('border-amber-500/40', nextState);
-  }
+  if (btn) btn.setAttribute('aria-pressed', String(nextState));
   try { localStorage.setItem('registerly_fast_student_mode', nextState ? '1' : '0'); } catch (_) {}
   const nameInput = document.getElementById('new-student-name');
   if (nameInput && !modal.classList.contains('hidden')) nameInput.focus();
@@ -3685,7 +3661,7 @@ function resetNewStudentFieldsForNextEntry(keepClassName = '') {
     'new-student-initialRemark'
   ];
   if (!keepClassName) {
-    clearIds.push('new-student-stream', 'new-student-degreeYear');
+    clearIds.push('new-student-stream', 'new-student-degreeYear', 'new-student-yearJoined');
   }
   clearIds.forEach(id => {
     const el = document.getElementById(id);
@@ -3694,7 +3670,7 @@ function resetNewStudentFieldsForNextEntry(keepClassName = '') {
   newStudentPhotoUrl = '';
   newStudentBase64Photo = '';
   const preview = document.getElementById('new-preview-photo');
-  if (preview) preview.src = getInitialsAvatar('', '12796f');
+  if (preview) preview.src = getInitialsAvatar('', 'ddf5ee', '12796f');
   setSelectedStudentGender('new', 'Male');
   handleGuardianChange('new');
   clearAllStudentModalErrors('new');
@@ -3728,7 +3704,7 @@ function setupAddStudentKeyboardNavigation() {
 // Add Student Modal (Auto Student ID starting at 2000, read-only)
 async function openStudentModal() {
   const titleEl = document.getElementById('modal-add-student-title');
-  if (titleEl) titleEl.innerText = 'Add Student';
+  if (titleEl) titleEl.innerText = 'Add student';
 
   addStudentSessionCount = 0;
   const sessionCountEl = document.getElementById('modal-add-session-count');
@@ -3791,9 +3767,9 @@ async function openStudentModal() {
   } catch (_) {}
 
   setupAddStudentKeyboardNavigation();
-  switchStudentModalTab('add', 'basic');
   captureStudentFormSnapshot('new');
   document.getElementById('modal-add-student').classList.remove('hidden');
+  document.querySelector('#modal-add-student .b3').scrollTop = 0;
   setTimeout(() => {
     const nameInput = document.getElementById('new-student-name');
     if (nameInput && window.innerWidth >= 1024) nameInput.focus();
@@ -3856,6 +3832,7 @@ async function handleSaveNewStudent(e, options = {}) {
 
   const admissionNo = getStudentInputValue('new', 'admissionNo');
   const admissionDate = getStudentInputValue('new', 'admissionDate');
+  const yearJoined = getStudentInputValue('new', 'yearJoined');
   const rank = getStudentInputValue('new', 'rank');
   const previousCollege = getStudentInputValue('new', 'previousCollege');
   const initialRemark = getStudentInputValue('new', 'initialRemark');
@@ -3885,7 +3862,7 @@ async function handleSaveNewStudent(e, options = {}) {
       guardianRelation,
       guardianOccupation
     },
-    academicStatus: { admissionNo, admissionDate, rank, previousCollege, stream, degreeYear },
+    academicStatus: { admissionNo, admissionDate, yearJoined, rank, previousCollege, stream, degreeYear },
     initialRemark,
     customFields
   };
@@ -3974,9 +3951,9 @@ function handleEditProfileFromDetailsModal() {
   const st = currentDetailsStudent;
   closeStudentDetailsModal();
   if (st.isPrivate && typeof pwEditStudent === 'function') {
-    pwEditStudent(st._id);
+    return pwEditStudent(st._id);
   } else {
-    openEditStudentModal(st._id || st.studentId);
+    return openEditStudentModal(st._id || st.studentId);
   }
 }
 
@@ -4025,9 +4002,8 @@ async function openEditStudentModal(id) {
     activeEditStudentRecord = student;
     editStudentPhotoUrl = student.photoUrl || '';
     editStudentBase64Photo = student.photoUrl || '';
-    document.getElementById('edit-student-modal-title').innerText = `Edit Student: ${student.name}`;
     document.getElementById('edit-student-id').value = student.studentId;
-    document.getElementById('edit-preview-photo').src = isCustomPhoto(student.photoUrl) ? student.photoUrl : getInitialsAvatar(student.name, '12796f');
+    document.getElementById('edit-preview-photo').src = isCustomPhoto(student.photoUrl) ? student.photoUrl : getInitialsAvatar(student.name, 'ddf5ee', '12796f');
 
     // Populate class options in select
     const classSelect = document.getElementById('edit-student-class');
@@ -4098,6 +4074,7 @@ async function openEditStudentModal(id) {
     // Academic Status
     setVal('edit-student-admissionNo', student.academicStatus?.admissionNo);
     setVal('edit-student-admissionDate', student.academicStatus?.admissionDate);
+    setVal('edit-student-yearJoined', student.academicStatus?.yearJoined);
     setVal('edit-student-rank', student.academicStatus?.rank);
     setVal('edit-student-previousCollege', student.academicStatus?.previousCollege);
 
@@ -4110,9 +4087,9 @@ async function openEditStudentModal(id) {
     if (newRemInput) newRemInput.value = '';
     renderStudentRemarksList(student, 'edit-student-remarks-list');
 
-    switchStudentModalTab('edit', 'basic');
     captureStudentFormSnapshot('edit');
     document.getElementById('modal-edit-student').classList.remove('hidden');
+    document.querySelector('#modal-edit-student .b3').scrollTop = 0;
   } catch (error) {
     console.error('Error opening edit student modal:', error);
     showToast('Failed to load student details', true);
@@ -4177,6 +4154,7 @@ async function handleSaveEditedStudent(e) {
 
   const admissionNo = getStudentInputValue('edit', 'admissionNo');
   const admissionDate = getStudentInputValue('edit', 'admissionDate');
+  const yearJoined = getStudentInputValue('edit', 'yearJoined');
   const rank = getStudentInputValue('edit', 'rank');
   const previousCollege = getStudentInputValue('edit', 'previousCollege');
   const customFields = collectStudentCustomFields('edit');
@@ -4206,6 +4184,7 @@ async function handleSaveEditedStudent(e) {
     academicStatus: {
       admissionNo,
       admissionDate,
+      yearJoined,
       rank,
       previousCollege,
       stream,
@@ -4278,25 +4257,12 @@ function spmInitials(s) {
   return String(s || 'S').trim().split(/\s+/).slice(0, 2).map(w => (w[0] || '')).join('').toUpperCase() || 'S';
 }
 
-function spmHue(s) {
-  const colors = ['#12695f', '#3e8c82', '#b0733a', '#7a5aa6', '#c2546b', '#3a7bb0'];
-  const str = String(s || 'T');
-  let sum = 0;
-  for (let i = 0; i < str.length; i++) sum += str.charCodeAt(i);
-  return colors[sum % colors.length];
+// Rows of a card: [label, text, html]. A row without text is written "Not filled", or left out with onlyFilled.
+function smRows(list, onlyFilled = false) {
+  return list.filter(r => !onlyFilled || spmHas(r[1]))
+    .map(([k, v, html]) => `<div><span>${k}</span>${spmHas(v) ? `<b>${html || escapeHtml(String(v))}</b>` : '<b class="nil">Not filled</b>'}</div>`).join('');
 }
-
-function spmTiles(list) {
-  return list
-    .filter(t => spmHas(t[1]))
-    .map(t => `<div class="spm-tile${t[2] ? ' full' : ''}"><small>${t[0]}</small><b>${t[3] || escapeHtml(String(t[1]))}</b></div>`)
-    .join('');
-}
-
-function spmSec(iconSvg, title, inner, extraId = '') {
-  if (!inner) return '';
-  return `<section class="spm-sec"${extraId ? ` id="${extraId}"` : ''}><h2><span class="spm-ico">${iconSvg}</span>${title}</h2>${inner}</section>`;
-}
+const smSec = (title, rows) => rows ? `<div class="sm-sec"><h4 class="sec2">${title}</h4><div class="kv">${rows}</div></div>` : '';
 
 function renderStudentRemarksList(student, containerId) {
   const container = document.getElementById(containerId);
@@ -4306,14 +4272,13 @@ function renderStudentRemarksList(student, containerId) {
   remarks.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
 
   if (remarks.length === 0) {
-    container.innerHTML = `<p class="text-[11px] text-[var(--text-sub)] italic py-1">No teacher remarks added yet.</p>`;
+    container.innerHTML = `<p class="sm-none">No teacher remarks added yet.</p>`;
     return;
   }
 
   const isAdmin = currentUser && currentUser.role === 'admin';
   const myEmail = (currentUser && currentUser.email) ? currentUser.email.toLowerCase().trim() : '';
   const myId = currentUser ? String(currentUser._id || currentUser.id || '') : '';
-  const isProfileModal = containerId === 'details-student-remarks-list';
 
   container.innerHTML = remarks.map(rem => {
     const tName = rem.teacherName || rem.teacher || 'Teacher';
@@ -4325,44 +4290,15 @@ function renderStudentRemarksList(student, containerId) {
                     (rem.teacherEmail && myEmail && rem.teacherEmail.toLowerCase().trim() === myEmail);
     const canModify = Boolean(isAdmin || isOwner) && student && student._id && rem._id;
 
-    const actionsHtml = canModify ? `
-      <div class="flex items-center gap-1 ml-auto flex-shrink-0">
-        <button type="button" onclick="handleEditStudentRemark('${student._id}', '${rem._id}')" title="Edit Remark" class="px-1.5 py-0.5 rounded bg-slate-200/70 dark:bg-slate-700/70 text-[11px] font-bold text-[var(--text-main)] hover:bg-[#12796f] hover:text-white transition">Edit</button>
-        <button type="button" onclick="handleDeleteStudentRemark('${student._id}', '${rem._id}')" title="Delete Remark" class="px-1.5 py-0.5 rounded bg-rose-500/10 text-[11px] font-bold text-rose-600 hover:bg-rose-600 hover:text-white transition">Delete</button>
-      </div>
-    ` : '';
-
-    if (isProfileModal) {
-      return `
-        <div class="spm-rem">
-          <div class="spm-av" style="background:${spmHue(tName)}">
-            ${hasCustomAv ? `<img src="${escapeHtml(rem.teacherAvatar)}" alt="${escapeHtml(tName)}">` : escapeHtml(spmInitials(tName))}
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-start justify-between gap-1.5">
-              <h3>${escapeHtml(tName)}<small>${escapeHtml(tSub)}${tSub && dateStr ? ' &middot; ' : ''}${escapeHtml(dateStr)}</small></h3>
-              ${actionsHtml}
-            </div>
-            <p>${escapeHtml(rem.text || '')}</p>
-          </div>
-        </div>
-      `;
-    }
-
-    const avatarSrc = hasCustomAv ? rem.teacherAvatar : getInitialsAvatar(tName, '12796f', 'ffffff', true);
     return `
-      <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)]">
-        <img src="${avatarSrc}" alt="${escapeHtml(tName)}" class="w-9 h-9 rounded-full object-cover flex-shrink-0 border border-[#12796f]/30">
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-1">
-            <h5 class="text-xs font-extrabold text-[var(--text-main)] truncate">${escapeHtml(tName)}</h5>
-            ${actionsHtml}
-          </div>
-          <p class="text-[11px] text-[var(--text-sub)] font-semibold">${dateStr ? escapeHtml(dateStr) : ''}</p>
-          <p class="text-xs text-[var(--text-main)] mt-1 leading-relaxed break-words">${escapeHtml(rem.text || '')}</p>
+      <div class="sm-rem">
+        ${hasCustomAv ? `<img src="${escapeHtml(rem.teacherAvatar)}" alt="">` : `<i>${escapeHtml(spmInitials(tName))}</i>`}
+        <div>
+          <b>${escapeHtml(tName)}</b><small>${escapeHtml(tSub)}${tSub && dateStr ? ' &middot; ' : ''}${escapeHtml(dateStr)}</small>
+          <p>${escapeHtml(rem.text || '')}</p>
+          ${canModify ? `<span class="sm-rem-do"><button type="button" onclick="handleEditStudentRemark('${student._id}', '${rem._id}')" title="Edit Remark">Edit</button><button type="button" class="del" onclick="handleDeleteStudentRemark('${student._id}', '${rem._id}')" title="Delete Remark">Delete</button></span>` : ''}
         </div>
-      </div>
-    `;
+      </div>`;
   }).join('');
 }
 
@@ -4560,40 +4496,10 @@ async function openStudentDetailsModal(studentId) {
   const prevCollege = ac.previousCollege || student.previousCollege || '';
   const yearJoined = ac.yearJoined || student.yearJoined || '';
 
-  const telLink = (n) => `<a href="tel:${escapeHtml(String(n))}">${escapeHtml(String(n))}</a>`;
+  const link = (kind, v) => v && `<a href="${kind}:${escapeHtml(String(v))}">${escapeHtml(String(v))}</a>`;
+  const callNumber = [mobile, studentPhone, motherNumber, guardianNumber].find(spmHas) || '';
+  const guardianShown = isGuardianOther ? (guardianName || 'Other') : ({ Father: father, Mother: mother }[guardian] || guardian);
 
-  // 1. PERSONAL DETAILS
-  const personalTiles = spmTiles([
-    ['Date of Birth', dob && spmFmtDate(dob)],
-    ['Age', ageVal],
-    ['Gender', gender],
-    ['Blood Group', bloodGroup],
-    ['Student Phone', studentPhone, 0, studentPhone && telLink(studentPhone)],
-    ['Student Email', email, 1, email && `<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>`]
-  ]);
-
-  // 2. ADDRESS DETAILS
-  const addressTiles = spmTiles([
-    ['Full Address', fullAddress, 1],
-    ['Place', place],
-    ['District', district],
-    ['State', state],
-    ['PIN Code', pin]
-  ]);
-
-  // 3. FAMILY DETAILS
-  const familyTiles = spmTiles([
-    ['Father', father],
-    ['Mother', mother],
-    ['Mobile', mobile, 0, mobile && telLink(mobile)],
-    ["Mother's Number", motherNumber, 0, motherNumber && telLink(motherNumber)],
-    ['Guardian', isGuardianOther ? (guardianName || 'Other') : guardian],
-    ['Guardian Occupation', guardianOccupation],
-    ['Guardian Number', isGuardianOther ? guardianNumber : '', 0, isGuardianOther && guardianNumber && telLink(guardianNumber)],
-    ['Relationship', isGuardianOther ? guardianRelation : '']
-  ]);
-
-  // 4. ACADEMIC STATUS (Attendance Ring + 4-box Stats + Stream/Year/Admission/Rank/PrevCollege tiles)
   const ss = student.sessions || (
     (Number(student.attendanceSessions) > 0)
       ? {
@@ -4614,124 +4520,75 @@ async function openStudentDetailsModal(studentId) {
     if (pv !== null) pv = Math.round(pv);
   }
 
-  let attHtml = '';
-  if (spmHas(pv) && Number(ss.total) > 0) {
-    const pct = Math.max(0, Math.min(100, Number(pv)));
-    const ringColor = pct >= 90 ? 'var(--spm-green)' : (pct >= 75 ? 'var(--spm-amber)' : 'var(--spm-red)');
-    attHtml += `
-      <div class="spm-att">
-        <div class="spm-ring" style="--p:${pct};--c:${ringColor}"><b>${pct}%</b></div>
-        <div>
-          <h3>Attendance</h3>
-          <p>Auto-calculated from the attendance report</p>
-        </div>
-      </div>
-    `;
-  }
+  let attHtml = '<p class="sm-none">No attendance yet</p>';
   if (Number(ss.total) > 0) {
-    const n = (v) => spmHas(v) ? escapeHtml(String(v)) : 0;
-    attHtml += `
-      <div class="spm-stats">
-        <div class="spm-stat"><b>${n(ss.total)}</b><small>Total Sessions</small></div>
-        <div class="spm-stat p"><b>${n(ss.present)}</b><small>Present</small></div>
-        <div class="spm-stat a"><b>${n(ss.absent)}</b><small>Absent</small></div>
-        <div class="spm-stat l"><b>${n(ss.leave)}</b><small>Leave</small></div>
-      </div>
-    `;
+    const pct = spmHas(pv) ? Math.max(0, Math.min(100, Number(pv))) : null;
+    const [color, word] = pct === null ? ['', ''] : pct >= 75 ? ['#12796f', 'Good attendance'] : pct >= 60 ? ['#c4871c', 'Needs care'] : ['#d8503f', 'Low attendance'];
+    attHtml = `${pct === null ? '' : `<div class="att2"><div class="ring2" style="--p:${pct};--c:${color}"><b>${pct}%</b></div><div><strong>${word}</strong><small>From the attendance report</small></div></div>`}
+      <div class="four">${[['Sessions', ss.total, ''], ['Present', ss.present, 'p'], ['Absent', ss.absent, 'a'], ['Leave', ss.leave, 'l']].map(([k, v, c]) => `<div class="${c}"><b>${Number(v) || 0}</b><span>${k}</span></div>`).join('')}</div>`;
   }
 
-  const academicTiles = spmTiles([
-    ['Stream', stream],
-    ['Year', year],
-    ['Admission No.', admissionNo],
-    ['Admission Date', admissionDate && spmFmtDate(admissionDate)],
-    ['Year Joined', !admissionDate ? yearJoined : ''],
-    ['Rank', rank],
-    ['Previous College', prevCollege]
-  ]);
-  const academicHtml = attHtml + (academicTiles ? `<div class="spm-grid">${academicTiles}</div>` : '');
-
-  // Quick Call & WhatsApp phone number
-  const callNumber = [mobile, studentPhone, motherNumber, guardianNumber].find(spmHas);
-  const cleanWa = callNumber ? String(callNumber).replace(/\D/g, '').replace(/^0+/, '').slice(-10) : '';
-
-  const userSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>';
-  const pinSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
-  const famSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>';
-  const gradSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg>';
-  const linkSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path></svg>';
-  const remSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>';
-  const phoneSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>';
-  const chatSvg = '<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"></path></svg>';
+  const cleanWa = String(callNumber).replace(/\D/g, '').replace(/^0+/, '').slice(-10);
+  const phoneSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>';
+  const chatSvg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>';
 
   const isStaff = currentUser && (currentUser.role === 'teacher' || currentUser.role === 'admin');
+  const canChange = isStaff && (student.isPrivate || canUserEditDelete());
+  const quickHtml = callNumber
+    ? `<div class="qk"><a href="tel:${escapeHtml(String(callNumber))}">${phoneSvg}<span>Call</span></a><a class="wa" href="https://wa.me/91${escapeHtml(cleanWa)}" target="_blank" rel="noopener">${chatSvg}<span>WhatsApp</span></a></div>`
+    : (canChange ? `<div class="qk"><button type="button" onclick="addPhoneFromDetails()">${phoneSvg}<span>Call</span></button><button type="button" class="wa" onclick="addPhoneFromDetails()">${chatSvg}<span>WhatsApp</span></button></div><small class="qn">Add a phone number to use these</small>` : '');
   const safeStudentObjId = escapeQuotes(String(student._id || student.studentId || ''));
   const safeStudentName = escapeQuotes(String(student.name || 'Student'));
   const appAccessSectionHtml = (!student.isPrivate && isStaff) ? `
-    <section class="spm-sec" id="details-app-access-card">
-      <div class="flex items-center justify-between gap-2 mb-2.5">
-        <h2 style="margin-bottom:0"><span class="spm-ico">${linkSvg}</span>STUDENT APP ACCESS</h2>
-        <span id="details-app-access-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-black bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]">Checking...</span>
+    <div class="sm-sec all"><h4 class="sec2">Student app access</h4>
+    <section class="card2" id="details-app-access-card">
+      <span id="details-app-access-badge">Checking...</span>
+      <div id="details-app-access-body" class="space-y-2 text-xs"></div>
+      <div class="sm-link">
+        <div><b>Student Form Fill Link</b><small>The student can check and complete these details</small></div>
+        <button type="button" class="sm-mini" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')">Copy Form Link</button>
+        <button type="button" class="sm-mini wa" onclick="sharePrefilledStudentFormWhatsApp('${safeStudentObjId}', '${safeStudentName}')">WhatsApp</button>
       </div>
-      <div id="details-app-access-body" class="space-y-2 text-xs">
-        <p class="text-[11px] text-[var(--text-sub)]">Loading connection status...</p>
-      </div>
-      <div class="mt-3 pt-2.5 border-t border-[var(--spm-line)] flex items-center justify-between gap-2 flex-wrap">
-        <div class="min-w-0">
-          <div class="text-[11px] font-extrabold text-[var(--spm-ink)]">Student Form Fill Link</div>
-          <div class="text-[11px] text-[var(--spm-mute)]">Pre-filled with ${escapeHtml(student.name || 'student')}'s existing details</div>
-        </div>
-        <div class="flex items-center gap-1.5 flex-shrink-0">
-          <button type="button" onclick="copyPrefilledStudentFormLink('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-[#12796f] hover:bg-[#0c4f4c] text-white font-bold text-[11px] transition active:scale-95">Copy Form Link</button>
-          <button type="button" onclick="sharePrefilledStudentFormWhatsApp('${safeStudentObjId}', '${safeStudentName}')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] transition active:scale-95">WhatsApp</button>
-        </div>
-      </div>
-    </section>
-  ` : '';
+    </section></div>` : '';
 
   const remarksSectionHtml = `
-    <section class="spm-sec">
-      <h2><span class="spm-ico">${remSvg}</span>TEACHERS' REMARKS</h2>
-      <div id="details-student-remarks-list" class="space-y-2.5"></div>
+    <div class="sm-sec all"><h4 class="sec2">Teachers' remarks</h4>
+    <section class="card2">
+      <div id="details-student-remarks-list" class="sm-rems"></div>
       ${isStaff && student._id ? `
-        <div id="details-add-remark-box" class="pt-3 mt-3 border-t border-[var(--spm-line)] space-y-2">
-          <textarea id="details-new-remark-text" rows="2" placeholder="Write a teacher remark..." class="w-full bg-[var(--card-bg)] border border-[var(--spm-line)] rounded-2xl p-2.5 text-xs font-semibold text-[var(--spm-ink)] focus:outline-none focus:border-[#12695f]"></textarea>
-          <button type="button" onclick="handleAddRemarkFromDetailsModal()" class="px-3.5 py-1.5 rounded-xl bg-[#12695f] hover:bg-[#1e3a4c] text-white font-bold text-xs transition">
-            + Add Remark
-          </button>
-        </div>
-      ` : ''}
-    </section>
-  `;
+        <div id="details-add-remark-box">
+          <textarea id="details-new-remark-text" rows="2" placeholder="Write a teacher remark..." aria-label="Write a teacher remark..."></textarea>
+          <button type="button" class="sm-mini" onclick="handleAddRemarkFromDetailsModal()">+ Add Remark</button>
+        </div>` : ''}
+    </section></div>`;
 
   scrollEl.innerHTML = `
-    <div class="spm-hero">
-      <span class="spm-live"><i></i>STUDENT PROFILE</span>
-      <div class="spm-ph" onclick="triggerEnlargeFromDetails()" title="Tap photo to view large & download">
-        ${customPhoto ? `<img id="details-student-photo" src="${escapeHtml(customPhoto)}" alt="${escapeHtml(student.name)}">` : `<span id="details-student-photo-initials">${escapeHtml(spmInitials(student.name))}</span>`}
+    <button type="button" class="x" onclick="closeStudentDetailsModal()" aria-label="Close">✕</button>
+    <div class="sm-head">
+      <button type="button" class="sm-ph" onclick="triggerEnlargeFromDetails()" aria-label="Photo" title="Tap photo to view large & download">
+        ${customPhoto ? `<img id="details-student-photo" class="sm-av" src="${escapeHtml(customPhoto)}" alt="">` : `<span id="details-student-photo-initials" class="sm-av">${listLetter(student.name || 'S')}</span>`}
+      </button>
+      <h3 id="details-student-name">${escapeHtml(student.name || 'Student')}</h3>
+      <div class="pills">
+        ${spmHas(student.studentId) ? `<span id="details-student-id">ID ${escapeHtml(String(student.studentId))}</span>` : ''}
+        ${spmHas(student.class) ? `<span id="details-student-class">${escapeHtml(String(student.class))}</span>` : ''}
+        ${spmHas(student.roll) ? `<span id="details-student-roll">Roll ${escapeHtml(String(student.roll))}</span>` : ''}
       </div>
-      <h1 id="details-student-name">${escapeHtml(student.name || 'Student')}</h1>
-      <div class="spm-chips">
-        ${spmHas(student.studentId) ? `<span class="spm-chip" id="details-student-id">ID: ${escapeHtml(String(student.studentId))}</span>` : ''}
-        ${spmHas(student.class) ? `<span class="spm-chip" id="details-student-class">Class: ${escapeHtml(String(student.class))}</span>` : ''}
-        ${spmHas(student.roll) ? `<span class="spm-chip" id="details-student-roll">Roll #${escapeHtml(String(student.roll))}</span>` : ''}
-      </div>
+      ${quickHtml}
     </div>
-    ${callNumber ? `
-      <div class="spm-quick">
-        <a href="tel:${escapeHtml(String(callNumber))}">${phoneSvg}<span>Call</span></a>
-        <a href="https://wa.me/91${escapeHtml(cleanWa)}" target="_blank" rel="noopener">${chatSvg}<span>WhatsApp</span></a>
-      </div>
-    ` : ''}
-    <div class="spm-body">
-      ${spmSec(gradSvg, 'ACADEMIC STATUS', academicHtml)}
-      ${spmSec(pinSvg, 'ADDRESS DETAILS', addressTiles ? `<div class="spm-grid">${addressTiles}</div>` : '')}
-      ${spmSec(userSvg, 'PERSONAL DETAILS', personalTiles ? `<div class="spm-grid">${personalTiles}</div>` : '')}
-      ${spmSec(famSvg, 'FAMILY DETAILS', familyTiles ? `<div class="spm-grid">${familyTiles}</div>` : '')}
+    <div class="sm-body"><div class="sm-cols">
+      <div class="sm-sec all"><h4 class="sec2">Attendance</h4><div class="card2 sm-att">${attHtml}</div></div>
+      ${smSec('Academic', (lvl === 'degree' ? smRows([['Year (degree)', year]]) : smRows([['Year', year]], true)) + (lvl === 'plus' ? smRows([['Stream', stream]]) : smRows([['Stream', stream]], true))
+        + smRows([['Year joined', yearJoined]]) + smRows([['Admission no.', admissionNo], ['Admission date', admissionDate && spmFmtDate(admissionDate)], ['Rank', rank], ['Previous college', prevCollege]], true))}
+      ${smSec('Personal', smRows([['Date of birth', dob && spmFmtDate(dob)], ['Age', ageVal], ['Gender', gender], ['Blood group', bloodGroup]]))}
+      ${smSec('Contact', smRows([['Guardian name', guardianShown], ['Phone', studentPhone || callNumber, link('tel', studentPhone || callNumber)], ['Email', email, link('mailto', email)], ['Address', fullAddress]])
+        + smRows([['Place', place], ['District', district], ['State', state], ['PIN code', pin]], true))}
+      ${smSec('Family', smRows([['Father', father], ["Father's phone", mobile, link('tel', mobile)], ['Mother', mother], ["Mother's phone", motherNumber, link('tel', motherNumber)],
+        ["Guardian's job", guardianOccupation],
+        ['Guardian phone', isGuardianOther ? guardianNumber : '', link('tel', guardianNumber)], ['Relationship to student', isGuardianOther ? guardianRelation : '']], true))}
       ${appAccessSectionHtml}
       ${remarksSectionHtml}
-    </div>
-  `;
+    </div></div>`;
 
   renderStudentRemarksList(student, 'details-student-remarks-list');
 
@@ -4740,11 +4597,29 @@ async function openStudentDetailsModal(studentId) {
   }
 
   const editBtn = document.getElementById('details-bottom-edit-btn');
-  if (editBtn) {
-    editBtn.classList.toggle('hidden', !isStaff);
-  }
+  if (editBtn) editBtn.classList.toggle('hidden', !canChange);
+  document.getElementById('details-delete-btn').classList.toggle('hidden', !canChange);
 
   document.getElementById('modal-student-details').classList.remove('hidden');
+  scrollEl.scrollTop = 0;
+}
+
+// Call and WhatsApp of a student without a number: the edit form opens at the phone field
+async function addPhoneFromDetails() {
+  const isPrivate = currentDetailsStudent && currentDetailsStudent.isPrivate;
+  await handleEditProfileFromDetailsModal();
+  const input = document.getElementById(isPrivate ? 'pw-input-student-studentPhone' : 'edit-student-studentPhone');
+  if (!input) return;
+  input.scrollIntoView({ block: 'center' });
+  input.focus({ preventScroll: true });
+  showToast('Add the phone number and save');
+}
+
+async function deleteStudentFromDetails() {
+  const st = currentDetailsStudent;
+  if (!st) return;
+  if (!st.isPrivate) return confirmDeleteStudent(st._id, st.name, st.studentId);
+  if (await pwDeleteStudent(st._id, st.name)) closeStudentDetailsModal();
 }
 
 function closeStudentDetailsModal() {
@@ -4933,6 +4808,7 @@ async function confirmDeleteStudent(id, name, studentId) {
     const res = await API.deleteStudent(id);
     if (res.success) {
       showToast(`Student "${name}" deleted.`);
+      if (currentDetailsStudent && String(currentDetailsStudent._id) === String(id)) closeStudentDetailsModal();
       await renderStudentsDirectory();
       await loadAttendanceRoster();
       await loadReport();
@@ -5852,7 +5728,7 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'teacher-log', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
@@ -6660,8 +6536,6 @@ let availableTeacherYears = [];
 let newTeacherPhotoUrl = '';
 let editTeacherPhotoUrl = '';
 let activeEditTeacherId = null;
-let currentTeacherLogData = null;
-let currentTeacherSessions = [];
 
 // Helper to load teachers list into memory
 async function loadTeachersData() {
@@ -6891,167 +6765,6 @@ async function handleDeleteTeacher(id, name) {
     showToast(err.message || 'Error deleting teacher', true);
   }
 }
-
-// =========================================================================
-// TEACHER ACTIVITY & SESSION LOG MODAL
-// USER DIRECTIVE: "also a 'log' button for how many class attended in which days in which class also how many sessions"
-// =========================================================================
-async function openTeacherLogModal(teacherId) {
-  selectTab('teacher-log');
-  const mainViewport = document.querySelector('main');
-  if (mainViewport) mainViewport.scrollTop = 0;
-
-  // Loading placeholders
-  const nameEl = document.getElementById('tlog-name');
-  const emailEl = document.getElementById('tlog-email');
-  const avatarEl = document.getElementById('tlog-avatar');
-  const sessionsCountEl = document.getElementById('tlog-total-sessions');
-  const daysCountEl = document.getElementById('tlog-total-days');
-  const classesCountEl = document.getElementById('tlog-classes-count');
-  const sessionsContainer = document.getElementById('tlog-sessions-container');
-  const filterSelect = document.getElementById('tlog-filter-class');
-
-  if (nameEl) nameEl.innerText = 'Loading teacher logs...';
-  if (emailEl) emailEl.innerText = '';
-  if (avatarEl) avatarEl.src = DEFAULT_AVATAR;
-  if (sessionsContainer) sessionsContainer.innerHTML = `<div class="p-4 text-center text-xs text-[var(--text-sub)]">Fetching attendance sessions...</div>`;
-
-  try {
-    // Always fetch all sessions - filters applied inside log modal
-    const res = await API.getTeacherLogs(teacherId, 'all', 'all');
-    if (res.success) {
-      currentTeacherLogData = res;
-      currentTeacherSessions = res.sessions || [];
-
-      const teacher = res.teacher;
-      const stats = res.stats;
-
-      if (nameEl) nameEl.innerText = teacher.name;
-      if (emailEl) emailEl.innerText = teacher.email || 'No email linked';
-      if (avatarEl) avatarEl.src = isCustomPhoto(teacher.avatarUrl) ? teacher.avatarUrl : getEmailAvatarPreview(teacher.email, teacher.name);
-
-      const statusEl = document.getElementById('tlog-google-status');
-      if (statusEl) {
-        if (teacher.googleConnected) {
-          statusEl.innerText = 'Google Linked';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20';
-        } else if (teacher.email) {
-          statusEl.innerText = 'Email Connected';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-500/10 text-slate-500 border border-[var(--border-color)]';
-        } else {
-          statusEl.innerText = 'No Email Linked';
-          statusEl.className = 'px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20';
-        }
-      }
-
-      if (sessionsCountEl) sessionsCountEl.innerText = stats.totalSessions;
-      if (daysCountEl) daysCountEl.innerText = stats.totalDays;
-      if (classesCountEl) classesCountEl.innerText = stats.classesCount;
-
-      // Assigned Classes & Subjects derived dynamically
-      const classesWrap = document.getElementById('tlog-assigned-classes');
-      const subjectsWrap = document.getElementById('tlog-assigned-subjects');
-      const tLogAssign = getTeacherAssignments(teacher.name, teacher.email);
-      if (classesWrap) {
-        classesWrap.innerHTML = tLogAssign.assignedClasses.length > 0
-          ? tLogAssign.assignedClasses.map(c => `<span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-xs">${escapeHtml(c)}</span>`).join('')
-          : `<span class="text-xs text-[var(--text-sub)] italic">None</span>`;
-      }
-      if (subjectsWrap) {
-        subjectsWrap.innerHTML = tLogAssign.assignedSubjects.length > 0
-          ? tLogAssign.assignedSubjects.map(s => `<span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-xs">${escapeHtml(s)}</span>`).join('')
-          : `<span class="text-xs text-[var(--text-sub)] italic">None</span>`;
-      }
-
-      // Populate Year Filter inside Log Modal
-      const yearFilterInLog = document.getElementById('tlog-filter-year');
-      if (yearFilterInLog) {
-        const years = res.availableYears || [];
-        let yearOpts = `<option value="all">All Years</option>`;
-        years.forEach(yr => {
-          yearOpts += `<option value="${escapeHtml(yr)}">${escapeHtml(yr)}</option>`;
-        });
-        yearFilterInLog.innerHTML = yearOpts;
-      }
-
-      // Populate Class Filter inside Log Modal
-      if (filterSelect) {
-        let optionsHtml = `<option value="all">All Classes</option>`;
-        (stats.classesList || []).forEach(cl => {
-          optionsHtml += `<option value="${escapeHtml(cl)}">${escapeHtml(cl)}</option>`;
-        });
-        filterSelect.innerHTML = optionsHtml;
-      }
-
-      renderTeacherLogSessionsList();
-    }
-  } catch (err) {
-    console.error('[Teacher Logs Error]', err);
-    if (sessionsContainer) {
-      sessionsContainer.innerHTML = `<div class="p-4 text-center text-xs text-rose-500">Failed to load teacher logs: ${err.message}</div>`;
-    }
-  }
-}
-
-function filterTeacherLogSessions() {
-  renderTeacherLogSessionsList();
-}
-
-function renderTeacherLogSessionsList() {
-  const sessionsContainer = document.getElementById('tlog-sessions-container');
-  const classFilter = document.getElementById('tlog-filter-class');
-  const yearFilter = document.getElementById('tlog-filter-year');
-  const selectedClass = classFilter ? classFilter.value : 'all';
-  const selectedYear = yearFilter ? yearFilter.value : 'all';
-
-  if (!sessionsContainer) return;
-
-  let filtered = currentTeacherSessions || [];
-
-  // Filter by year (date string starts with year e.g. "2025-03-15")
-  if (selectedYear !== 'all') {
-    filtered = filtered.filter(s => s.date && String(s.date).startsWith(selectedYear));
-  }
-  if (selectedClass !== 'all') {
-    filtered = filtered.filter(s => isClassEqual(s.class, selectedClass));
-  }
-
-  if (filtered.length === 0) {
-    sessionsContainer.innerHTML = `<div class="p-4 text-center text-xs text-[var(--text-sub)]">No attendance sessions recorded for this selection.</div>`;
-    return;
-  }
-
-  sessionsContainer.innerHTML = filtered.map(s => {
-    const summary = s.summary || { total: 0, present: 0, absent: 0, late: 0, percentage: 0 };
-    return `
-      <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] flex items-center justify-between gap-3 text-xs hover:border-[#12796f] transition shadow-sm">
-        <div class="space-y-1 min-w-0">
-          <div class="flex items-center gap-2 flex-wrap">
-            <span class="font-extrabold text-[var(--text-main)] text-xs">${escapeHtml(s.date)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(s.class)}</span>
-            <span class="px-2 py-0.5 rounded-lg bg-indigo-500/10 text-indigo-700 dark:text-indigo-300 font-bold text-[11px]">${escapeHtml(s.subject || 'All Subjects')}</span>
-          </div>
-          
-        </div>
-
-        <!-- Present / Absent / Leave Badges -->
-        <div class="flex items-center gap-1.5 flex-shrink-0 text-[11px] font-bold">
-          <span class="px-2 py-0.5 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">${summary.present} P</span>
-          <span class="px-2 py-0.5 rounded-lg bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">${summary.absent} A</span>
-          <span class="px-2 py-0.5 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">${summary.leave !== undefined ? summary.leave : summary.late} Leave</span>
-          <span class="px-2 py-0.5 rounded-lg bg-[#12796f] text-white font-extrabold">${summary.percentage}%</span>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-function closeTeacherLogModal() {
-  currentTeacherLogData = null;
-  currentTeacherSessions = [];
-  goBackFromSubPage('settings');
-}
-
 
 // ================= MESSAGES MODULE =================
 let cachedMessages = [];
@@ -9148,7 +8861,7 @@ function closeTeacherActivityExportModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
+function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal, log) {
   const teacher = res.teacher || currentUser || { name: 'Teacher' };
   const stats = res.stats || {};
   const sessions = res.sessions || [];
@@ -9202,12 +8915,16 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
         <div style="text-align: right; font-size: 10px; color: #64748b; font-weight: 600; line-height: 1.3;">
           <div>Teacher: <b style="color:#0f172a;">${escapeHtml(teacher.name || '')}</b></div>
           <div>Email: ${escapeHtml(teacher.email || '-')}</div>
-          <div>Year: <b style="color:#0f172a;">${escapeHtml(yearVal === 'all' ? 'All Years' : yearVal)}</b></div>
+          <div>${log ? 'Period' : 'Year'}: <b style="color:#0f172a;">${escapeHtml(yearVal === 'all' ? 'All Years' : yearVal)}</b></div>
           <div>Printed: ${dateStr}</div>
         </div>
       </div>
 
-      <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 8px;">
+      <div style="display:grid; grid-template-columns: repeat(${log ? 4 : 3}, 1fr); gap: 6px; margin-bottom: 8px;">
+        ${log ? `<div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
+          <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Periods Marked</div>
+          <div style="font-size: 12pt; font-weight: 900; color: #12796f; margin-top: 1px;">${log.marked}${log.knows ? ` of ${log.total}` : ''}</div>
+        </div>` : ''}
         <div style="border: 1px solid #e2e8f0; border-radius: 6px; padding: 4px 6px; background: #f8fafc; text-align: center;">
           <div style="font-size: 8.5pt; color: #64748b; font-weight: 700; text-transform: uppercase;">Total Sessions</div>
           <div style="font-size: 12pt; font-weight: 900; color: #12796f; margin-top: 1px;">${stats.totalSessions || sessions.length}</div>
@@ -9222,6 +8939,14 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
         </div>
       </div>
 
+      ${log && log.rows.length ? `<table style="width: 100%; border-collapse: collapse; font-size: 8.5pt; margin-bottom: 12px;">
+        <thead><tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1.5px solid #64748b; font-weight: 800;">
+          <th style="padding: 4px 6px; text-align: left;">Class</th><th style="padding: 4px 6px; text-align: left;">Subject</th>
+          <th style="padding: 4px 6px; text-align: center;">Marked</th><th style="padding: 4px 6px; text-align: center;">Total</th><th style="padding: 4px 6px; text-align: center;">Attendance</th>
+        </tr></thead>
+        <tbody>${log.rows.map(r => `<tr style="border-bottom: 1px solid #e2e8f0;"><td style="padding: 3.5px 6px; font-weight: 700;">${escapeHtml(r.class)}</td><td style="padding: 3.5px 6px;">${escapeHtml(tlogSubject(r.subject))}</td>
+          <td style="padding: 3.5px 6px; text-align: center;">${r.marked}</td><td style="padding: 3.5px 6px; text-align: center;">${log.knows ? r.total : '-'}</td><td style="padding: 3.5px 6px; text-align: center; font-weight: 700;">${r.percent === null ? '-' : `${Math.round(r.percent)}%`}</td></tr>`).join('')}</tbody>
+      </table>` : ''}
       <table style="width: 100%; border-collapse: collapse; font-size: 9.5pt;">
         <thead>
           <tr style="background-color: #f1f5f9; border-top: 1px solid #cbd5e1; border-bottom: 1.5px solid #64748b;">
@@ -9263,16 +8988,22 @@ function _renderAndPrintTeacherActivitySheet(res, yearVal, classVal) {
   setTimeout(() => { window.print(); }, 250);
 }
 
-function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions) {
-  if (!sessions || sessions.length === 0) {
+function _downloadTeacherActivityCSV(teacherName, yearVal, classVal, sessions, log) {
+  if ((!sessions || sessions.length === 0) && !(log && log.total)) {
     showToast('No sessions found to export', true);
     return;
   }
 
   const csvRows = [
     `"Teacher",${csvSafe(teacherName)}`,
-    `"Year",${csvSafe(yearVal)}`,
-    `"Class Filter",${csvSafe(classVal)}`,
+    `"${log ? 'Period' : 'Year'}",${csvSafe(yearVal)}`,
+    ...(log ? [
+      `"Periods Marked",${log.marked}`,
+      `"Total Periods",${log.knows ? log.total : ''}`,
+      `""`,
+      `"Class","Subject","Marked","Total","Attendance %"`,
+      ...log.rows.map(r => [csvSafe(r.class), csvSafe(tlogSubject(r.subject)), r.marked, log.knows ? r.total : '', r.percent === null ? '' : Math.round(r.percent)].join(','))
+    ] : [`"Class Filter",${csvSafe(classVal)}`]),
     `""`,
     `"Date","Class","Subject","Period","Total Students","Present","Absent","Leave"`
   ];
@@ -9350,36 +9081,6 @@ async function executeTeacherActivityExportCSV() {
   } catch (err) {
     showToast('Export failed: ' + (err.message || 'Error'), true);
   }
-}
-
-async function printTeacherLogDirect() {
-  if (!currentTeacherLogData || !currentTeacherLogData.teacher) {
-    showToast('No teacher log data loaded', true);
-    return;
-  }
-  const teacherId = currentTeacherLogData.teacher.id || currentTeacherLogData.teacher._id;
-  const yearVal = document.getElementById('tlog-filter-year')?.value || 'all';
-  const classVal = document.getElementById('tlog-filter-class')?.value || 'all';
-
-  try {
-    showToast('Preparing Teacher Activity Sheet...');
-    const res = await API.getTeacherLogs(teacherId, yearVal, classVal);
-    _renderAndPrintTeacherActivitySheet(res, yearVal, classVal);
-  } catch (err) {
-    showToast('Failed to print teacher report: ' + (err.message || 'Error'), true);
-  }
-}
-
-async function exportTeacherLogCSVDirect() {
-  if (!currentTeacherLogData || !currentTeacherLogData.teacher) {
-    showToast('No teacher log data loaded', true);
-    return;
-  }
-  const teacherName = currentTeacherLogData.teacher.name || 'Teacher';
-  const yearVal = document.getElementById('tlog-filter-year')?.value || 'all';
-  const classVal = document.getElementById('tlog-filter-class')?.value || 'all';
-
-  _downloadTeacherActivityCSV(teacherName, yearVal, classVal, currentTeacherSessions);
 }
 
 // ================= TIMETABLE NOTIFICATION SCHEDULER =================
@@ -9951,12 +9652,11 @@ function closeTodayScheduleModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-async function jumpToTakeAttendance(className, subjectName) {
+async function jumpToTakeAttendance(className, subjectName, dateStr) {
   closeTodayScheduleModal();
 
   attendanceReadyToLoad = true;
-  const activeDateStr = getActiveAppDateStr();
-  syncAttendanceDateWithActiveDate(activeDateStr);
+  syncAttendanceDateWithActiveDate(dateStr);
   if (className) {
     currentClass = className;
     const selClass = document.getElementById('sel-class');

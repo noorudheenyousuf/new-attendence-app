@@ -304,3 +304,21 @@ test('monthly report follows the students into their earlier classes', async () 
   await teacher.as.get('/api/reports/months?class=BS2&year=20x6').expect(400);
   await request(app).get('/api/reports/months?class=BS2').expect(401);
 });
+
+test('the teacher report has the timetable, what was taken and the school days', async () => {
+  const teacher = await makeUser('teacher', 'Ustad');
+  const slot = await Timetable.create({ day: 'Monday', days: ['Monday'], timeSlot: '09:00 - 09:45', class: 'Class 10', subject: 'Maths', teacherEmail: teacher.user.email });
+  await Attendance.create({ date: '2026-01-05', class: 'class 10', subject: 'Maths', records: [], summary: { present: 3, absent: 1 }, markedByEmail: 'other@example.test' });
+  await Attendance.create({ date: '2026-01-06', class: 'Class 9', subject: 'Fiqh', records: [] });
+  await Attendance.create({ date: '2026-01-07', class: 'Class 10', subject: 'Maths', records: [], isPrivate: true, ownerEmail: 'other@example.test' });
+  const { body } = await teacher.as.get(`/api/teachers/${teacher.user._id}/logs`).expect(200);
+  assert.equal(body.timetable.length, 1);
+  assert.deepEqual(body.marks.map(m => [m.date, m.present, m.absent]), [['2026-01-05', 3, 1]]);
+  assert.deepEqual([...body.schoolDays].sort(), ['2026-01-05', '2026-01-06']);
+
+  // A day added later counts from then on, the old day keeps its start
+  await teacher.as.put(`/api/timetable/${slot._id}`).send({ days: ['Monday', 'Tuesday'] }).expect(200);
+  assert.deepEqual(Object.keys((await Timetable.findById(slot._id)).startedOn), ['Tuesday']);
+  await teacher.as.put(`/api/timetable/${slot._id}`).send({ days: ['Monday', 'Tuesday'], subject: 'Algebra' }).expect(200);
+  assert.deepEqual(Object.keys((await Timetable.findById(slot._id)).startedOn).sort(), ['Monday', 'Tuesday']);
+});

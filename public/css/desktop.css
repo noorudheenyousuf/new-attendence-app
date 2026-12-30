@@ -113,6 +113,15 @@
   .desk .admin-subpage { max-width: 720px; margin: 0 auto; padding-top: 56px; }
   .desk #admin-subpage-backup > h4:first-child { margin-top: 0; color: var(--text-sub); }
 
+  /* ---------------- Teacher report ---------------- */
+  .desk[data-tab="teacher-log"] { --hero-h: 134px; }
+  .desk .tl-top { display: flex; align-items: center; gap: 16px; }
+  .desk .tl-who { flex: 1; min-width: 0; }
+  .desk .tl-acts { margin: 0; }
+  .desk .tl-acts button { padding: 0 18px; white-space: nowrap; }
+  .desk .tl-pick:not(.hidden) { max-width: 320px; margin-top: 16px; }
+  .desk .tl-grid { grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+
   /* ---------------- Timetable ---------------- */
   .desk[data-tab="timetable"] { --hero-h: 134px; }
   .desk #view-timetable .ac-body { display: grid; grid-template-columns: var(--col) minmax(0, 1fr); column-gap: 24px; align-items: start; }
