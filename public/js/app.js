@@ -505,27 +505,47 @@ const DEFAULT_STUDENT_FORM_FIELDS = [
 
 let appStudentFormFields = JSON.parse(JSON.stringify(DEFAULT_STUDENT_FORM_FIELDS));
 
-function showSplashLoader(msg = 'Loading application...') {
+let splashTimer = null;
+
+function showSplashLoader(msg = '') {
   const loader = document.getElementById('app-splash-loader');
-  if (loader) {
-    loader.classList.remove('splash-fade-out');
-    loader.style.display = 'flex';
-    loader.style.opacity = '1';
-    loader.style.visibility = 'visible';
-    loader.style.pointerEvents = 'auto';
-    const sub = document.getElementById('splash-status-text') || loader.querySelector('p span:last-child');
-    if (sub && msg) sub.textContent = msg;
-  }
+  if (!loader) return;
+  clearTimeout(splashTimer);
+  splashTimer = null;
+  loader.classList.remove('splash-open', 'splash-fade-out');
+  loader.removeAttribute('style');
+  window.splashReadyAt = performance.now() + (window.splashNeeds || 0);
+  const sub = document.getElementById('splash-status-text');
+  if (sub) sub.textContent = msg;
 }
 
+// Waits until the logo is complete, then opens into the home page once.
+// On any other screen, or with a dialog open, the splash only fades away.
 function hideSplashLoader() {
   const loader = document.getElementById('app-splash-loader');
-  if (loader) {
-    loader.classList.add('splash-fade-out');
-    setTimeout(() => {
-      loader.style.display = 'none';
-    }, 450);
-  }
+  if (!loader || splashTimer || loader.style.display === 'none') return;
+  const wait = window.splashLoads ? 1500 : Math.max(0, (window.splashReadyAt || 0) - performance.now());
+  splashTimer = setTimeout(() => {
+    const top = document.querySelector('#view-home .home-top');
+    const logo = document.getElementById('header-brand-icon');
+    const dialog = [...document.querySelectorAll('[id^="modal-"]')].some(m => m.offsetParent !== null || m.getClientRects().length);
+    const opens = currentUser && currentActiveTab === 'home' && window.innerWidth < 1024 && !dialog
+      && top && top.getClientRects().length && logo && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (opens) {
+      const area = top.getBoundingClientRect();
+      const mark = logo.getBoundingClientRect();
+      Object.entries({ x: area.left, w: area.width, h: area.bottom, lx: mark.left, ly: mark.top, ls: mark.width })
+        .forEach(([key, value]) => loader.style.setProperty(`--${key}`, `${value}px`));
+      loader.classList.add('splash-open');
+    }
+    splashTimer = setTimeout(() => {
+      loader.classList.add('splash-fade-out');
+      splashTimer = setTimeout(() => {
+        loader.style.display = 'none';
+        splashTimer = null;
+      }, 320);
+    }, opens ? 720 : 0);
+  }, wait);
 }
 
 // ================= INITIALIZATION =================
@@ -1432,12 +1452,8 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
 
   // 3. Place 2: Opening App Launch Animation (Splash Screen) & Auth Modal
   const splashName = document.getElementById('splash-app-name');
-  const splashLetter = document.getElementById('splash-icon-letter');
   if (splashName) splashName.textContent = rawApp;
-  if (splashLetter) {
-    splashLetter.innerHTML = `<img src="${escapeHtml(activeLogo)}" class="w-full h-full object-contain rounded-xl bg-white" alt="App Logo">`;
-    splashLetter.className = "splash-logo-card w-16 h-16 rounded-2xl flex items-center justify-center shadow-xl overflow-hidden bg-white border border-slate-200/90 p-1.5 relative z-10";
-  }
+  if (typeof setSplashLogo === 'function') setSplashLogo(activeLogo);
   const authName = document.getElementById('auth-app-name');
   const authIcon = document.getElementById('auth-brand-icon');
   if (authName) authName.textContent = rawApp;

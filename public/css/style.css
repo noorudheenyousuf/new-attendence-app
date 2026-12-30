@@ -549,89 +549,40 @@ body.dark-mode .status-critical {
 }
 
 /* ==========================================================================
-   APP LAUNCH SPLASH LOADER (Steady Logo Card + Smooth Light Flow & Progress Flow)
+   APP LAUNCH SPLASH: the logo comes together, waves run while the app loads,
+   then the teal shrinks into the header of the home page
    ========================================================================== */
-#app-splash-loader {
-  position: fixed;
-  inset: 0;
-  z-index: 99999;
-  background:
-    radial-gradient(circle at 50% 42%, rgba(36, 91, 112, 0.14) 0%, rgba(13, 148, 136, 0.05) 38%, transparent 70%),
-    var(--bg-page);
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  transition: opacity 0.42s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.42s ease;
-}
-
-#app-splash-loader.splash-fade-out {
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-@keyframes splashSheenSweep {
-  0% {
-    transform: translateX(-140%) skewX(-22deg);
-  }
-  55%, 100% {
-    transform: translateX(220%) skewX(-22deg);
-  }
-}
-
-@keyframes splashBarGlide {
-  0% {
-    transform: translateX(-105%);
-  }
-  50% {
-    transform: translateX(45%);
-  }
-  100% {
-    transform: translateX(210%);
-  }
-}
-
-.splash-logo-card,
-.splash-icon-pulse {
-  background: #ffffff !important;
-  box-shadow: 0 14px 30px -8px rgba(36, 91, 112, 0.24), 0 0 0 1px rgba(226, 232, 240, 0.9);
-  position: relative;
-  overflow: hidden;
-}
-
-.splash-logo-card::after,
-.splash-icon-pulse::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  width: 55%;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.78), transparent);
-  animation: splashSheenSweep 2.1s infinite ease-in-out;
-  pointer-events: none;
-}
-
-.splash-progress-track {
-  width: 148px;
-  height: 5px;
-  border-radius: 9999px;
-  background: rgba(36, 91, 112, 0.14);
-  overflow: hidden;
-  position: relative;
-}
-
-body.dark-mode .splash-progress-track,
-.dark .splash-progress-track {
-  background: rgba(148, 163, 184, 0.2);
-}
-
-.splash-progress-bar {
-  width: 52%;
-  height: 100%;
-  border-radius: 9999px;
-  background: linear-gradient(90deg, #245b70, #0d9488, #38bdf8);
-  animation: splashBarGlide 1.45s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
+#app-splash-loader { position: fixed; inset: 0; z-index: 99999; overflow: hidden; transition: opacity .3s ease, visibility .3s ease; }
+#app-splash-loader.splash-fade-out { opacity: 0; visibility: hidden; pointer-events: none; }
+.splash-teal { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; background: #245b70; transition: height .72s cubic-bezier(.7, 0, .2, 1), border-radius .72s cubic-bezier(.7, 0, .2, 1); }
+.splash-open .splash-teal { left: var(--x); width: var(--w); height: var(--h); border-radius: 0 0 32px 32px; }
+.splash-waves { position: absolute; left: 0; top: 0; width: 100%; height: 89vh; height: 89dvh; transition: opacity .2s; }
+.splash-waves i { position: absolute; left: 50%; top: 50%; width: 168px; height: 168px; margin: -84px; border-radius: 48px; opacity: 0; background: linear-gradient(140deg, rgba(94,224,196,.55), rgba(74,154,240,.32)); animation: splashWave 2.4s 1.35s infinite cubic-bezier(.2, .6, .4, 1); }
+.splash-waves i:nth-child(2) { animation-delay: 2.15s; }
+.splash-waves i:nth-child(3) { animation-delay: 2.95s; }
+.splash-card { position: absolute; left: calc(50% - 84px); top: calc(44.5vh - 84px); top: calc(44.5dvh - 84px); width: 168px; height: 168px; overflow: hidden; border-radius: 48px; background: #fff; box-shadow: 0 26px 50px -18px rgba(0,0,0,.5); animation: splashPop .5s .1s cubic-bezier(.3, 1.5, .5, 1) backwards; transition: all .72s cubic-bezier(.7, 0, .2, 1); }
+.splash-open .splash-card { left: var(--lx); top: var(--ly); width: var(--ls); height: var(--ls); border-radius: 16px; box-shadow: none; }
+.splash-card img { width: 86%; height: 86%; margin: 7%; border-radius: 22%; object-fit: contain; animation: splashIn .4s .3s backwards; }
+.splash-card i { position: absolute; inset: 0; background: url(/icons/mamba-logo.png) 0 0 / 100% no-repeat; transform: translateY(3%); animation: .6s cubic-bezier(.2, .9, .25, 1) backwards; }
+.splash-card .gl { clip-path: polygon(11% 30%, 43.7% 30%, 43.7% 36.6%, 41.5% 36.7%, 38.6% 38.4%, 33.5% 43%, 25.2% 51.6%, 23.4% 55%, 11% 55%); animation-name: splashFromLeft; animation-delay: .4s; }
+.splash-card .gr { clip-path: polygon(88% 30%, 55.4% 30%, 55.4% 36.6%, 57.6% 36.7%, 60.5% 38.4%, 65.6% 43%, 73.9% 51.6%, 75.7% 55%, 88% 55%); animation-name: splashFromRight; animation-delay: .4s; }
+.splash-card .bl { clip-path: polygon(43.7% 36.7%, 41.5% 36.8%, 38.6% 38.5%, 33.5% 43.1%, 25.2% 51.7%, 23.4% 55%, 64.4% 55%, 62.8% 51.9%, 49.7% 38.6%, 49.7% 36.4%); animation-name: splashFromLeft; animation-delay: .6s; }
+.splash-card .br { clip-path: polygon(49.8% 36.4%, 49.8% 38.6%, 62.9% 51.9%, 64.5% 55%, 75.6% 55%, 73.8% 51.7%, 65.5% 43.1%, 60.4% 38.5%, 57.5% 36.8%, 55.4% 36.7%); animation-name: splashFromRight; animation-delay: .6s; }
+.splash-card .lp { clip-path: polygon(43.2% 24.5%, 56% 24.5%, 56% 36%, 43.2% 36%); animation-name: splashDrop; animation-delay: .95s; }
+.splash-card .wd { clip-path: inset(55.4% 11% 32% 11%); animation-name: splashWrite; animation-delay: 1.2s; }
+.splash-text { position: absolute; left: 16px; right: 16px; top: calc(44.5vh + 110px); top: calc(44.5dvh + 110px); text-align: center; color: #fff; animation: splashRise .5s 1.4s backwards; transition: opacity .2s; }
+.splash-text b { display: block; font-size: 21px; line-height: 1.3; font-weight: 800; overflow-wrap: anywhere; }
+.splash-text span { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; opacity: .8; }
+.splash-open .splash-waves, .splash-open .splash-text { opacity: 0; }
+@keyframes splashWave { 0% { opacity: .75; transform: scale(1); } 100% { opacity: 0; transform: scale(3.1); } }
+@keyframes splashPop { from { opacity: 0; transform: scale(.4); } }
+@keyframes splashIn { from { opacity: 0; } }
+@keyframes splashRise { from { opacity: 0; transform: translateY(16px); } }
+@keyframes splashFromLeft { from { transform: translate(-55%, 58%); } }
+@keyframes splashFromRight { from { transform: translate(55%, 58%); } }
+@keyframes splashDrop { from { transform: translateY(-45%); } }
+@keyframes splashWrite { from { clip-path: inset(55.4% 89% 32% 11%); } }
+@media (prefers-reduced-motion: reduce) { #app-splash-loader * { animation: none; transition: none; } }
 
 /* ==========================================================================
    INTERACTIVE SUBJECT BADGE / TAG CHIPS

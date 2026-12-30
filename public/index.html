@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <link rel="preload" href="/fonts/noto-sans-malayalam.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="/css/style.css?v=25">
+  <link rel="stylesheet" href="/css/style.css?v=26">
   <style>.hidden:not([class*="sm:"]):not([class*="md:"]):not([class*="lg:"]):not([class*="xl:"]) { display: none !important; }</style>
   <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="/css/tailwind.css?v=23">
@@ -38,23 +38,40 @@
 
   <!-- ================= APP LAUNCH SPLASH LOADER ================= -->
   <div id="app-splash-loader">
-    <div class="flex flex-col items-center justify-center p-6 text-center">
-      <div class="splash-stage relative mb-4 flex items-center justify-center">
-        <!-- Steady Pure White Brand Logo Card (Flow-Only Sheen) -->
-        <div id="splash-icon-letter" class="splash-logo-card w-16 h-16 rounded-2xl overflow-hidden shadow-xl flex items-center justify-center bg-white border border-slate-200/90 p-1.5 relative z-10">
-          <img src="/icons/mamba-logo.png" class="w-full h-full object-contain rounded-xl bg-white" alt="Logo">
-        </div>
-      </div>
-      <h2 id="splash-app-name" class="text-xl font-black text-[var(--text-main)] tracking-wider">MAMBA HAJAR APP</h2>
-      <div class="splash-progress-track mt-3 mb-2">
-        <div class="splash-progress-bar"></div>
-      </div>
-      <p class="text-xs text-[var(--text-sub)] font-semibold mt-0.5">
-        <span id="splash-status-text">Loading application...</span>
-      </p>
-    </div>
+    <div class="splash-teal"><div class="splash-waves"><i></i><i></i><i></i></div></div>
+    <div id="splash-icon-letter" class="splash-card"></div>
+    <div class="splash-text"><b id="splash-app-name">MAMBA HAJAR APP</b><span id="splash-status-text"></span></div>
   </div>
   <script>
+    // The app's own logo is put together from its pieces; any other logo appears whole
+    window.setSplashLogo = function(src) {
+      if (src === window.splashLogo) return;
+      window.splashLogo = src;
+      window.splashLoads = true;
+      var card = document.getElementById('splash-icon-letter');
+      var img = new Image();
+      img.alt = 'Logo';
+      var done = function() {
+        if (window.splashLogo !== src) return;
+        window.splashLoads = false;
+        var joins = src === '/icons/mamba-logo.png' && img.naturalWidth > 0;
+        card.textContent = '';
+        if (joins) {
+          ['bl', 'br', 'gl', 'gr', 'lp', 'wd'].forEach(function(part) {
+            var piece = document.createElement('i');
+            piece.className = part;
+            card.appendChild(piece);
+          });
+        } else {
+          card.appendChild(img);
+        }
+        window.splashNeeds = joins ? 1900 : 1000;
+        window.splashReadyAt = performance.now() + window.splashNeeds;
+      };
+      img.onload = done;
+      img.onerror = done;
+      img.src = src;
+    };
     (function() {
       try {
         var cachedName = localStorage.getItem('registerly_app_name');
@@ -65,15 +82,7 @@
         var finalName = (cachedName && cachedName !== 'REGISTERLY') ? cachedName : 'MAMBA HAJAR APP';
         var elName = document.getElementById('splash-app-name');
         if (elName) elName.textContent = finalName;
-        var elIcon = document.getElementById('splash-icon-letter');
-        if (elIcon) {
-          elIcon.textContent = '';
-          var splashImg = document.createElement('img');
-          splashImg.src = cachedLogo;
-          splashImg.className = 'w-full h-full object-contain rounded-xl bg-white';
-          splashImg.alt = 'Logo';
-          elIcon.appendChild(splashImg);
-        }
+        setSplashLogo(cachedLogo);
         var fav = document.getElementById('dynamic-favicon');
         var apple = document.getElementById('dynamic-apple-icon');
         if (fav) fav.href = cachedLogo;
@@ -6687,7 +6696,7 @@
   <!-- SCRIPTS -->
   <script src="/js/i18n.js"></script>
   <script src="/js/api.js"></script>
-  <script src="/js/app.js?v=26"></script>
+  <script src="/js/app.js?v=27"></script>
   <script src="/js/home.js?v=26"></script>
   <script src="/js/pages.js?v=1"></script>
   <script src="/js/workspace.js"></script>
