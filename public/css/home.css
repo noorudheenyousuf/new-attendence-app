@@ -1,7 +1,7 @@
 /* ================= HOME PAGE ================= */
 
 /* The top bar and the greeting block are one flat theme colour */
-#app-shell { --home-teal: #0e3a4b; }
+#app-shell { --home-teal: #245b70; }
 #app-shell.home-active #app-main-header { background: var(--home-teal) !important; box-shadow: none !important; }
 #app-shell.home-active #dark-mode-btn { display: none; }
 #app-shell.home-active main { padding-top: 0; }
