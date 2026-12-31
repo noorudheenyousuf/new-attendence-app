@@ -5096,6 +5096,7 @@ function backToAdminHub() {
 }
 
 function handleAdminBackClick() {
+  if (goBackOnePage()) return;
   if (activeAdminSubpage) {
     backToAdminHub();
   } else {
@@ -5430,6 +5431,7 @@ let currentActiveTab = 'home';
 let previousAppTab = 'home';
 
 function goBackFromSubPage(fallbackTab = 'settings') {
+  if (goBackOnePage()) return;
   const target = (previousAppTab && previousAppTab !== currentActiveTab && !['teacher-log', 'timetable', 'messages'].includes(previousAppTab))
     ? previousAppTab
     : fallbackTab;
@@ -6974,6 +6976,7 @@ async function openHeaderNotificationsHub() {
 }
 
 function closeCommunicationsHub() {
+  if (goBackOnePage()) return;
   const target = (hubReturnTab && hubReturnTab !== 'announcements-board' && hubReturnTab !== 'messages')
     ? hubReturnTab
     : 'home';
@@ -11791,6 +11794,7 @@ function openOutcomersPage() {
 }
 
 function goBackFromOutcomers() {
+  if (goBackOnePage()) return;
   if (previousAppTab && previousAppTab !== 'outcomers') {
     selectTab(previousAppTab);
   } else {
@@ -12050,7 +12054,18 @@ function renderAdminAnnouncementsList() {
 
 // The sheets where a notice or an event is written
 function showAdminNoticeSheet(id) {
-  document.getElementById(id).classList.remove('hidden');
+  const sheet = document.getElementById(id);
+  sheet.querySelector('.ac-btn.red').classList.toggle('hidden', !sheet.querySelector('input[type="hidden"]').value);
+  sheet.classList.remove('hidden');
+}
+
+// The same sheets are used in the admin panel and on the Notices and Events pages
+async function refreshNoticePages() {
+  await Promise.all([
+    loadAdminAnnouncementsAndEvents(),
+    currentActiveTab === 'announcements-board' ? loadTeacherAnnouncementsBoard() : null
+  ]);
+  await checkUnreadMessages();
 }
 
 function closeAdminNoticeSheets() {
@@ -12058,15 +12073,14 @@ function closeAdminNoticeSheets() {
   document.getElementById('modal-admin-evt').classList.add('hidden');
 }
 
-function newAdminNotice() {
-  const events = document.getElementById('admin-ae-tab-events').getAttribute('aria-pressed') === 'true';
+function newAdminNotice(events = document.getElementById('admin-ae-tab-events').getAttribute('aria-pressed') === 'true') {
   if (events) resetAdminEventForm();
   else resetAdminAnnouncementForm();
   showAdminNoticeSheet(events ? 'modal-admin-evt' : 'modal-admin-ann');
 }
 
 function editAdminAnnouncement(id) {
-  const item = cachedAdminAnnouncements.find(a => String(a._id) === String(id));
+  const item = [...teacherBoardAnnouncements, ...cachedAdminAnnouncements].find(a => String(a._id) === String(id));
   if (!item) return;
   switchAdminAETab('announcements');
   document.getElementById('admin-ann-id').value = item._id;
@@ -12111,8 +12125,7 @@ async function handleSaveAdminAnnouncement(e) {
       showToast(id ? 'Announcement updated!' : payload.isPublished ? 'Announcement published!' : 'Draft saved');
       closeAdminNoticeSheets();
       resetAdminAnnouncementForm();
-      await loadAdminAnnouncementsAndEvents();
-      await checkUnreadMessages();
+      await refreshNoticePages();
     } else {
       showToast(res?.message || 'Failed to save announcement', true);
     }
@@ -12127,11 +12140,11 @@ async function deleteAdminAnnouncement(id) {
     const res = await API.deleteAnnouncement(id);
     if (res && res.success) {
       showToast('Announcement deleted');
+      closeAdminNoticeSheets();
       if (document.getElementById('admin-ann-id')?.value === String(id)) {
         resetAdminAnnouncementForm();
       }
-      await loadAdminAnnouncementsAndEvents();
-      await checkUnreadMessages();
+      await refreshNoticePages();
     } else {
       showToast(res?.message || 'Failed to delete announcement', true);
     }
@@ -12158,7 +12171,7 @@ function renderAdminEventsList() {
 }
 
 function editAdminEvent(id) {
-  const item = cachedAdminEvents.find(ev => String(ev._id) === String(id));
+  const item = [...teacherBoardEvents, ...cachedAdminEvents].find(ev => String(ev._id) === String(id));
   if (!item) return;
   switchAdminAETab('events');
   document.getElementById('admin-evt-id').value = item._id;
@@ -12209,8 +12222,7 @@ async function handleSaveAdminEvent(e) {
       showToast(id ? 'Event updated!' : 'Event created!');
       closeAdminNoticeSheets();
       resetAdminEventForm();
-      await loadAdminAnnouncementsAndEvents();
-      await checkUnreadMessages();
+      await refreshNoticePages();
     } else {
       showToast(res?.message || 'Failed to save event', true);
     }
@@ -12225,11 +12237,11 @@ async function deleteAdminEvent(id) {
     const res = await API.deleteEvent(id);
     if (res && res.success) {
       showToast('Event deleted');
+      closeAdminNoticeSheets();
       if (document.getElementById('admin-evt-id')?.value === String(id)) {
         resetAdminEventForm();
       }
-      await loadAdminAnnouncementsAndEvents();
-      await checkUnreadMessages();
+      await refreshNoticePages();
     } else {
       showToast(res?.message || 'Failed to delete event', true);
     }

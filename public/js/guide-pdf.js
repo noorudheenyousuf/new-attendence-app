@@ -276,7 +276,7 @@
         ['<b>Permissions:</b> what other teachers may see, edit, delete and print.', '<b>അനുമതികൾ:</b> മറ്റ് അധ്യാപകർക്ക് എന്തെല്ലാം കാണാം, തിരുത്താം, ഡിലീറ്റ് ചെയ്യാം, പ്രിന്റ് എടുക്കാം.'],
         ['<b>Teachers &amp; Roles:</b> make someone admin, give a new password, remove an account.', '<b>അധ്യാപകരും ചുമതലയും:</b> അഡ്മിൻ ആക്കാനും പുതിയ പാസ്‌വേഡ് നൽകാനും അക്കൗണ്ട് ഒഴിവാക്കാനും.'],
         ['<b>Year &amp; Promotion:</b> move a whole class up at the end of the year, and undo it if needed.', '<b>വർഷവും പ്രൊമോഷനും:</b> വർഷം തീരുമ്പോൾ ക്ലാസിലെ എല്ലാവരെയും അടുത്ത ക്ലാസിലേക്ക് മാറ്റാം. തെറ്റിയാൽ തിരിച്ചാക്കാം.'],
-        ['<b>Notices &amp; Events:</b> write announcements and events.', '<b>അറിയിപ്പും പരിപാടിയും:</b> അറിയിപ്പുകളും പരിപാടികളും ചേർക്കാം.'],
+        ['<b>Notices &amp; Events:</b> write announcements and events. The + button and the pencil on the Announcements and Events pages do the same.', '<b>അറിയിപ്പും പരിപാടിയും:</b> അറിയിപ്പുകളും പരിപാടികളും ചേർക്കാം. ആ പേജുകളിലെ + ബട്ടണും പെൻസിലും അമർത്തിയും ഇത് ചെയ്യാം.'],
         ['<b>Backup &amp; Data:</b> download a copy of everything. Do this often. <b>Clear</b> and <b>Reset</b> delete data, so use them with great care.', '<b>ബാക്കപ്പും ഡാറ്റയും:</b> എല്ലാ വിവരങ്ങളുടെയും പകർപ്പ് ഇടയ്ക്കിടെ ഡൗൺലോഡ് ചെയ്യുക. <b>മായ്ക്കുക</b>, <b>റീസെറ്റ്</b> എന്നിവ വിവരങ്ങൾ കളയും; വളരെ സൂക്ഷിക്കുക.']
       ] }
   ];

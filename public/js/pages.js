@@ -15,6 +15,7 @@ const PAGE_ICONS = {
   right: '<path d="M9 18l6-6-6-6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   seen: '<path d="M1 13l5 5L17 7M12 16l2 2L23 8"/>',
+  edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13 7l4 4"/>',
   refresh: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
   chart: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
   alert: '<path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
@@ -392,7 +393,7 @@ function noticesHtml() {
   const shortDate = a => boardDate(a.publishedAt || a.createdAt, { day: 'numeric', month: 'short' });
 
   const leadHtml = lead ? `<article class="pg-card brd-lead">
-      <div class="brd-lead-top">${lead.priority === 'important' ? '<span class="brd-important">Important</span>' : '<span class="brd-latest">Latest</span>'}<small>${escapeHtml(shortDate(lead))}</small></div>
+      <div class="brd-lead-top">${lead.priority === 'important' ? '<span class="brd-important">Important</span>' : '<span class="brd-latest">Latest</span>'}<small>${escapeHtml(shortDate(lead))}</small>${boardEditButton(lead._id)}</div>
       <h2>${escapeHtml(lead.title)}</h2>
       <p>${escapeHtml(lead.description || '')}</p>
       <div class="brd-by">${personAvatar(lead.createdByName || 'Administration', '', 'small')}<span>${escapeHtml(lead.createdByName || 'Administration')}</span><button type="button" data-board="read" hidden><span>Read</span>${pageIcon('down')}</button></div>
@@ -407,7 +408,7 @@ function noticesHtml() {
       <button type="button" class="pg-chip" data-board="important" aria-pressed="${boardOnlyImportant}">Important</button>${refreshButton()}</span></div>
     ${rest.length ? `<div class="pg-card brd-list">${rest.map((a, i) => `<details>
         <summary><span class="pg-tile tone-${a.priority === 'important' ? 'red' : PAGE_TONES[(i + 1) % 4]}">${pageIcon('horn')}</span>
-          <span class="brd-text"><b>${escapeHtml(a.title)}</b><span>${escapeHtml(a.description || '')}</span></span><small>${escapeHtml(shortDate(a))}</small></summary>
+          <span class="brd-text"><b>${escapeHtml(a.title)}</b><span>${escapeHtml(a.description || '')}</span></span><small>${escapeHtml(shortDate(a))}</small>${boardEditButton(a._id)}</summary>
         <p>${escapeHtml(a.description || '')}</p><small>${escapeHtml(a.createdByName || 'Administration')}</small></details>`).join('')}</div>` : ''}`;
 }
 
@@ -416,7 +417,7 @@ function eventRowHtml(ev) {
   const state = ev.status === 'cancelled' ? '<em class="off">Cancelled</em>' : ev.status === 'completed' ? '<em>Completed</em>' : '';
   return `<div class="brd-event ${ev.status}" data-day="${escapeHtml(ev.date || '')}">
     <div class="brd-day">${d ? `<small>${escapeHtml(boardDate(d, { weekday: 'short' }))}</small><b>${d.getDate()}</b>` : '<b>–</b>'}</div>
-    <div class="brd-box line-${ev.tone}"><b>${escapeHtml(ev.name)}</b>${state}<div class="brd-where">${eventWhere(ev)}</div>${ev.description ? `<p>${escapeHtml(ev.description)}</p>` : ''}</div></div>`;
+    <div class="brd-box line-${ev.tone}"><b>${escapeHtml(ev.name)}</b>${state}<div class="brd-where">${eventWhere(ev)}</div>${ev.description ? `<p>${escapeHtml(ev.description)}</p>` : ''}</div>${boardEditButton(ev._id)}</div>`;
 }
 
 function eventsHtml() {
@@ -454,7 +455,7 @@ function eventsHtml() {
     ${next ? `<div class="pg-head"><h3>Next event</h3></div>
     <section class="brd-next tone-${next.tone}" data-day="${next.date}">${pageIcon('calendar', 'mark')}
       <div class="brd-left">${left > 1 ? `<strong>${left}</strong><span>days to go</span>` : `<b>${left === 1 ? 'Tomorrow' : 'Today'}</b>`}</div>
-      <div><b>${escapeHtml(next.name)}</b><p>${escapeHtml(boardDate(homeParseDate(next.date), { weekday: 'long', day: 'numeric', month: 'long' }))}</p><div class="brd-where">${eventWhere(next)}</div>${next.description ? `<p>${escapeHtml(next.description)}</p>` : ''}</div></section>` : ''}
+      <div><b>${escapeHtml(next.name)}</b><p>${escapeHtml(boardDate(homeParseDate(next.date), { weekday: 'long', day: 'numeric', month: 'long' }))}</p><div class="brd-where">${eventWhere(next)}</div>${next.description ? `<p>${escapeHtml(next.description)}</p>` : ''}</div>${boardEditButton(next._id)}</section>` : ''}
     ${list(boardDate(boardMonth, { month: 'long', year: 'numeric' }), others)}
     ${!inMonth.length ? '<div class="pg-card pg-none">No events this month</div>' : ''}
     ${list('Later', after.filter(ev => ev !== next))}
@@ -483,17 +484,24 @@ function showBoardTab(tab) {
 }
 
 function addBoardItem() {
-  const events = boardTab === 'events';
-  openAdminPanel();
-  openAdminSection('announcements');
-  switchAdminAETab(events ? 'events' : 'announcements');
-  newAdminNotice();
+  newAdminNotice(boardTab === 'events');
+}
+
+// Admins can change a notice or an event where it is shown
+function boardEditButton(id) {
+  if (!currentUser || currentUser.role !== 'admin') return '';
+  return `<button type="button" class="brd-edit" data-board="edit" data-id="${escapeHtml(String(id))}" title="Edit" aria-label="Edit">${pageIcon('edit')}</button>`;
 }
 
 document.getElementById('teacher-announcements-board-list').addEventListener('click', event => {
   const target = event.target.closest('[data-board]');
   if (!target) return;
   const action = target.dataset.board;
+  if (action === 'edit') {
+    event.preventDefault(); // Inside a notice that opens on tap
+    if (boardTab === 'events') editAdminEvent(target.dataset.id);
+    else editAdminAnnouncement(target.dataset.id);
+  }
   if (action === 'refresh') loadTeacherAnnouncementsBoard();
   if (action === 'events') switchHubSection('events');
   if (action === 'important') { boardOnlyImportant = !boardOnlyImportant; renderTeacherAnnouncementsBoard(); }

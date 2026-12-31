@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registerly-cache-v60';
+const CACHE_NAME = 'registerly-cache-v61';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -25,6 +25,7 @@ const STATIC_ASSETS = [
   '/js/workspace.js',
   '/js/promotion.js',
   '/js/guide-pdf.js',
+  '/js/back.js',
   '/manifest.json',
   '/icons/mamba-logo.png',
   '/icons/mamba-icon-teal.jpg',

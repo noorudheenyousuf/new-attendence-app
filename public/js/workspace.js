@@ -47,6 +47,7 @@ async function openPersonalWorkspace() {
 
 function closePersonalWorkspace() {
   triggerNavHaptic('medium');
+  if (goBackOnePage()) return;
   const wsView = document.getElementById('view-workspace');
   if (wsView) wsView.classList.add('hidden');
   selectTab(previousAppTab || 'home');
