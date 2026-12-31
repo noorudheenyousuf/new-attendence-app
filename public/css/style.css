@@ -753,35 +753,6 @@ input:checked + .switch-slider:before {
   text-overflow: ellipsis;
 }
 
-
-
-
-
-
-/* ==========================================================================
-   STUDENT APP — LIGHT GREETING CARD & WHITE PVC STUDENT ID CARD
-   ========================================================================== */
-.sp-light-greeting-card {
-  background: linear-gradient(135deg, #ffffff 0%, #f8fafc 60%, #f0f9ff 100%);
-  border: 1px solid #e2e8f0;
-  color: #0f172a;
-}
-.dark .sp-light-greeting-card {
-  background: linear-gradient(135deg, rgba(30, 41, 59, 0.72) 0%, rgba(15, 23, 42, 0.85) 100%);
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  color: #f8fafc;
-}
-
-/* Decorative Updates Cards */
-.sp-update-hero {
-  background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 50%, #fdf2f8 100%);
-  border: 1px solid #dbeafe;
-}
-.dark .sp-update-hero {
-  background: linear-gradient(135deg, rgba(30, 58, 138, 0.28) 0%, rgba(88, 28, 135, 0.22) 100%);
-  border: 1px solid rgba(129, 140, 248, 0.25);
-}
-
 /* Exact-Color Print-Only Student ID Card */
 #sp-id-print-host {
   display: none;
@@ -814,76 +785,6 @@ input:checked + .switch-slider:before {
   body.printing-student-id-card #sp-id-print-host * {
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
-  }
-  body.printing-student-id-card #sp-id-print-host .sp-pvc-card {
-    box-shadow: none !important;
-    border: 1.5px solid #94a3b8 !important;
-    max-width: 440px !important;
-    width: 440px !important;
-    page-break-inside: avoid !important;
-    break-inside: avoid !important;
-  }
-}
-
-/* Authentic White PVC Student ID Card (CR80 Landscape Proportion) */
-.sp-pvc-card {
-  background: #ffffff;
-  color: #1e293b;
-  border: 1px solid #cbd5e1;
-  border-radius: 18px;
-  box-shadow: 0 12px 32px -8px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.06);
-  position: relative;
-  overflow: hidden;
-  width: 100%;
-  max-width: 440px;
-  margin: 0 auto;
-  font-family: 'Plus Jakarta Sans App', 'Noto Sans Malayalam App', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-}
-
-.sp-pvc-calligraphy {
-  mix-blend-mode: multiply;
-  filter: contrast(1.12);
-}
-
-.sp-pvc-side-strip {
-  position: absolute;
-  top: 52%;
-  transform: translateY(-50%);
-  width: 22px;
-  height: 54%;
-  background: #1e293b;
-  color: #f8fafc;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 2;
-}
-.sp-pvc-side-strip.left {
-  left: 0;
-  clip-path: polygon(0 0, 100% 10%, 100% 90%, 0 100%);
-}
-.sp-pvc-side-strip.right {
-  right: 0;
-  clip-path: polygon(0 10%, 100% 0, 100% 100%, 0 90%);
-}
-.sp-pvc-side-strip span {
-  writing-mode: vertical-rl;
-  transform: rotate(180deg);
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  white-space: nowrap;
-}
-.sp-pvc-side-strip.right span {
-  transform: rotate(180deg);
-}
-
-@media (max-width: 390px) {
-  .sp-pvc-side-strip {
-    width: 18px;
-  }
-  .sp-pvc-side-strip span {
-    font-size: 7.5px;
   }
 }
 

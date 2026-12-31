@@ -251,7 +251,7 @@
       ] },
     { icon: 'gradCap', t: ['Student app', 'സ്റ്റുഡന്റ് ആപ്പ്'],
       points: [
-        ['Send the second link in <b>Links</b>. After signing in, students see their own attendance, calendar, timetable, notices and ID card.', '<b>ലിങ്കുകളിലെ</b> രണ്ടാമത്തെ ലിങ്ക് അയക്കുക. സൈൻ ഇൻ ചെയ്താൽ കുട്ടിക്ക് സ്വന്തം ഹാജർ, കലണ്ടർ, ടൈംടേബിൾ, അറിയിപ്പുകൾ, ഐഡി കാർഡ് എന്നിവ കാണാം.'],
+        ['Send the second link in <b>Links</b>. After signing in, students see their own attendance, calendar, subjects, notices and ID card.', '<b>ലിങ്കുകളിലെ</b> രണ്ടാമത്തെ ലിങ്ക് അയക്കുക. സൈൻ ഇൻ ചെയ്താൽ കുട്ടിക്ക് സ്വന്തം ഹാജർ, കലണ്ടർ, വിഷയങ്ങൾ, അറിയിപ്പുകൾ, ഐഡി കാർഡ് എന്നിവ കാണാം.'],
         ['A student who already has a login can be connected with the code in the student profile.', 'ലോഗിൻ ഉള്ള കുട്ടിയെ, കുട്ടിയുടെ പ്രൊഫൈലിലെ കോഡ് ഉപയോഗിച്ച് ബന്ധിപ്പിക്കാം.']
       ] },
     { icon: 'bell', t: ['Notices, events and messages', 'അറിയിപ്പുകളും മെസേജുകളും'],

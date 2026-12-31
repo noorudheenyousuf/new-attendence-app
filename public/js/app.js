@@ -5731,7 +5731,7 @@ async function selectTab(tab) {
 
   const activeEl = document.getElementById(`view-${tab}`);
   if (activeEl) activeEl.classList.remove('hidden');
-  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'teacher-log', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers'].includes(tab));
+  document.getElementById('app-shell')?.classList.toggle('teal-page', ['home', 'attendance', 'report', 'settings', 'timetable', 'teacher-log', 'announcements-board', 'messages', 'students', 'classes', 'subjects', 'teachers', 'outcomers', 'student-portal'].includes(tab));
   document.getElementById('app-shell')?.classList.toggle('chat-page', tab === 'messages');
   document.getElementById('app-shell')?.setAttribute('data-tab', tab);
   closeHomeSheet();
@@ -9834,9 +9834,6 @@ async function jumpToAttendanceSession(className, subjectName, dateStr) {
 // =========================================================================
 let currentStudentData = null;
 let currentStudentPortalTab = 'profile';
-let currentStudentTimetableDay = 'all';
-let currentStudentTimetableSlots = [];
-
 function setAuthPortalRole(role) {
   authPortalRole = role === 'student' ? 'student' : 'staff';
   updateAuthModalPortalUI();
@@ -9898,21 +9895,8 @@ function triggerNativeShareStudentLink() {
 // ================= ADVANCED REGISTERLY STUDENT PORTAL CONTROLLER =========
 // =========================================================================
 currentStudentPortalTab = 'home';
-let currentClassesSubTab = 'timetable';
-let currentCalendarYear = new Date().getFullYear();
-let currentCalendarMonth = new Date().getMonth() + 1; // 1-12
-let currentCalendarDaysMap = {};
-let currentStudentAllSessions = [];
-let currentStudentSessionsFilter = 'all';
 let currentStudentAnnouncements = [];
 let currentStudentEvents = [];
-let currentStudentUpdatesFilter = 'all';
-let currentStudentUpdatesSearch = '';
-let currentStudentSubjectsList = [];
-let currentStudentLeaveRequests = [];
-currentStudentTimetableSlots = [];
-currentStudentTimetableDay = 'all';
-
 // Initialize Student Portal View
 async function initStudentPortal() {
   try {
@@ -9966,24 +9950,9 @@ async function initStudentPortal() {
       if (teacherBanner) teacherBanner.classList.add('hidden');
     }
 
-    // Time-based greeting
-    const hr = new Date().getHours();
-    const greetingText = hr < 12 ? 'Good Morning' : (hr < 17 ? 'Good Afternoon' : 'Good Evening');
-
-    // Guest / Unauthenticated Student Handling
+    // Nobody has signed in yet
     if (!currentUser) {
-      const nameEl = document.getElementById('sp-name');
-      const avatarEl = document.getElementById('sp-avatar');
-      const classBadgeEl = document.getElementById('sp-class-badge');
-      const subtitleEl = document.getElementById('sp-subtitle');
-      const greetEl = document.getElementById('sp-greeting');
-
-      if (greetEl) greetEl.textContent = `${greetingText}, Welcome`;
-      if (nameEl) nameEl.textContent = 'Welcome, Student';
-      if (avatarEl) avatarEl.src = DEFAULT_AVATAR;
-      if (classBadgeEl) classBadgeEl.classList.add('hidden');
-      if (subtitleEl) subtitleEl.textContent = 'Sign in to access your student portal';
-
+      renderStudentHero(null, null);
       const unregBanner = document.getElementById('sp-unregistered-banner');
       if (unregBanner) {
         unregBanner.classList.remove('hidden');
@@ -9996,7 +9965,7 @@ async function initStudentPortal() {
             </div>
             <button type="button" onclick="openAuthModal()" class="touch-btn px-3.5 py-1.5 rounded-xl custom-gradient-btn text-white text-xs font-black shadow-xs">Sign In / Register</button>
           </div>
-          <p class="text-xs leading-relaxed opacity-90">Please sign in with your student email or Google account to access your personalized timetable, attendance calendar, and campus circulars.</p>
+          <p class="text-xs leading-relaxed opacity-90">Please sign in with your student email or Google account to access your attendance, subjects and announcements.</p>
         `;
       }
       return;
@@ -10012,43 +9981,13 @@ async function initStudentPortal() {
     const student = res.data;
     currentStudentData = student;
 
-    // Header updates
-    const nameEl = document.getElementById('sp-name');
-    const avatarEl = document.getElementById('sp-avatar');
-    const classBadgeEl = document.getElementById('sp-class-badge');
-    const subtitleEl = document.getElementById('sp-subtitle');
-    const greetEl = document.getElementById('sp-greeting');
-
-    const displayName = student ? student.name : (user.name || 'Student');
-    if (greetEl) greetEl.textContent = `${greetingText}, ${displayName}`;
-    if (nameEl) nameEl.textContent = displayName;
-    if (avatarEl) {
-      const customAvatar = (student && isCustomPhoto(student.photoUrl))
-        ? student.photoUrl
-        : ((user && isCustomPhoto(user.avatarUrl)) ? user.avatarUrl : '');
-      avatarEl.src = customAvatar || getInitialsAvatar(displayName, '12796f');
-      avatarEl.onerror = () => { avatarEl.src = getInitialsAvatar(displayName, '12796f'); };
-    }
-
+    renderStudentHero(student, user);
     if (student) {
-      if (classBadgeEl) {
-        classBadgeEl.textContent = `Class ${student.class || '-'}`;
-        classBadgeEl.classList.remove('hidden');
-      }
-      if (subtitleEl) {
-        const yearStr = student.academicStatus?.yearJoined ? `${student.academicStatus.yearJoined}-${Number(student.academicStatus.yearJoined) + 1}` : '2026-27';
-        subtitleEl.textContent = `Roll: #${student.roll ?? '-'} • Student ID: ${student.studentId || '-'} • Year: ${yearStr}`;
-      }
-
       // Hide onboarding modals if open
       const welcomeModal = document.getElementById('modal-sp-welcome-onboarding');
       const formModal = document.getElementById('modal-sp-onboarding-form');
       if (welcomeModal) welcomeModal.classList.add('hidden');
       if (formModal) formModal.classList.add('hidden');
-
-      // Populate White PVC ID Card & Read-Only Full Details Page
-      renderStudentIdCard(student);
-      populateProfileOrganizedSections(student);
 
       const unregBanner = document.getElementById('sp-unregistered-banner');
       if (unregBanner) {
@@ -10134,9 +10073,6 @@ async function initStudentPortal() {
       switchStudentPortalTab('home');
     } else {
       // First-time student: show stylish Welcome Modal -> Full Registration Form
-      if (classBadgeEl) classBadgeEl.classList.add('hidden');
-      if (subtitleEl) subtitleEl.textContent = 'Profile registration required';
-
       const unregBanner = document.getElementById('sp-unregistered-banner');
       if (unregBanner) unregBanner.classList.remove('hidden');
 
@@ -10204,7 +10140,6 @@ function renderStudentIdCard(student) {
   };
 
   setText('sp-card-name', (student.name || 'STUDENT').toUpperCase());
-  setText('sp-card-class-badge', student.class || 'STUDENT');
   setText('sp-card-place', a.place || '-');
   setText('sp-card-post', a.fullAddress || a.place || '-');
   setText('sp-card-dist', a.district || '-');
@@ -10219,96 +10154,6 @@ function renderStudentIdCard(student) {
     photoEl.src = isCustomPhoto(student.photoUrl) ? student.photoUrl : fallbackAvatar;
     photoEl.onerror = () => { photoEl.src = fallbackAvatar; };
   }
-}
-
-// Populate the Dedicated Read-Only Full Student Details Page
-function populateProfileOrganizedSections(student) {
-  if (!student) return;
-  const p = student.personalDetails || {};
-  const a = student.address || {};
-  const f = student.familyDetails || {};
-  const ac = student.academicStatus || {};
-
-  const setText = (id, val) => {
-    const el = document.getElementById(id);
-    if (el) el.textContent = (val !== undefined && val !== null && String(val).trim() !== '') ? String(val) : '-';
-  };
-
-  const fdPhoto = document.getElementById('sp-fd-photo');
-  if (fdPhoto) {
-    fdPhoto.src = (student.photoUrl && student.photoUrl.trim()) ? student.photoUrl : 'default_avatar.jpg';
-    fdPhoto.onerror = () => { fdPhoto.src = 'default_avatar.jpg'; };
-  }
-  setText('sp-fd-name', student.name || '-');
-  setText('sp-fd-class-roll', `Class ${student.class || '-'} • Roll #${student.roll ?? '-'}`);
-  setText('sp-fd-id-badge', `Student ID: ${student.studentId || '-'}`);
-
-  setText('sp-prof-dob', p.dob || '-');
-  setText('sp-prof-age', p.dob ? calculateAgeFromDob(p.dob) : '-');
-  setText('sp-prof-gender', p.gender || '-');
-  setText('sp-prof-blood', p.bloodGroup || '-');
-  setText('sp-prof-student-phone', p.studentPhone || '-');
-  setText('sp-prof-email', p.studentEmail || (currentUser && currentUser.email) || '-');
-
-  setText('sp-prof-id', student.studentId || '-');
-  setText('sp-prof-class-roll', `Class ${student.class || '-'} • Roll #${student.roll ?? '-'}`);
-  setText('sp-prof-admno', ac.admissionNo || `ADM-${student.studentId || '-'}`);
-  setText('sp-prof-admdate', ac.admissionDate || '-');
-  setText('sp-prof-rank', ac.rank || '-');
-  setText('sp-prof-prevcollege', ac.previousCollege || '-');
-  setText('sp-prof-admstatus', ac.admissionStatus || 'Confirmed');
-
-  const streamWrap = document.getElementById('sp-prof-stream-wrap');
-  if (streamWrap) {
-    if (ac.stream) {
-      streamWrap.classList.remove('hidden');
-      setText('sp-prof-stream', ac.stream);
-    } else {
-      streamWrap.classList.add('hidden');
-    }
-  }
-  const degWrap = document.getElementById('sp-prof-degreeyear-wrap');
-  if (degWrap) {
-    if (ac.degreeYear) {
-      degWrap.classList.remove('hidden');
-      setText('sp-prof-degreeyear', ac.degreeYear);
-    } else {
-      degWrap.classList.add('hidden');
-    }
-  }
-
-  setText('sp-prof-address', a.fullAddress || '-');
-  setText('sp-prof-place', a.place || '-');
-  setText('sp-prof-district', a.district || '-');
-  setText('sp-prof-state', a.state || '-');
-  setText('sp-prof-pincode', a.pinCode || '-');
-
-  setText('sp-prof-father', f.fatherName ? `${f.fatherName}${f.fatherMobile ? ` (${f.fatherMobile})` : ''}` : (f.fatherMobile || '-'));
-  setText('sp-prof-mother', f.motherName ? `${f.motherName}${f.motherNumber ? ` (${f.motherNumber})` : ''}` : (f.motherNumber || '-'));
-
-  let guardianSummary = f.guardian || '-';
-  if (f.guardian === 'Other' && f.guardianName) {
-    guardianSummary = `${f.guardianName}${f.guardianRelation ? ` (${f.guardianRelation})` : ''}${f.guardianNumber ? ` • ${f.guardianNumber}` : ''}`;
-  }
-  setText('sp-prof-guardian', guardianSummary);
-  setText('sp-prof-guardian-occ', f.guardianOccupation || '-');
-}
-
-// Navigation between Profile Main (ID Card) and Separate Read-Only Full Details Page
-function openStudentFullDetailsPage() {
-  const mainView = document.getElementById('sp-profile-main-view');
-  const fullView = document.getElementById('sp-profile-full-details-view');
-  if (mainView) mainView.classList.add('hidden');
-  if (fullView) fullView.classList.remove('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-function closeStudentFullDetailsPage() {
-  const mainView = document.getElementById('sp-profile-main-view');
-  const fullView = document.getElementById('sp-profile-full-details-view');
-  if (fullView) fullView.classList.add('hidden');
-  if (mainView) mainView.classList.remove('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 // PWA Install Prompt for Students entering from Browser
@@ -10562,857 +10407,6 @@ async function handleStudentDetailsSubmit(e) {
   }
 }
 
-// Switch between the 5 primary Student Portal tabs
-function switchStudentPortalTab(tab, subTab) {
-  currentStudentPortalTab = tab;
-  const tabs = ['home', 'classes', 'attendance', 'updates', 'profile'];
-
-  // Show Student Portal greeting card & enrollment progress banner ONLY on the Home tab
-  const greetingCard = document.getElementById('sp-home-greeting-card');
-  if (greetingCard) {
-    greetingCard.classList.toggle('hidden', tab !== 'home');
-  }
-  const progressBanner = document.getElementById('sp-unregistered-banner');
-  if (progressBanner) {
-    const shouldShowBanner = progressBanner.dataset.hasProgress === 'true';
-    if (tab !== 'home') {
-      progressBanner.classList.add('hidden');
-    } else if (shouldShowBanner) {
-      progressBanner.classList.remove('hidden');
-    }
-  }
-
-  const activeBottomTab = (tab === 'classes' || tab === 'attendance') ? 'home' : tab;
-  tabs.forEach(t => {
-    // Mobile bottom bar tabs (Home, Updates, Profile)
-    const bBtn = document.getElementById(`sp-bnav-${t}`);
-    // Content containers
-    const content = document.getElementById(`sp-content-${t}`);
-
-    if (bBtn) {
-      if (t === activeBottomTab) bBtn.setAttribute('aria-current', 'page');
-      else bBtn.removeAttribute('aria-current');
-      if (t === activeBottomTab) {
-        bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[#12796f] dark:text-cyan-400 font-black tab-transition scale-105";
-      } else {
-        bBtn.className = "flex-1 flex flex-col items-center justify-center py-1 text-[var(--text-sub)] hover:text-[#12796f] font-medium tab-transition";
-      }
-    }
-
-    if (t === tab) {
-      if (content) content.classList.remove('hidden');
-    } else {
-      if (content) content.classList.add('hidden');
-    }
-  });
-
-  // Dispatch loader based on active tab
-  if (tab === 'home') {
-    loadStudentHomeDashboard();
-  } else if (tab === 'classes') {
-    loadStudentClasses(subTab || currentClassesSubTab);
-  } else if (tab === 'attendance') {
-    loadStudentAttendancePortal();
-  } else if (tab === 'updates') {
-    loadStudentUpdates();
-  } else if (tab === 'profile') {
-    loadStudentProfile();
-  }
-
-  // Smooth scroll to top of portal container
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-
-// -------------------------------------------------------------------------
-// 1. HOME DASHBOARD CONTROLLER
-// -------------------------------------------------------------------------
-async function loadStudentHomeDashboard() {
-  try {
-    const res = await API.getStudentDashboard();
-    if (!res || !res.success) return;
-
-    const stats = res.stats || { percentage: null, present: 0, absent: 0, leave: 0, totalSessions: 0 };
-    
-    // Quick statistics
-    const attPctEl = document.getElementById('sp-home-att-pct');
-    if (attPctEl) {
-      attPctEl.textContent = stats.percentage !== null ? `${stats.percentage}%` : 'N/A';
-    }
-
-    const attSubEl = document.getElementById('sp-home-att-sub');
-    if (attSubEl) {
-      attSubEl.textContent = `${stats.present || 0} of ${stats.totalSessions || 0} sessions`;
-    }
-
-    const presentEl = document.getElementById('sp-home-present-count');
-    if (presentEl) presentEl.textContent = String(stats.present || 0);
-
-    const subjectsEl = document.getElementById('sp-home-subjects-count');
-    if (subjectsEl) subjectsEl.textContent = String(res.totalSubjects || 0);
-
-    const noticesEl = document.getElementById('sp-home-notices-count');
-    const totalNotices = (res.recentAnnouncements || []).length + (res.upcomingEvents || []).length;
-    if (noticesEl) noticesEl.textContent = String(totalNotices);
-
-    // Today's Day Name
-    const dayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    const dayNameEl = document.getElementById('sp-home-today-dayname');
-    if (dayNameEl) dayNameEl.textContent = `${dayName} Schedule`;
-
-    // Today's schedule slots
-    const todaySlotsContainer = document.getElementById('sp-home-today-slots');
-    if (todaySlotsContainer) {
-      const slots = res.todaySchedule || [];
-      if (slots.length === 0) {
-        todaySlotsContainer.innerHTML = `
-          <div class="p-6 text-center rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-1.5">
-            <svg class="w-8 h-8 text-[var(--text-sub)] opacity-50 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-            <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">No Classes Scheduled Today</h4>
-            <p class="text-[11px] text-[var(--text-sub)]">Enjoy your day or check the full weekly timetable for upcoming classes.</p>
-          </div>
-        `;
-      } else {
-        todaySlotsContainer.innerHTML = slots.map((s, idx) => {
-          return `
-            <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-3 shadow-2xs hover:border-[#12796f]/40 transition">
-              <div class="flex items-center gap-3 min-w-0">
-                <div class="w-9 h-9 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
-                  ${escapeHtml((s.subject || 'SUB').substring(0, 3).toUpperCase())}
-                </div>
-                <div class="min-w-0">
-                  <div class="flex items-center gap-2 flex-wrap">
-                    <h4 class="text-xs font-black text-[var(--text-main)] truncate">${escapeHtml(s.subject || 'Subject')}</h4>
-                    ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px]">Room: ${escapeHtml(s.room)}</span>` : ''}
-                  </div>
-                  <p class="text-[11px] text-[var(--text-sub)] font-medium truncate">Teacher: <b>${escapeHtml(s.teacherName || 'Faculty')}</b></p>
-                </div>
-              </div>
-              <div class="text-right flex-shrink-0">
-                <span class="px-2.5 py-1 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[#12796f] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
-                  ${escapeHtml(s.timeSlot || '--:--')}
-                </span>
-              </div>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    // Recent announcements on home
-    const homeAnnounceContainer = document.getElementById('sp-home-announcements-list');
-    if (homeAnnounceContainer) {
-      const announcements = res.recentAnnouncements || [];
-      if (announcements.length === 0) {
-        homeAnnounceContainer.innerHTML = `
-          <div class="p-5 text-center rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-xs text-[var(--text-sub)]">
-            No active campus circulars right now.
-          </div>
-        `;
-      } else {
-        homeAnnounceContainer.innerHTML = announcements.map(n => {
-          const isImp = n.priority === 'important';
-          const dateStr = n.publishedAt ? new Date(n.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '';
-          return `
-            <div onclick="openStudentNoticeModal('${escapeQuotes(String(n._id))}', 'announcement')" class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#12796f]/40 transition active:scale-98 cursor-pointer space-y-1 shadow-2xs">
-              <div class="flex items-center justify-between gap-2">
-                <div class="flex items-center gap-1.5 min-w-0">
-                  ${isImp ? '<span class="px-1.5 py-0.2 rounded bg-amber-500 text-white font-black text-[11px] uppercase">Alert</span>' : '<span class="px-1.5 py-0.2 rounded bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)] font-bold text-[11px]">Circular</span>'}
-                  <h4 class="text-xs font-black text-[var(--text-main)] truncate">${escapeHtml(n.title || '')}</h4>
-                </div>
-                <span class="text-[11px] text-[var(--text-sub)] font-medium flex-shrink-0">${escapeHtml(dateStr)}</span>
-              </div>
-              <p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${escapeHtml(n.description || '')}</p>
-            </div>
-          `;
-        }).join('');
-      }
-    }
-
-    // Institution branding update
-    if (res.institution && res.institution.schoolName) {
-      const instNameEl = document.getElementById('sp-card-inst-name');
-      if (instNameEl) instNameEl.textContent = res.institution.schoolName;
-    }
-  } catch (err) {
-    console.error('[Student Home Dashboard Error]', err);
-  }
-}
-
-// -------------------------------------------------------------------------
-// 2. CLASSES & ACADEMICS CONTROLLER
-// -------------------------------------------------------------------------
-function switchClassesSubTab(subTab) {
-  const safeTab = (subTab === 'subjects') ? 'subjects' : 'timetable';
-  currentClassesSubTab = safeTab;
-  const subTabs = ['timetable', 'subjects'];
-
-  subTabs.forEach(st => {
-    const btn = document.getElementById(`sp-csubtab-${st}`);
-    const view = document.getElementById(`sp-classes-view-${st}`);
-    if (st === safeTab) {
-      if (btn) btn.className = "flex-1 py-2 px-3 rounded-xl text-xs font-black custom-gradient-btn text-white transition shadow-2xs flex items-center justify-center gap-1.5";
-      if (view) view.classList.remove('hidden');
-    } else {
-      if (btn) btn.className = "flex-1 py-2 px-3 rounded-xl text-xs font-bold text-[var(--text-sub)] hover:text-[var(--text-main)] transition flex items-center justify-center gap-1.5";
-      if (view) view.classList.add('hidden');
-    }
-  });
-
-  if (safeTab === 'timetable') {
-    loadStudentTimetable(currentStudentTimetableDay);
-  } else if (safeTab === 'subjects') {
-    loadStudentSubjects();
-  }
-}
-
-async function loadStudentClasses(subTab = 'timetable') {
-  switchClassesSubTab(subTab);
-}
-
-async function loadStudentTimetable(day = 'all') {
-  const container = document.getElementById('sp-timetable-slots');
-  if (!container) return;
-  container.innerHTML = '<div class="p-6 text-center text-xs text-[var(--text-sub)] font-bold">Loading timetable...</div>';
-
-  try {
-    const res = await API.getStudentTimetable(day);
-    if (!res.success) {
-      container.innerHTML = `<div class="p-6 text-center text-xs text-[var(--text-sub)]">${res.message || 'Unable to load timetable'}</div>`;
-      return;
-    }
-
-    const slots = res.data || [];
-    currentStudentTimetableSlots = slots;
-    renderStudentTimetableSlots(slots);
-  } catch (err) {
-    container.innerHTML = '<div class="p-6 text-center text-xs text-rose-500 font-bold">Failed to load timetable</div>';
-  }
-}
-
-function filterStudentTimetable(day) {
-  currentStudentTimetableDay = day;
-  const days = ['all', 'today', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-  days.forEach(d => {
-    const btn = document.getElementById(`spt-day-${d}`);
-    if (btn) {
-      if (d === day) {
-        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[#12796f] text-white transition flex-shrink-0 shadow-2xs";
-      } else {
-        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] border border-[var(--border-color)] transition flex-shrink-0";
-      }
-    }
-  });
-
-  if (day === 'today') {
-    const todayName = new Date().toLocaleDateString('en-US', { weekday: 'long' });
-    loadStudentTimetable(todayName);
-  } else {
-    loadStudentTimetable(day);
-  }
-}
-
-function renderStudentTimetableSlots(slots) {
-  const container = document.getElementById('sp-timetable-slots');
-  if (!container) return;
-
-  if (!slots || slots.length === 0) {
-    container.innerHTML = `
-      <div class="p-8 text-center rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2">
-        <svg class="w-10 h-10 text-[var(--text-sub)] opacity-50 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
-        <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">No Classes Scheduled</h4>
-        <p class="text-[11px] text-[var(--text-sub)]">There are no timetable slots recorded for this selection yet.</p>
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = slots.map(s => {
-    const daysLabel = Array.isArray(s.days) && s.days.length > 0 ? s.days.join(', ') : (s.day || 'All Days');
-    return `
-      <div class="p-3.5 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#12796f]/40 transition flex items-center justify-between gap-3 shadow-2xs">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
-            ${escapeHtml((s.subject || 'SUB').substring(0, 3).toUpperCase())}
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'Subject')}</h4>
-              <span class="px-2 py-0.2 rounded-md bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-bold text-[11px]">${escapeHtml(daysLabel)}</span>
-              ${s.room ? `<span class="px-1.5 py-0.2 rounded-md bg-slate-500/10 text-[var(--text-sub)] font-bold text-[11px]">Room: ${escapeHtml(s.room)}</span>` : ''}
-            </div>
-            <p class="text-[11px] text-[var(--text-sub)] font-medium mt-0.5">Teacher: <b>${escapeHtml(s.teacherName || s.teacherEmail || 'Teacher')}</b></p>
-          </div>
-        </div>
-        <div class="text-right flex-shrink-0">
-          <span class="px-2.5 py-1 rounded-xl bg-white dark:bg-slate-900 border border-[var(--border-color)] text-[#12796f] dark:text-cyan-400 font-extrabold text-[11px] shadow-2xs">
-            ${escapeHtml(s.timeSlot || '--:--')}
-          </span>
-        </div>
-      </div>
-    `;
-  }).join('');
-}
-
-async function loadStudentSubjects() {
-  const container = document.getElementById('sp-subjects-grid');
-  if (!container) return;
-  container.innerHTML = '<div class="p-6 text-center text-xs text-[var(--text-sub)] font-bold col-span-2">Loading subjects...</div>';
-
-  try {
-    const res = await API.getStudentSubjects();
-    const subjects = res.subjects || [];
-    currentStudentSubjectsList = subjects;
-
-    if (subjects.length === 0) {
-      container.innerHTML = `
-        <div class="p-8 text-center rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2 col-span-2">
-          <svg class="w-10 h-10 text-[var(--text-sub)] opacity-50 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-          <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">No Subjects Enrolled</h4>
-          <p class="text-[11px] text-[var(--text-sub)]">No subjects are assigned to your class yet.</p>
-        </div>
-      `;
-      return;
-    }
-
-    container.innerHTML = subjects.map(s => {
-      const att = s.attendance || {};
-      const pctStr = att.percentage !== null ? `${att.percentage}%` : 'N/A';
-      return `
-        <div class="p-4 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] hover:border-[#12796f]/40 transition space-y-3 shadow-2xs">
-          <div class="flex items-start justify-between gap-2">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-700 dark:text-teal-300 flex items-center justify-center font-black text-xs flex-shrink-0">
-                ${escapeHtml((s.name || 'SUB').substring(0, 3).toUpperCase())}
-              </div>
-              <div class="min-w-0">
-                <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)] truncate">${escapeHtml(s.name || '')}</h4>
-                <p class="text-[11px] text-[var(--text-sub)] font-medium truncate">Faculty: <b>${escapeHtml(s.teacher || 'Assigned')}</b></p>
-              </div>
-            </div>
-            ${s.subjectCode ? `<span class="px-2 py-0.5 rounded-md bg-[#12796f]/10 text-[#12796f] dark:text-cyan-300 font-mono text-[11px] font-bold flex-shrink-0">${escapeHtml(s.subjectCode)}</span>` : ''}
-          </div>
-
-          <!-- Subject Attendance Bar -->
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="text-[var(--text-sub)] font-semibold">Subject Attendance</span>
-              <span class="font-extrabold text-[#12796f] dark:text-cyan-400">${pctStr}</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-              <div class="h-full bg-teal-600 rounded-full" style="width: ${att.percentage || 0}%"></div>
-            </div>
-          </div>
-
-          <div class="pt-1 flex items-center justify-between border-t border-[var(--border-color)]">
-            <span class="text-[11px] text-[var(--text-sub)]">${att.present || 0} / ${att.totalSessions || 0} Sessions</span>
-            <button type="button" onclick="openStudentSubjectModal('${s._id}')" class="text-xs font-bold text-[#12796f] dark:text-cyan-400 hover:underline flex items-center gap-1">
-              <span>Details</span>
-              <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-            </button>
-          </div>
-        </div>
-      `;
-    }).join('');
-  } catch (err) {
-    container.innerHTML = '<div class="p-6 text-center text-xs text-rose-500 font-bold col-span-2">Failed to load subjects</div>';
-  }
-}
-
-function openStudentSubjectModal(subjectId) {
-  const subj = currentStudentSubjectsList.find(s => String(s._id) === String(subjectId));
-  if (!subj) return;
-
-  const modal = document.getElementById('modal-student-subject-detail');
-  if (!modal) return;
-
-  const avatar = document.getElementById('ssd-avatar');
-  if (avatar) avatar.textContent = (subj.name || 'SUB').substring(0, 3).toUpperCase();
-
-  const nameEl = document.getElementById('ssd-name');
-  if (nameEl) nameEl.textContent = subj.name;
-
-  const codeEl = document.getElementById('ssd-code');
-  if (codeEl) codeEl.textContent = subj.subjectCode ? `Code: ${subj.subjectCode}` : 'Code: General';
-
-  const teacherEl = document.getElementById('ssd-teacher');
-  if (teacherEl) teacherEl.textContent = subj.teacher || 'Not Assigned';
-
-  const teacherEmailEl = document.getElementById('ssd-teacher-email');
-  if (teacherEmailEl) teacherEmailEl.textContent = subj.teacherEmail ? `Email: ${subj.teacherEmail}` : '';
-
-  const att = subj.attendance || {};
-  const attPctEl = document.getElementById('ssd-att-pct');
-  if (attPctEl) attPctEl.textContent = att.percentage !== null ? `${att.percentage}%` : 'N/A';
-
-  const attDetailsEl = document.getElementById('ssd-att-details');
-  if (attDetailsEl) attDetailsEl.textContent = `${att.present || 0} of ${att.totalSessions || 0} recorded sessions attended`;
-
-  modal.classList.remove('hidden');
-}
-
-function closeStudentSubjectModal() {
-  const modal = document.getElementById('modal-student-subject-detail');
-  if (modal) modal.classList.add('hidden');
-}
-
-// -------------------------------------------------------------------------
-// 3. ADVANCED ATTENDANCE PORTAL & CALENDAR CONTROLLER
-// -------------------------------------------------------------------------
-async function loadStudentAttendancePortal() {
-  try {
-    const [attRes, calRes] = await Promise.all([
-      API.getStudentAttendance(),
-      API.getStudentAttendanceCalendar(currentCalendarYear, currentCalendarMonth)
-    ]);
-
-    const stats = attRes.stats || { percentage: null, present: 0, absent: 0, leave: 0, totalSessions: 0 };
-    currentStudentAllSessions = attRes.sessions || [];
-
-    // KPI overview
-    const pctEl = document.getElementById('sp-attendance-pct');
-    if (pctEl) pctEl.textContent = stats.percentage !== null ? `${stats.percentage}%` : 'N/A';
-
-    const presentEl = document.getElementById('sp-att-present');
-    if (presentEl) presentEl.textContent = String(stats.present || 0);
-
-    const absentEl = document.getElementById('sp-att-absent');
-    if (absentEl) absentEl.textContent = String(stats.absent || 0);
-
-    const leaveEl = document.getElementById('sp-att-leave');
-    if (leaveEl) leaveEl.textContent = String(stats.leave || 0);
-
-    const totalEl = document.getElementById('sp-att-total');
-    if (totalEl) totalEl.textContent = String(stats.totalSessions || 0);
-
-    // Monthly Calendar
-    if (calRes && calRes.success) {
-      currentCalendarDaysMap = calRes.days || {};
-      renderStudentCalendar(currentCalendarYear, currentCalendarMonth);
-    }
-
-    // Subject breakdown
-    loadSubjectAttendanceBreakdown();
-
-    // Chronological sessions list
-    renderStudentAttendanceSessions(currentStudentAllSessions, currentStudentSessionsFilter);
-
-  } catch (err) {
-    console.error('[Student Attendance Portal Error]', err);
-  }
-}
-
-function navigateStudentCalendar(delta) {
-  currentCalendarMonth += delta;
-  if (currentCalendarMonth > 12) {
-    currentCalendarMonth = 1;
-    currentCalendarYear++;
-  } else if (currentCalendarMonth < 1) {
-    currentCalendarMonth = 12;
-    currentCalendarYear--;
-  }
-
-  loadStudentAttendancePortal();
-}
-
-function renderStudentCalendar(year, month) {
-  const labelEl = document.getElementById('sp-calendar-month-label');
-  const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
-  if (labelEl) labelEl.textContent = `${monthNames[month - 1]} ${year}`;
-
-  const grid = document.getElementById('sp-calendar-days-grid');
-  if (!grid) return;
-
-  // Days in month
-  const totalDays = new Date(year, month, 0).getDate();
-  // Day of week of 1st day (0 is Sun, 1 is Mon, ...)
-  let startDay = new Date(year, month - 1, 1).getDay();
-  // Adjust so Monday is 0, Sunday is 6
-  startDay = (startDay + 6) % 7;
-
-  let html = '';
-
-  // Blank padding cells
-  for (let i = 0; i < startDay; i++) {
-    html += '<div class="h-10 rounded-xl bg-transparent"></div>';
-  }
-
-  const today = new Date();
-  const isCurrentMonth = today.getFullYear() === year && (today.getMonth() + 1) === month;
-  const todayDate = today.getDate();
-
-  for (let d = 1; d <= totalDays; d++) {
-    const dayData = currentCalendarDaysMap[d];
-    let dotClass = 'bg-slate-300 dark:bg-slate-700';
-    let bgClass = 'bg-[var(--bg-page)]';
-    let textClass = 'text-[var(--text-main)]';
-
-    if (dayData) {
-      if (dayData.status === 'P') {
-        dotClass = 'bg-emerald-500';
-        bgClass = 'bg-emerald-500/10 border-emerald-500/30';
-      } else if (dayData.status === 'A') {
-        dotClass = 'bg-rose-500';
-        bgClass = 'bg-rose-500/10 border-rose-500/30';
-      } else if (dayData.status === 'L') {
-        dotClass = 'bg-amber-500';
-        bgClass = 'bg-amber-500/10 border-amber-500/30';
-      }
-    }
-
-    const isToday = isCurrentMonth && d === todayDate;
-    const ringClass = isToday ? 'ring-2 ring-[#12796f]' : '';
-
-    html += `
-      <button type="button" onclick="selectStudentCalendarDate(${d})" class="touch-btn h-10 rounded-xl ${bgClass} border border-[var(--border-color)] ${ringClass} flex flex-col items-center justify-center p-0.5 transition active:scale-95 group hover:border-[#12796f]/60">
-        <span class="text-xs font-black ${textClass} leading-tight">${d}</span>
-        <span class="w-1.5 h-1.5 rounded-full ${dotClass} mt-0.5"></span>
-      </button>
-    `;
-  }
-
-  grid.innerHTML = html;
-
-  // Auto-select today or last available date in inspector
-  if (isCurrentMonth) {
-    selectStudentCalendarDate(todayDate);
-  } else if (totalDays > 0) {
-    selectStudentCalendarDate(1);
-  }
-}
-
-function selectStudentCalendarDate(dayNum) {
-  const dayData = currentCalendarDaysMap[dayNum];
-  const dateStr = `${currentCalendarYear}-${String(currentCalendarMonth).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
-  
-  const dateLabel = document.getElementById('sp-inspector-date');
-  if (dateLabel) {
-    const dObj = new Date(currentCalendarYear, currentCalendarMonth - 1, dayNum);
-    const dayName = dObj.toLocaleDateString('en-US', { weekday: 'long' });
-    dateLabel.textContent = `${dayName}, ${dObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
-  }
-
-  const badgeEl = document.getElementById('sp-inspector-status-badge');
-  const sessionsEl = document.getElementById('sp-inspector-sessions');
-
-  if (!dayData || !dayData.sessions || dayData.sessions.length === 0) {
-    if (badgeEl) {
-      badgeEl.className = "px-2 py-0.5 rounded-lg text-[11px] font-bold bg-slate-200 dark:bg-slate-700 text-[var(--text-sub)]";
-      badgeEl.textContent = 'No Sessions Recorded';
-    }
-    if (sessionsEl) {
-      sessionsEl.innerHTML = '<p class="text-xs text-[var(--text-sub)]">No attendance sessions were recorded for your class on this date.</p>';
-    }
-    return;
-  }
-
-  let badgeColor = 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300';
-  let statusText = 'Present';
-  if (dayData.status === 'A') {
-    badgeColor = 'bg-rose-500/20 text-rose-800 dark:text-rose-300';
-    statusText = 'Absent';
-  } else if (dayData.status === 'L') {
-    badgeColor = 'bg-amber-500/20 text-amber-800 dark:text-amber-300';
-    statusText = 'Leave';
-  }
-
-  if (badgeEl) {
-    badgeEl.className = `px-2 py-0.5 rounded-lg text-[11px] font-black ${badgeColor}`;
-    badgeEl.textContent = statusText;
-  }
-
-  if (sessionsEl) {
-    sessionsEl.innerHTML = dayData.sessions.map(s => {
-      let sColor = 'text-emerald-600 dark:text-emerald-400';
-      let sText = 'Present';
-      if (s.status === 'A') { sColor = 'text-rose-600 dark:text-rose-400'; sText = 'Absent'; }
-      else if (s.status === 'L') { sColor = 'text-amber-600 dark:text-amber-400'; sText = 'Leave'; }
-
-      return `
-        <div class="p-2.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] flex items-center justify-between gap-2 shadow-2xs">
-          <div>
-            <h5 class="text-xs font-black text-[var(--text-main)]">${escapeHtml(s.subject || 'General Attendance')}</h5>
-            <p class="text-[11px] text-[var(--text-sub)] font-medium">${s.period ? `Period: ${escapeHtml(s.period)} • ` : ''}Marked by: ${escapeHtml(s.markedBy || 'Administration')}</p>
-            ${s.note ? `<p class="text-[11px] text-amber-600 dark:text-amber-400 font-semibold mt-0.5">Note: ${escapeHtml(s.note)}</p>` : ''}
-          </div>
-          <span class="text-xs font-black ${sColor}">${sText}</span>
-        </div>
-      `;
-    }).join('');
-  }
-}
-
-async function loadSubjectAttendanceBreakdown() {
-  const container = document.getElementById('sp-subject-attendance-list');
-  if (!container) return;
-
-  try {
-    const res = await API.getStudentSubjects();
-    const subjects = res.subjects || [];
-    if (subjects.length === 0) {
-      container.innerHTML = '<div class="p-3 text-center text-xs text-[var(--text-sub)]">No subjects assigned yet.</div>';
-      return;
-    }
-
-    container.innerHTML = subjects.map(s => {
-      const att = s.attendance || {};
-      const pct = att.percentage !== null ? att.percentage : null;
-      const pctStr = pct !== null ? `${pct}%` : 'N/A';
-      return `
-        <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-1.5 shadow-2xs">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-bold text-[var(--text-main)]">${escapeHtml(s.name || '')}</span>
-            <span class="text-xs font-black text-[#12796f] dark:text-cyan-400">${escapeHtml(pctStr)}</span>
-          </div>
-          <div class="w-full h-1.5 rounded-full bg-slate-200 dark:bg-slate-700 overflow-hidden">
-            <div class="h-full bg-teal-600 rounded-full" style="width: ${Number(pct) || 0}%"></div>
-          </div>
-          <div class="flex items-center justify-between text-[11px] text-[var(--text-sub)]">
-            <span>Faculty: ${escapeHtml(s.teacher || 'Assigned')}</span>
-            <span>${att.present || 0} / ${att.totalSessions || 0} attended</span>
-          </div>
-        </div>
-      `;
-    }).join('');
-  } catch (err) {
-    container.innerHTML = '<div class="p-3 text-center text-xs text-rose-500">Failed to load subject attendance</div>';
-  }
-}
-
-function filterStudentAttendanceSessions(status) {
-  currentStudentSessionsFilter = status;
-  ['all', 'P', 'A', 'L'].forEach(st => {
-    const btn = document.getElementById(`sp-afilt-${st}`);
-    if (btn) {
-      if (st === status) {
-        btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[#12796f] text-white";
-      } else {
-        btn.className = "px-2 py-1 rounded-lg text-[11px] font-bold bg-[var(--bg-page)] text-[var(--text-sub)]";
-      }
-    }
-  });
-
-  renderStudentAttendanceSessions(currentStudentAllSessions, status);
-}
-
-function renderStudentAttendanceSessions(sessions, filter = 'all') {
-  const container = document.getElementById('sp-attendance-sessions');
-  if (!container) return;
-
-  const filtered = filter === 'all' ? sessions : sessions.filter(s => s.status === filter);
-
-  if (!filtered || filtered.length === 0) {
-    container.innerHTML = `
-      <div class="p-6 text-center text-xs text-[var(--text-sub)] font-medium">
-        No attendance sessions matching this selection.
-      </div>
-    `;
-    return;
-  }
-
-  container.innerHTML = filtered.map(s => {
-    let badgeColor = 'bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30';
-    let statusLabel = 'Present';
-    if (s.status === 'A') {
-      badgeColor = 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/30';
-      statusLabel = 'Absent';
-    } else if (s.status === 'L') {
-      badgeColor = 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30';
-      statusLabel = 'Leave';
-    }
-
-    return `
-      <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-2 shadow-2xs">
-        <div class="flex items-center gap-2.5">
-          <span class="w-2.5 h-2.5 rounded-full ${s.status === 'P' ? 'bg-teal-500' : (s.status === 'A' ? 'bg-rose-500' : 'bg-amber-500')}"></span>
-          <div>
-            <h5 class="text-xs font-black text-[var(--text-main)]">${escapeHtml(s.date || 'Date')}</h5>
-            <p class="text-[11px] text-[var(--text-sub)] font-medium">${s.subject ? `Subject: ${escapeHtml(s.subject)}` : `Class: ${escapeHtml(s.class || '')}`} ${s.period ? `• Period ${escapeHtml(s.period)}` : ''}</p>
-          </div>
-        </div>
-        <span class="px-2.5 py-1 rounded-xl text-xs font-black border ${badgeColor}">
-          ${statusLabel}
-        </span>
-      </div>
-    `;
-  }).join('');
-}
-
-// -------------------------------------------------------------------------
-// 4. CAMPUS UPDATES & CIRCULARS CONTROLLER
-// -------------------------------------------------------------------------
-async function loadStudentUpdates() {
-  const container = document.getElementById('sp-announcements-list');
-  if (!container) return;
-  container.innerHTML = '<div class="p-6 text-center text-xs text-[var(--text-sub)] font-bold">Loading notices...</div>';
-
-  try {
-    const res = await API.getStudentAnnouncements();
-    currentStudentAnnouncements = res.announcements || [];
-    currentStudentEvents = res.events || [];
-
-    renderFilteredStudentUpdates();
-  } catch (err) {
-    container.innerHTML = '<div class="p-6 text-center text-xs text-rose-500 font-bold">Failed to load notices</div>';
-  }
-}
-
-function filterStudentUpdates(category) {
-  currentStudentUpdatesFilter = category;
-  ['all', 'important', 'events'].forEach(cat => {
-    const btn = document.getElementById(`sp-ufilt-${cat}`);
-    if (btn) {
-      if (cat === category) {
-        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[#12796f] text-white transition flex-shrink-0 shadow-2xs";
-      } else {
-        btn.className = "px-2.5 py-1 rounded-xl text-xs font-bold bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] border border-[var(--border-color)] transition flex-shrink-0";
-      }
-    }
-  });
-
-  renderFilteredStudentUpdates();
-}
-
-function handleStudentUpdatesSearch(query) {
-  currentStudentUpdatesSearch = (query || '').toLowerCase().trim();
-  renderFilteredStudentUpdates();
-}
-
-function renderFilteredStudentUpdates() {
-  const container = document.getElementById('sp-announcements-list');
-  if (!container) return;
-
-  let notices = [...currentStudentAnnouncements];
-  let events = [...currentStudentEvents];
-
-  if (currentStudentUpdatesFilter === 'important') {
-    notices = notices.filter(n => n.priority === 'important');
-    events = [];
-  } else if (currentStudentUpdatesFilter === 'events') {
-    notices = [];
-  }
-
-  if (currentStudentUpdatesSearch) {
-    const q = currentStudentUpdatesSearch;
-    notices = notices.filter(n => (n.title || '').toLowerCase().includes(q) || (n.description || '').toLowerCase().includes(q));
-    events = events.filter(e => (e.name || '').toLowerCase().includes(q) || (e.description || '').toLowerCase().includes(q));
-  }
-
-  if (notices.length === 0 && events.length === 0) {
-    container.innerHTML = `
-      <div class="p-8 text-center rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] space-y-2">
-        <svg class="w-10 h-10 text-[var(--text-sub)] opacity-50 mx-auto" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-        <h4 class="text-xs sm:text-sm font-black text-[var(--text-main)]">Notice Board is Clean</h4>
-        <p class="text-[11px] text-[var(--text-sub)]">No circulars or events match this selection right now.</p>
-      </div>
-    `;
-    return;
-  }
-
-  let html = '';
-
-  if (events.length > 0) {
-    const eventThemes = [
-      { card: 'from-sky-50 via-cyan-50/70 to-white dark:from-sky-950/40 dark:via-slate-900 dark:to-slate-900 border-sky-200/80 dark:border-sky-800/60', badge: 'from-sky-500 to-teal-500', accent: 'text-sky-700 dark:text-sky-300' },
-      { card: 'from-violet-50 via-indigo-50/70 to-white dark:from-violet-950/40 dark:via-slate-900 dark:to-slate-900 border-violet-200/80 dark:border-violet-800/60', badge: 'from-violet-500 to-indigo-500', accent: 'text-violet-700 dark:text-violet-300' },
-      { card: 'from-rose-50 via-amber-50/60 to-white dark:from-rose-950/40 dark:via-slate-900 dark:to-slate-900 border-rose-200/80 dark:border-rose-800/60', badge: 'from-rose-500 to-amber-500', accent: 'text-rose-700 dark:text-rose-300' }
-    ];
-    html += `
-      <div class="space-y-2.5 mb-4">
-        <div class="flex items-center gap-2 px-1">
-          <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-cyan-500 to-indigo-500 text-white flex items-center justify-center shadow-2xs">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
-          </span>
-          <h4 class="text-xs font-black text-[var(--text-main)] uppercase tracking-wider">Upcoming Events</h4>
-        </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          ${events.map((ev, idx) => {
-            const theme = eventThemes[idx % eventThemes.length];
-            const dObj = ev.date ? new Date(ev.date) : null;
-            const validDate = dObj && !isNaN(dObj.getTime());
-            const dayNum = validDate ? dObj.getDate() : '--';
-            const monStr = validDate ? dObj.toLocaleDateString(undefined, { month: 'short' }).toUpperCase() : 'EVT';
-            return `
-            <div onclick="openStudentNoticeModal('${ev._id}', 'event')" class="relative overflow-hidden p-4 rounded-3xl bg-gradient-to-br ${theme.card} border hover:shadow-md transition active:scale-98 cursor-pointer shadow-xs">
-              <div class="absolute -top-6 -right-6 w-20 h-20 rounded-full bg-white/50 dark:bg-white/5 pointer-events-none"></div>
-              <div class="relative flex items-start gap-3">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-br ${theme.badge} text-white flex flex-col items-center justify-center shadow-sm flex-shrink-0">
-                  <span class="text-[11px] font-black tracking-wider opacity-90 leading-none">${monStr}</span>
-                  <span class="text-base font-black leading-tight">${dayNum}</span>
-                </div>
-                <div class="min-w-0 flex-1 space-y-1">
-                  <div class="flex items-center justify-between gap-1.5">
-                    <span class="px-2 py-0.5 rounded-full bg-white/90 dark:bg-slate-800/90 ${theme.accent} font-black text-[11px] uppercase tracking-wider shadow-2xs">${escapeHtml(ev.status || 'Upcoming')}</span>
-                    <span class="text-[11px] font-bold text-[var(--text-sub)]">${escapeHtml(ev.date || '')}</span>
-                  </div>
-                  <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(ev.name || '')}</h5>
-                  ${ev.description ? `<p class="text-[11px] text-[var(--text-sub)] line-clamp-2 leading-relaxed">${escapeHtml(ev.description)}</p>` : ''}
-                  ${ev.location ? `<div class="inline-flex items-center gap-1 text-[11px] ${theme.accent} font-bold pt-0.5"><svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg><span>${escapeHtml(ev.location)}</span></div>` : ''}
-                </div>
-              </div>
-            </div>
-          `;
-          }).join('')}
-        </div>
-      </div>
-    `;
-  }
-
-  if (notices.length > 0) {
-    html += `
-      <div class="space-y-2.5">
-        <div class="flex items-center gap-2 px-1">
-          <span class="w-6 h-6 rounded-lg bg-gradient-to-br from-amber-500 to-rose-500 text-white flex items-center justify-center shadow-2xs">
-            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
-          </span>
-          <h4 class="text-xs font-black text-[var(--text-main)] uppercase tracking-wider">Announcements & Circulars</h4>
-        </div>
-        ${notices.map((n, idx) => {
-          const isImp = n.priority === 'important';
-          const dateStr = n.publishedAt ? new Date(n.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' }) : '';
-          const cardBg = isImp
-            ? 'bg-gradient-to-br from-amber-50 via-orange-50/60 to-white dark:from-amber-950/35 dark:via-slate-900 dark:to-slate-900 border-amber-300/70 dark:border-amber-700/50'
-            : (idx % 2 === 0
-              ? 'bg-gradient-to-br from-teal-50/70 via-white to-sky-50/50 dark:from-teal-950/30 dark:via-slate-900 dark:to-slate-900 border-teal-200/70 dark:border-teal-800/50'
-              : 'bg-gradient-to-br from-indigo-50/70 via-white to-purple-50/50 dark:from-indigo-950/30 dark:via-slate-900 dark:to-slate-900 border-indigo-200/70 dark:border-indigo-800/50');
-          const iconBg = isImp
-            ? 'from-amber-500 to-orange-500'
-            : (idx % 2 === 0 ? 'from-teal-500 to-cyan-500' : 'from-indigo-500 to-purple-500');
-          return `
-            <div onclick="openStudentNoticeModal('${n._id}', 'announcement')" class="relative overflow-hidden p-4 rounded-3xl ${cardBg} border hover:shadow-md transition active:scale-98 cursor-pointer space-y-2.5 shadow-xs">
-              <div class="flex items-start gap-3">
-                <div class="w-10 h-10 rounded-2xl bg-gradient-to-br ${iconBg} text-white flex items-center justify-center shadow-sm flex-shrink-0">
-                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line></svg>
-                </div>
-                <div class="min-w-0 flex-1 space-y-1">
-                  <div class="flex items-center justify-between gap-2">
-                    <span class="px-2 py-0.5 rounded-full ${isImp ? 'bg-amber-500 text-white' : 'bg-white/90 dark:bg-slate-800 text-[#12796f] dark:text-cyan-300 border border-slate-200/80 dark:border-slate-700'} font-black text-[11px] uppercase tracking-wider">${isImp ? 'Important' : 'Announcement'}</span>
-                    <span class="text-[11px] text-[var(--text-sub)] font-bold flex-shrink-0">${dateStr}</span>
-                  </div>
-                  <h5 class="text-xs sm:text-sm font-black text-[var(--text-main)] leading-snug">${escapeHtml(n.title || '')}</h5>
-                  <p class="text-xs text-[var(--text-main)] opacity-85 leading-relaxed whitespace-pre-line line-clamp-3">${escapeHtml(n.description || '')}</p>
-                </div>
-              </div>
-              <div class="text-[11px] text-[var(--text-sub)] font-semibold pt-2 border-t border-slate-200/70 dark:border-slate-700/60 flex items-center justify-between">
-                <span class="inline-flex items-center gap-1">
-                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-                  <b>${escapeHtml(n.createdByName || 'Administration')}</b>
-                </span>
-                <span class="text-[#12796f] dark:text-cyan-400 font-black inline-flex items-center gap-1">
-                  <span>Read More</span>
-                  <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-                </span>
-              </div>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-  }
-
-  container.innerHTML = html;
-}
-
-
 function openStudentNoticeModal(id, type) {
   const modal = document.getElementById('modal-student-notice-detail');
   if (!modal) return;
@@ -11468,15 +10462,6 @@ function closeStudentNoticeModal() {
 // -------------------------------------------------------------------------
 // 5. PROFILE, CHANGE PASSWORD & FORGOT PASSWORD (OTP) CONTROLLER
 // -------------------------------------------------------------------------
-async function loadStudentProfile() {
-  // Always open on the ID Card main view
-  closeStudentFullDetailsPage();
-  if (currentStudentData) {
-    renderStudentIdCard(currentStudentData);
-    populateProfileOrganizedSections(currentStudentData);
-  }
-}
-
 function openStudentChangePasswordModal() {
   const modal = document.getElementById('modal-sp-change-password');
   if (!modal) return;
@@ -11484,6 +10469,7 @@ function openStudentChangePasswordModal() {
   const nw = document.getElementById('sp-pw-new');
   if (cur) cur.value = '';
   if (nw) nw.value = '';
+  document.getElementById('sp-pw-again').value = '';
   modal.classList.remove('hidden');
 }
 
@@ -11633,6 +10619,10 @@ async function handleStudentPasswordChange(e) {
     showToast('New password must be at least 6 characters long');
     return;
   }
+  if (newPassword !== document.getElementById('sp-pw-again').value.trim()) {
+    showToast('The two new passwords are not the same', true);
+    return;
+  }
 
   if (btn) {
     btn.disabled = true;
@@ -11659,10 +10649,6 @@ async function handleStudentPasswordChange(e) {
       btn.textContent = 'Update Password';
     }
   }
-}
-
-function showStudentExamResultsNotice() {
-  showToast('Semester examination marks and grading cards are being compiled by the examination board.');
 }
 
 function printStudentIdCard() {

@@ -231,6 +231,36 @@ const APP_TRANSLATIONS = {
 
 // Exact English text -> Malayalam. A trailing "*", ":", "!", "." or "..." is handled by translatePhraseML().
 const APP_PHRASES_ML = {
+  // Student app
+  "Submitted": "അയച്ചു",
+  "Verified": "പരിശോധിച്ചു",
+  "ID Card": "ഐഡി കാർഡ്",
+  "View and print": "കാണാം, പ്രിന്റ് ചെയ്യാം",
+  "and teachers": "അധ്യാപകരും",
+  "Events and announcements": "പരിപാടികളും അറിയിപ്പുകളും",
+  "Good morning": "സുപ്രഭാതം",
+  "Good afternoon": "നമസ്കാരം",
+  "Good evening": "ശുഭസായാഹ്നം",
+  "Overall": "ആകെ",
+  "Attendance by subject": "വിഷയം തിരിച്ചുള്ള ഹാജർ",
+  "No classes marked yet": "ഹാജർ എടുത്തു തുടങ്ങിയിട്ടില്ല",
+  "No subjects in your class yet": "ക്ലാസിൽ വിഷയങ്ങൾ ചേർത്തിട്ടില്ല",
+  "Nothing new right now": "ഇപ്പോൾ പുതിയതൊന്നുമില്ല",
+  "Print ID card": "ഐഡി കാർഡ് പ്രിന്റ് ചെയ്യുക",
+  "Student details": "വിദ്യാർത്ഥിയുടെ വിവരങ്ങൾ",
+  "Roll number": "റോൾ നമ്പർ",
+  "Admission number": "അഡ്മിഷൻ നമ്പർ",
+  "Year of study": "പഠിക്കുന്ന വർഷം",
+  "Post office": "പോസ്റ്റ്",
+  "Change password": "പാസ്‌വേഡ് മാറ്റുക",
+  "Sign out": "ലോഗൗട്ട്",
+  "Sign out?": "ലോഗൗട്ട് ചെയ്യണോ?",
+  "You can sign in again at any time.": "എപ്പോൾ വേണമെങ്കിലും വീണ്ടും ലോഗിൻ ചെയ്യാം.",
+  "New password again *": "പുതിയ പാസ്‌വേഡ് ഒന്നുകൂടി *",
+  "Type the new password again": "പുതിയ പാസ്‌വേഡ് വീണ്ടും ടൈപ്പ് ചെയ്യുക",
+  "The two new passwords are not the same": "രണ്ട് പാസ്‌വേഡും ഒരുപോലെയല്ല",
+  "Could not load. Check your internet and open this page again.": "കിട്ടിയില്ല. ഇന്റർനെറ്റ് നോക്കിയിട്ട് ഈ പേജ് വീണ്ടും തുറക്കുക.",
+  "Could not load this month": "ഈ മാസത്തെ ഹാജർ കിട്ടിയില്ല",
   'List': 'ലിസ്റ്റ്',
   'Large icons': 'വലിയ ഐക്കണുകൾ',
   // Attendance, notices, events and messages pages
@@ -1620,6 +1650,9 @@ const ML_SHORT_MONTHS = { Jan: 'ജനു', Feb: 'ഫെബ്രു', Mar: 'മ
 
 // Text that carries a number or a name, e.g. "12 Marked" or "Class Avg: 82%".
 const APP_PATTERNS_ML = [
+  [/^Enrolled in (.+) \(Roll #(.+)\)$/, '$1 ക്ലാസിൽ ചേർത്തു (റോൾ $2)'],
+  [/^(\d+) of (\d+) present$/, '$2-ൽ $1 ഹാജർ'],
+  [/^In (\d+) days$/, 'ഇനി $1 ദിവസം'],
   [/^(SUN|MON|TUES|WEDNES|THURS|FRI|SATUR)DAY$/, m => APP_PHRASES_ML[m[0] + m.slice(1).toLowerCase()]],
   [/^(?:Live Sync • )?(Sun|Mon|Tue|Wed|Thu|Fri|Sat), (?:(\d+) )?([A-Z][a-z]{2})(?: (\d+))?$/, (m, d, d1, mon, d2) => `${APP_PHRASES_ML[d]}, ${ML_SHORT_MONTHS[mon] || mon} ${d1 || d2}`],
   [/^([A-Z][a-z]{2}) (\d+), (\d{4})$/, (m, mon, d, y) => (ML_SHORT_MONTHS[mon] ? `${ML_SHORT_MONTHS[mon]} ${d}, ${y}` : m)],
@@ -1717,7 +1750,7 @@ let currentAppLanguage = 'en';
 let i18nObserver = null;
 
 // Printed records, the English guide and the PDF guide keep their own language
-const I18N_SKIP = '[data-i18n], .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet:not(.ls-sheet), textarea, #tlog-name, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
+const I18N_SKIP = '[data-i18n], .sp-raw, #sp-printable-id-card, .att-name b, .att-photo, .rep-name, .msg-bubble p, .msg-from b, .brd-lead h2, .brd-lead p, #view-home, #home-sheet:not(.ls-sheet), textarea, #tlog-name, #guide-content-en, #guide-content-ml, #printable-student-cards, [id$="-print-sheet"], [class*="gpdf-"]';
 
 function getAppLanguage() {
   try {
