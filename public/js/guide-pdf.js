@@ -713,7 +713,6 @@
 
     const origLabel = labelEl ? labelEl.textContent : 'Guide More';
     const origBadge = badgeEl ? badgeEl.textContent : 'PDF';
-    const origIconHtml = iconEl ? iconEl.outerHTML : '';
 
     function setBtnProgress(text, badgeText) {
       if (labelEl) labelEl.textContent = text;

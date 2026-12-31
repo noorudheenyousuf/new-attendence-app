@@ -74,6 +74,13 @@ const userSchema = new mongoose.Schema({
     type: String,
     default: ''
   },
+  // Only used to send a password reset code; several students may share one, and it is never a sign-in name
+  recoveryEmail: {
+    type: String,
+    default: '',
+    lowercase: true,
+    trim: true
+  },
   resetOtpHash: {
     type: String,
     default: '',

@@ -3,11 +3,10 @@ const router = express.Router();
 const Event = require('../models/Event');
 const authMiddleware = require('../middleware/auth');
 const adminMiddleware = require('../middleware/admin');
-const optionalAuth = require('../middleware/optionalAuth');
 
 // @route   GET /api/events
 // @desc    Get school events (optionally only upcoming)
-router.get('/', optionalAuth, async (req, res) => {
+router.get('/', authMiddleware, async (req, res) => {
   try {
     const { upcoming } = req.query;
     const filter = {};

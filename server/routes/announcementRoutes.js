@@ -3,11 +3,10 @@ const router = express.Router();
 const Announcement = require('../models/Announcement');
 const authMiddleware = require('../middleware/auth');
 const adminMiddleware = require('../middleware/admin');
-const optionalAuth = require('../middleware/optionalAuth');
 
 // @route   GET /api/announcements
 // @desc    Get announcements (All users get published ones; admin gets all)
-router.get('/', optionalAuth, async (req, res) => {
+router.get('/', authMiddleware, async (req, res) => {
   try {
     const isAdmin = req.user && req.user.role === 'admin';
     const filter = isAdmin ? {} : { isPublished: true };

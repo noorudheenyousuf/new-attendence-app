@@ -790,9 +790,6 @@
       </section>
 
       <!-- Invisible aliases for backward compatibility -->
-      <div id="modal-teacher-log" class="hidden"></div>
-      <div id="modal-messages" class="hidden"></div>
-      <div id="modal-timetable" class="hidden"></div>
 
     </main>
     </div>
@@ -1148,7 +1145,7 @@
             </div>
           </div>
 
-          <!-- 5. Family Details (Parent's Phone Primary for OTP Recovery) -->
+          <!-- 5. Family Details (Parent's phone first) -->
           <div class="bg-[var(--bg-page)] p-3 rounded-2xl border border-[var(--border-color)] space-y-2">
             <div class="text-[11px] font-black text-[#12796f] dark:text-cyan-400 uppercase tracking-wider">Family Details</div>
             <div class="grid grid-cols-2 gap-2">
@@ -1163,7 +1160,7 @@
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
-                <label for="spf-father-mobile" class="block text-[11px] font-bold text-[var(--text-main)] mb-0.5">Parent's Mobile (Primary / OTP) <span class="text-rose-500">*</span></label>
+                <label for="spf-father-mobile" class="block text-[11px] font-bold text-[var(--text-main)] mb-0.5">Parent's Mobile (Primary) <span class="text-rose-500">*</span></label>
                 <input type="tel" id="spf-father-mobile" required maxlength="10" inputmode="numeric" placeholder="10-digit parent mobile" class="touch-input w-full bg-[var(--card-bg)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
               </div>
               <div>
@@ -1273,17 +1270,17 @@
       </div>
     </div>
 
-    <!-- ================= MODAL 5: FORGOT PASSWORD VIA PHONE OTP ================= -->
-    <div id="modal-forgot-password-otp" class="glass dark fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[70] flex items-center justify-center p-4 hidden no-print">
+    <!-- ================= MODAL 5: FORGOT PASSWORD BY EMAIL ================= -->
+    <div id="modal-forgot-password" class="glass dark fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[70] flex items-center justify-center p-4 hidden no-print">
       <div class="sp-modal-pop bg-[var(--card-bg)] w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-[var(--border-color)] space-y-4">
         <div class="flex items-center justify-between border-b border-[var(--border-color)] pb-3">
           <div class="flex items-center gap-2">
             <div class="w-8 h-8 rounded-xl bg-teal-500/10 text-teal-600 dark:text-teal-400 flex items-center justify-center">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>
             </div>
             <div>
-              <h3 class="text-sm font-black text-[var(--text-main)]">Reset Password via OTP</h3>
-              <p class="text-[11px] text-[var(--text-sub)]">Using registered parent or student mobile</p>
+              <h3 class="text-sm font-black text-[var(--text-main)]">Forgot password</h3>
+              <p class="text-[11px] text-[var(--text-sub)]">We send a code to your email</p>
             </div>
           </div>
           <button type="button" onclick="closeForgotPasswordModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] flex items-center justify-center transition">
@@ -1293,28 +1290,25 @@
 
         <div id="fp-alert" class="hidden p-2.5 rounded-xl text-xs font-semibold"></div>
 
-        <!-- Step 1: Enter Phone Number -->
-        <form id="fp-step-1-form" onsubmit="handleForgotPasswordRequestOtp(event)" class="space-y-3">
+        <!-- Step 1: which account -->
+        <form id="fp-step-1-form" onsubmit="handleForgotPasswordRequest(event)" class="space-y-3">
           <div>
-            <label for="fp-phone" class="block text-xs font-bold text-[var(--text-main)] mb-1">Parent's or Student's Phone Number *</label>
-            <input type="tel" id="fp-phone" required maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" class="touch-input w-full rounded-xl px-3 text-xs font-bold bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-main)]">
+            <label for="fp-identifier" class="block text-xs font-bold text-[var(--text-main)] mb-1">Username or Email *</label>
+            <input type="text" id="fp-identifier" required autocomplete="username" autocapitalize="none" placeholder="Type what you sign in with" class="touch-input w-full rounded-xl px-3 text-xs font-bold bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-main)]">
           </div>
-          <div>
-            <label for="fp-identifier" class="block text-xs font-bold text-[var(--text-sub)] mb-1">Username or Email (Optional)</label>
-            <input type="text" id="fp-identifier" placeholder="Helps if multiple siblings share a number" class="touch-input w-full rounded-xl px-3 text-xs font-semibold bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-main)]">
-          </div>
-          <button type="submit" id="fp-send-otp-btn" class="touch-btn w-full py-2.5 rounded-xl custom-gradient-btn text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-98 transition">
-            <span>Send 6-Digit OTP</span>
+          <p class="text-[11px] text-[var(--text-sub)] leading-relaxed">If your account or student profile has no email, ask your school for a new password.</p>
+          <button type="submit" id="fp-send-btn" class="touch-btn w-full py-2.5 rounded-xl custom-gradient-btn text-white font-black text-xs shadow-md flex items-center justify-center gap-2 active:scale-98 transition">
+            <span>Send code</span>
             <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"></line><polygon points="22 2 15 22 11 13 2 9 22 2"></polygon></svg>
           </button>
         </form>
 
-        <!-- Step 2: Enter OTP + New Password -->
+        <!-- Step 2: code and new password -->
         <form id="fp-step-2-form" onsubmit="handleForgotPasswordResetSubmit(event)" class="space-y-3 hidden">
-          <div id="fp-otp-info" class="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-[11px] font-semibold text-teal-800 dark:text-teal-200"></div>
+          <div id="fp-info" class="p-2.5 rounded-xl bg-teal-500/10 border border-teal-500/20 text-[11px] font-semibold text-teal-800 dark:text-teal-200"></div>
           <div>
-            <label for="fp-otp-input" class="block text-xs font-bold text-[var(--text-main)] mb-1">6-Digit OTP *</label>
-            <input type="text" id="fp-otp-input" required maxlength="6" inputmode="numeric" placeholder="Enter 6-digit OTP" class="touch-input w-full rounded-xl px-3 text-sm tracking-widest text-center font-black bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-main)]">
+            <label for="fp-code" class="block text-xs font-bold text-[var(--text-main)] mb-1">6-digit code *</label>
+            <input type="text" id="fp-code" required maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="Code from the email" class="touch-input w-full rounded-xl px-3 text-sm tracking-widest text-center font-black bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-main)]">
           </div>
           <div>
             <label for="fp-new-password" class="block text-xs font-bold text-[var(--text-main)] mb-1">New Password (min 6 chars) *</label>
@@ -1325,11 +1319,11 @@
             <input type="password" id="fp-confirm-password" required minlength="6" placeholder="Confirm new password" class="touch-input w-full rounded-xl px-3 text-xs font-semibold bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-main)]">
           </div>
           <div class="flex items-center gap-2">
-            <button type="button" onclick="resetForgotPasswordStep1()" class="touch-btn px-3 py-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-sub)] font-bold text-xs">
+            <button type="button" onclick="showForgotPasswordStep(1)" class="touch-btn px-3 py-2.5 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] text-[var(--text-sub)] font-bold text-xs">
               Back
             </button>
             <button type="submit" id="fp-reset-btn" class="touch-btn flex-1 py-2.5 rounded-xl custom-gradient-btn text-white font-black text-xs shadow-md active:scale-98 transition">
-              Verify OTP & Reset Password
+              Change password
             </button>
           </div>
         </form>
@@ -2028,7 +2022,6 @@
   <!-- (Profile edit modal moved inside #app-shell for centralized editing bounded within header & footer) -->
 
   <!-- ================= ADMIN PANEL (Migrated to full page view #view-admin inside main) ================= -->
-  <div id="modal-admin-panel" class="hidden"></div>
 
   <!-- ================= MODERN AUTHENTICATION MODAL (Google & User/Password) ================= -->
   <div id="auth-modal" class="fixed inset-0 bg-slate-950/70 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4 hidden no-print">
@@ -2148,11 +2141,11 @@
           </div>
         </div>
 
-        <div id="register-phone-wrap" class="hidden">
-          <label for="register-phone" class="block text-xs font-bold text-[var(--text-main)] mb-1">Parent's or Student's Phone (for OTP Recovery)</label>
+        <div id="register-recovery-wrap" class="hidden">
+          <label for="register-recovery" class="block text-xs font-bold text-[var(--text-main)] mb-1">Email for a forgotten password (optional)</label>
           <div class="relative">
-            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-sub)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
-            <input type="tel" id="register-phone" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" class="touch-input w-full rounded-xl pl-10 pr-3 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#12796f] focus:outline-none shadow-sm">
+            <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-sub)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"></rect><path d="m22 7-10 6L2 7"></path></svg>
+            <input type="email" id="register-recovery" autocomplete="email" placeholder="Your own or a parent's Gmail" class="touch-input w-full rounded-xl pl-10 pr-3 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#12796f] focus:outline-none shadow-sm">
           </div>
         </div>
 
@@ -4065,9 +4058,9 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js?v=14"></script>
-  <script src="/js/api.js?v=6"></script>
-  <script src="/js/app.js?v=47"></script>
+  <script src="/js/i18n.js?v=15"></script>
+  <script src="/js/api.js?v=7"></script>
+  <script src="/js/app.js?v=48"></script>
   <script src="/js/home.js?v=30"></script>
   <script src="/js/pages.js?v=6"></script>
   <script src="/js/student.js?v=1"></script>
@@ -4075,9 +4068,9 @@
   <script src="/js/report.js?v=3"></script>
   <script src="/js/print.js?v=2"></script>
   <script src="/js/teacherlog.js?v=1"></script>
-  <script src="/js/workspace.js?v=5"></script>
-  <script src="/js/promotion.js?v=3"></script>
-  <script src="/js/guide-pdf.js?v=5"></script>
+  <script src="/js/workspace.js?v=6"></script>
+  <script src="/js/promotion.js?v=4"></script>
+  <script src="/js/guide-pdf.js?v=6"></script>
   <script src="/js/back.js?v=1"></script>
 </body>
 </html>

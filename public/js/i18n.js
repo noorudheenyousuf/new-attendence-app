@@ -628,7 +628,7 @@ const APP_PHRASES_ML = {
   "Mother's Mobile": "മാതാവിന്റെ ഫോൺ",
   "Father's Name & Mobile": "പിതാവിന്റെ പേരും ഫോണും",
   "Mother's Name & Mobile": "മാതാവിന്റെ പേരും ഫോണും",
-  "Parent's Mobile (Primary / OTP)": "രക്ഷിതാവിന്റെ ഫോൺ (OTP)",
+  "Parent's Mobile (Primary)": "രക്ഷിതാവിന്റെ ഫോൺ",
   "Mobile": "മൊബൈൽ",
   "Guardian": "രക്ഷിതാവ്",
   "Guardian Name": "രക്ഷിതാവിന്റെ പേര്",
@@ -825,14 +825,32 @@ const APP_PHRASES_ML = {
   "School Attendance & Management": "സ്കൂൾ ഹാജർ ആപ്പ്",
   "Teacher Portal & Attendance Management": "അധ്യാപകരുടെ ഹാജർ ആപ്പ്",
   "Sign in with Gmail or your Username & Password": "Gmail അല്ലെങ്കിൽ യൂസർനെയിം ഉപയോഗിക്കുക",
-  "Parent's or Student's Phone (for OTP Recovery)": "രക്ഷിതാവിന്റെ / വിദ്യാർത്ഥിയുടെ ഫോൺ (OTP)",
-  "Parent's or Student's Phone Number": "രക്ഷിതാവിന്റെ / വിദ്യാർത്ഥിയുടെ ഫോൺ",
-  "Reset Password via OTP": "OTP വഴി പാസ്‌വേഡ് മാറ്റുക",
-  "Using registered parent or student mobile": "രജിസ്റ്റർ ചെയ്ത ഫോൺ നമ്പർ വേണം",
-  "Send 6-Digit OTP": "OTP അയയ്ക്കുക",
-  "Sending OTP...": "OTP അയയ്ക്കുന്നു...",
-  "6-Digit OTP": "6 അക്ക OTP",
-  "Verify OTP & Reset Password": "പാസ്‌വേഡ് മാറ്റുക",
+  "Email for a forgotten password (optional)": "പാസ്‌വേഡ് മറന്നാൽ ഉപയോഗിക്കാൻ ഇമെയിൽ (നിർബന്ധമില്ല)",
+  "Your own or a parent's Gmail": "നിങ്ങളുടെയോ രക്ഷിതാവിന്റെയോ Gmail",
+  "Please check the email address for a forgotten password": "പാസ്‌വേഡ് മറന്നാൽ ഉപയോഗിക്കാനുള്ള ഇമെയിൽ പരിശോധിക്കുക",
+  "Forgot password": "പാസ്‌വേഡ് മറന്നോ",
+  "We send a code to your email": "ഇമെയിലിലേക്ക് കോഡ് അയയ്ക്കും",
+  "Username or Email *": "യൂസർനെയിം അല്ലെങ്കിൽ ഇമെയിൽ *",
+  "Type what you sign in with": "ലോഗിൻ ചെയ്യുന്ന പേര് എഴുതുക",
+  "If your account or student profile has no email, ask your school for a new password.": "അക്കൗണ്ടിലോ പ്രൊഫൈലിലോ ഇമെയിൽ ഇല്ലെങ്കിൽ സ്കൂളിൽ നിന്ന് പുതിയ പാസ്‌വേഡ് വാങ്ങുക.",
+  "Send code": "കോഡ് അയയ്ക്കുക",
+  "6-digit code *": "6 അക്ക കോഡ് *",
+  "Code from the email": "ഇമെയിലിൽ വന്ന കോഡ്",
+  "Passwords do not match.": "പാസ്‌വേഡുകൾ ഒരുപോലെയല്ല.",
+  "New password": "പുതിയ പാസ്‌വേഡ്",
+  "Changing...": "മാറ്റുന്നു...",
+  "The code was sent to": "കോഡ് അയച്ചത്:",
+  "It works for 10 minutes. If you do not see it, look in Spam.": "10 മിനിറ്റ് വരെ ഉപയോഗിക്കാം. കണ്ടില്ലെങ്കിൽ Spam നോക്കുക.",
+  "Please enter your username or email": "യൂസർനെയിം അല്ലെങ്കിൽ ഇമെയിൽ എഴുതുക",
+  "No account with an email address was found. Check what you typed, or ask your school for a new password.": "ഇമെയിൽ ഉള്ള അക്കൗണ്ട് കണ്ടില്ല. എഴുതിയത് പരിശോധിക്കുക, അല്ലെങ്കിൽ സ്കൂളിൽ നിന്ന് പുതിയ പാസ്‌വേഡ് വാങ്ങുക.",
+  "More than one student uses this email. Please enter your username instead.": "ഈ ഇമെയിൽ ഒന്നിലധികം കുട്ടികൾക്കുണ്ട്. പകരം യൂസർനെയിം എഴുതുക.",
+  "The email could not be sent. Please ask your school for a new password.": "ഇമെയിൽ അയയ്ക്കാനായില്ല. സ്കൂളിൽ നിന്ന് പുതിയ പാസ്‌വേഡ് വാങ്ങുക.",
+  "Too many codes were sent for this account. Please wait an hour, or ask your school for a new password.": "ഒരുപാട് തവണ കോഡ് അയച്ചു. ഒരു മണിക്കൂർ കഴിഞ്ഞ് ശ്രമിക്കുക, അല്ലെങ്കിൽ സ്കൂളിൽ നിന്ന് പുതിയ പാസ്‌വേഡ് വാങ്ങുക.",
+  "Please enter the 6-digit code": "6 അക്ക കോഡ് എഴുതുക",
+  "This code no longer works. Please ask for a new one.": "ഈ കോഡ് ഇനി പ്രവർത്തിക്കില്ല. പുതിയത് വാങ്ങുക.",
+  "Wrong code. Please check the email and try again.": "കോഡ് തെറ്റാണ്. ഇമെയിൽ നോക്കി വീണ്ടും ശ്രമിക്കുക.",
+  "Password changed. You can now sign in with the new password.": "പാസ്‌വേഡ് മാറ്റി. ഇനി പുതിയ പാസ്‌വേഡ് ഉപയോഗിച്ച് ലോഗിൻ ചെയ്യാം.",
+  "The photo could not be saved. Please try again in a moment.": "ഫോട്ടോ സേവ് ചെയ്യാനായില്ല. അല്പം കഴിഞ്ഞ് വീണ്ടും ശ്രമിക്കുക.",
   "Not Signed In": "ലോഗിൻ ചെയ്തിട്ടില്ല",
   "Guest Mode": "അതിഥി",
 
@@ -1026,7 +1044,6 @@ const APP_PHRASES_ML = {
 
   // Months
   "Print report": "റിപ്പോർട്ട് പ്രിന്റ്",
-  "Choose a month": "മാസം തിരഞ്ഞെടുക്കുക",
   "All time": "ഇതുവരെ മുഴുവൻ",
   "Periods marked": "എടുത്ത പീരിയഡുകൾ",
   "Periods marked this month": "ഈ മാസം എടുത്ത പീരിയഡുകൾ",
@@ -1039,7 +1056,6 @@ const APP_PHRASES_ML = {
   "No classes in this time.": "ഈ സമയത്ത് ക്ലാസുകളില്ല.",
   "Not marked": "എടുക്കാത്തവ",
   "Not marked yet": "ഇതുവരെ എടുത്തിട്ടില്ല",
-  "Class by class": "ഓരോ ക്ലാസും",
   "Average student attendance": "കുട്ടികളുടെ ശരാശരി ഹാജർ",
   "Low student attendance, needs follow-up": "ഹാജർ കുറവാണ്, ശ്രദ്ധിക്കണം",
   "No attendance was taken in this time.": "ഈ സമയത്ത് ഹാജർ എടുത്തിട്ടില്ല.",
@@ -1309,7 +1325,6 @@ const APP_PHRASES_ML = {
   "Re-enter password": "പാസ്‌വേഡ് വീണ്ടും",
   "Enter password": "പാസ്‌വേഡ്",
   "Min 6 chars": "6 അക്ഷരമെങ്കിലും",
-  "Enter 6-digit OTP": "6 അക്ക OTP",
   "Write a remark for this student...": "കുറിപ്പ് എഴുതുക...",
   "Add a teacher remark...": "കുറിപ്പ് എഴുതുക...",
   "Go Back": "തിരികെ",
@@ -1940,21 +1955,12 @@ function applyTranslations(lang) {
   // 5. Language buttons in Profile -> Settings
   ['en', 'ml'].forEach(l => document.getElementById(`lang-btn-${l}`)?.setAttribute('aria-pressed', String(l === lang)));
 
-  // 6. Update header action language button
-  const headerLangText = document.getElementById('header-language-text');
-  if (headerLangText) {
-    headerLangText.textContent = lang === 'ml' ? 'മല' : 'EN';
-  }
-
-  // 7. Update modal active indicators
+  // 6. Update modal active indicators
   updateLanguageModalUI(lang);
 
   // 8. Immediately refresh dashboard status in new language without flicker
   if (typeof updateProfileDashboardKPIs === 'function') {
     try { updateProfileDashboardKPIs(); } catch(_) {}
-  }
-  if (typeof loadHomeDashboardStatus === 'function') {
-    try { loadHomeDashboardStatus(); } catch(_) {}
   }
 }
 

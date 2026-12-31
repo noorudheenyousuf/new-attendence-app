@@ -14,7 +14,7 @@ const authMiddleware = require('../middleware/auth');
 const { createRateLimiter, accountKey } = require('../middleware/rateLimit');
 const { signSession, renewSession, setAuthCookie, clearAuthCookie } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
-const { generateOtp, hashOtp, verifyOtpHash, maskPhone, maskAccountHint, sendOtpSms } = require('../services/otpService');
+const { createResetCode, hashResetCode, resetCodeMatches, maskEmail, emailResetCode } = require('../services/passwordReset');
 
 // Only stops automated floods. A whole school can share one address; wrong passwords are counted per account instead.
 const authRateLimit = createRateLimiter({
@@ -28,15 +28,17 @@ const passwordChangeRateLimit = createRateLimiter({
   message: 'Too many password change attempts. Please wait 15 minutes and try again.',
   keyOf: accountKey
 });
-const otpRequestRateLimit = createRateLimiter({
+const resetRequestRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 5,
-  message: 'Too many OTP requests. Please wait 15 minutes before requesting another code.'
-});
-const otpResetRateLimit = createRateLimiter({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: 60,
   message: 'Too many password reset attempts. Please wait 15 minutes and try again.'
+});
+// Each code allows 5 guesses, so the number of codes for one account is limited too
+const resetCodesPerAccount = createRateLimiter({
+  windowMs: 60 * 60 * 1000,
+  max: 5,
+  message: 'Too many codes were sent for this account. Please wait an hour, or ask your school for a new password.',
+  keyOf: req => `reset:${req.resetAccount.user._id}`
 });
 
 const getGoogleClientId = () => {
@@ -99,7 +101,7 @@ router.get('/google-client-id', (req, res) => {
 // @desc    Register a new user (Supports admin, teacher, and student registration via email or username)
 router.post('/register', authRateLimit, async (req, res) => {
   try {
-    const { name, email, username, phone, password, role: requestedRole, portal } = req.body;
+    const { name, email, username, recoveryEmail, password, role: requestedRole, portal } = req.body;
     const isStudentPortal = portal === 'student' || requestedRole === 'student';
 
     const rawIdentifier = typeof (email || username) === 'string' ? String(email || username).trim() : '';
@@ -116,7 +118,13 @@ router.post('/register', authRateLimit, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Password must be at least 6 characters long' });
     }
 
-    const looksLikeEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawIdentifier);
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    const cleanRecoveryEmail = typeof recoveryEmail === 'string' ? recoveryEmail.trim().toLowerCase() : '';
+    if (cleanRecoveryEmail && !emailPattern.test(cleanRecoveryEmail)) {
+      return res.status(400).json({ success: false, message: 'Please check the email address for a forgotten password' });
+    }
+
+    const looksLikeEmail = emailPattern.test(rawIdentifier);
     let normalizedEmail = undefined;
     let normalizedUsername = undefined;
 
@@ -179,7 +187,7 @@ router.post('/register', authRateLimit, async (req, res) => {
       password: hashedPassword,
       role,
       isFirstAccount: role === 'admin',
-      phone: phone ? String(phone).replace(/\D/g, '').slice(-10) : ''
+      recoveryEmail: cleanRecoveryEmail
     };
     if (normalizedEmail) userPayload.email = normalizedEmail;
     if (normalizedUsername) userPayload.username = normalizedUsername;
@@ -753,208 +761,126 @@ router.put('/change-password', authMiddleware, passwordChangeRateLimit, async (r
   }
 });
 
-const OTP_LOOKUP_SELECT = '+password +resetOtpHash +resetOtpExpires +resetOtpAttempts +passwordChangedAt';
-const GENERIC_OTP_LOOKUP_ERROR = 'No matching account found for the provided details. Please verify your registered phone number and username/email.';
+const RESET_FIELDS = '+resetOtpHash +resetOtpExpires +resetOtpAttempts';
+const RESET_CODE_MS = 10 * 60 * 1000;
 
-// Helper: Locate user by 10-digit phone number (parent mobile, student phone, or user phone) and optional identifier
-async function findUserForOtpReset(phone, identifier) {
-  const digits = String(phone || '').replace(/\D/g, '').slice(-10);
-  if (!/^\d{10}$/.test(digits)) {
-    return { error: 'Please enter a valid 10-digit phone number' };
-  }
+const linkedStudent = user => Student.findOne(user.studentRef ? { _id: user.studentRef } : { userId: user._id })
+  .select('personalDetails.studentEmail').lean();
 
-  let targetUser = null;
-  const trimmedId = String(identifier || '').trim().toLowerCase();
-
-  if (trimmedId) {
-    targetUser = await User.findOne({
-      $or: [{ email: trimmedId }, { username: trimmedId }]
-    }).select(OTP_LOOKUP_SELECT);
-    if (!targetUser) {
-      return { error: GENERIC_OTP_LOOKUP_ERROR };
-    }
-    // Verify phone belongs to this user or their linked student profile
-    const userPhoneDigits = String(targetUser.phone || '').replace(/\D/g, '').slice(-10);
-    let phoneMatches = userPhoneDigits === digits;
-    if (!phoneMatches) {
-      const student = targetUser.studentRef
-        ? await Student.findById(targetUser.studentRef).lean()
-        : await Student.findOne({ userId: targetUser._id }).lean();
-      if (student) {
-        const candidatePhones = [
-          student.familyDetails?.fatherMobile,
-          student.personalDetails?.studentPhone,
-          student.familyDetails?.motherNumber,
-          student.familyDetails?.guardianNumber
-        ].map(p => String(p || '').replace(/\D/g, '').slice(-10));
-        phoneMatches = candidatePhones.includes(digits);
-      }
-    }
-    if (!phoneMatches) {
-      return { error: GENERIC_OTP_LOOKUP_ERROR };
-    }
-    return { user: targetUser, digits };
-  }
-
-  // Lookup by phone number across Student records (parent/student phone) or User.phone
-  const matchingStudent = await Student.findOne({
-    isPrivate: { $ne: true },
-    $or: [
-      { 'familyDetails.fatherMobile': digits },
-      { 'personalDetails.studentPhone': digits },
-      { 'familyDetails.motherNumber': digits },
-      { 'familyDetails.guardianNumber': digits }
-    ]
-  }).sort({ createdAt: -1 }).lean();
-
-  if (matchingStudent) {
-    if (matchingStudent.userId) {
-      targetUser = await User.findById(matchingStudent.userId).select(OTP_LOOKUP_SELECT);
-    }
-    if (!targetUser && matchingStudent.personalDetails?.studentEmail) {
-      targetUser = await User.findOne({ email: matchingStudent.personalDetails.studentEmail.toLowerCase() }).select(OTP_LOOKUP_SELECT);
-    }
-    if (!targetUser) {
-      targetUser = await User.findOne({ studentRef: matchingStudent._id }).select(OTP_LOOKUP_SELECT);
-    }
-  }
-
-  if (!targetUser) {
-    targetUser = await User.findOne({ phone: digits }).select(OTP_LOOKUP_SELECT);
-  }
-
-  if (!targetUser) {
-    return { error: GENERIC_OTP_LOOKUP_ERROR };
-  }
-
-  return { user: targetUser, digits };
+// The address that proves who owns the account: its own email, or for a student the one in the profile
+async function resetEmailOf(user) {
+  if (user.email || user.recoveryEmail) return user.email || user.recoveryEmail;
+  if (user.role !== 'student') return '';
+  return String((await linkedStudent(user))?.personalDetails?.studentEmail || '').trim().toLowerCase();
 }
 
-// @route   POST /api/auth/forgot-password/request-otp
-// @desc    Send a 6-digit OTP to registered parent/student phone number
-router.post('/forgot-password/request-otp', otpRequestRateLimit, async (req, res) => {
+// Finds the account for a username or email and puts it on the request with the address to write to
+async function findResetAccount(req, res, next) {
   try {
-    const { phone, identifier } = req.body;
-    const lookup = await findUserForOtpReset(phone, identifier);
-    if (lookup.error) {
-      return res.status(404).json({ success: false, message: lookup.error });
+    const id = typeof req.body.identifier === 'string' ? req.body.identifier.trim().toLowerCase() : '';
+    if (!id) {
+      return res.status(400).json({ success: false, message: 'Please enter your username or email' });
     }
-
-    const { user, digits } = lookup;
-    const otp = generateOtp();
-    user.resetOtpHash = hashOtp(otp);
-    user.resetOtpExpires = new Date(Date.now() + 5 * 60 * 1000); // 5 minutes
-    user.resetOtpAttempts = 0;
-    await user.save();
-
-    const smsResult = await sendOtpSms(digits, otp, 'Password Reset');
-    const isDevConsole = process.env.NODE_ENV === 'development' && smsResult.provider === 'console-dev';
-
-    if (!smsResult.delivered && !isDevConsole) {
-      return res.status(503).json({
-        success: false,
-        message: 'SMS OTP service is not configured on the server. Please contact your school administrator to reset your password.'
-      });
+    let user = await User.findOne({ $or: [{ email: id }, { username: id }] }).select(RESET_FIELDS);
+    if (!user && id.includes('@')) {
+      const profiles = await Student.find({ 'personalDetails.studentEmail': id, isPrivate: { $ne: true }, userId: { $ne: null } })
+        .select('userId').limit(10).lean();
+      const candidates = await User.find({
+        role: 'student',
+        $or: [{ recoveryEmail: id }, { _id: { $in: profiles.map(p => p.userId) } }]
+      }).select(RESET_FIELDS).limit(10);
+      const matches = [];
+      for (const candidate of candidates) {
+        if (await resetEmailOf(candidate) === id) matches.push(candidate);
+      }
+      if (matches.length > 1) {
+        return res.status(409).json({ success: false, message: 'More than one student uses this email. Please enter your username instead.' });
+      }
+      user = matches[0];
     }
-
-    res.json({
-      success: true,
-      maskedPhone: smsResult.maskedPhone || maskPhone(digits),
-      accountHint: maskAccountHint(user.username || user.email || user.name),
-      delivered: smsResult.delivered,
-      message: smsResult.delivered
-        ? `A 6-digit OTP has been sent to ${smsResult.maskedPhone}.`
-        : `OTP generated for ${smsResult.maskedPhone} (check local server console in development mode).`
-    });
+    const email = user && await resetEmailOf(user);
+    if (!email) {
+      return res.status(404).json({ success: false, message: 'No account with an email address was found. Check what you typed, or ask your school for a new password.' });
+    }
+    req.resetAccount = { user, email };
+    next();
   } catch (error) {
-    console.error('[Forgot Password Request OTP Error]', error);
-    res.status(500).json({ success: false, message: error.message });
+    console.error('[Forgot Password Lookup Error]', error);
+    res.status(500).json({ success: false, message: 'Something went wrong. Please try again.' });
+  }
+}
+
+// @route   POST /api/auth/forgot-password/request-code
+// @desc    Email a 6-digit code to the address of the account
+router.post('/forgot-password/request-code', resetRequestRateLimit, findResetAccount, resetCodesPerAccount, async (req, res) => {
+  try {
+    const { user, email } = req.resetAccount;
+    const code = createResetCode();
+    await User.updateOne({ _id: user._id }, {
+      $set: { resetOtpHash: hashResetCode(code), resetOtpExpires: new Date(Date.now() + RESET_CODE_MS), resetOtpAttempts: 0 }
+    });
+    const settings = await AppSettings.findOne().select('appName').lean();
+    if (!await emailResetCode({ to: email, code, appName: settings?.appName })) {
+      return res.status(503).json({ success: false, message: 'The email could not be sent. Please ask your school for a new password.' });
+    }
+    res.json({ success: true, sentTo: maskEmail(email) });
+  } catch (error) {
+    console.error('[Forgot Password Request Error]', error);
+    res.status(500).json({ success: false, message: 'Something went wrong. Please try again.' });
   }
 });
 
 // @route   POST /api/auth/forgot-password/reset-password
-// @desc    Verify OTP and reset user password
-router.post('/forgot-password/reset-password', otpResetRateLimit, async (req, res) => {
+// @desc    Set a new password with the emailed code
+router.post('/forgot-password/reset-password', resetRequestRateLimit, findResetAccount, async (req, res) => {
   try {
-    const { phone, identifier, otp, newPassword } = req.body;
-    if (!otp || !/^\d{6}$/.test(String(otp).trim())) {
-      return res.status(400).json({ success: false, message: 'Please enter the 6-digit OTP' });
+    const code = String(req.body.code || '').trim();
+    const { newPassword } = req.body;
+    if (!/^\d{6}$/.test(code)) {
+      return res.status(400).json({ success: false, message: 'Please enter the 6-digit code' });
     }
-    if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
+    if (typeof newPassword !== 'string' || newPassword.length < 6) {
       return res.status(400).json({ success: false, message: 'New password must be at least 6 characters long' });
     }
 
-    const lookup = await findUserForOtpReset(phone, identifier);
-    if (lookup.error) {
-      return res.status(404).json({ success: false, message: lookup.error });
-    }
-
-    const { user } = lookup;
-    if (!user.resetOtpHash || !user.resetOtpExpires) {
-      return res.status(400).json({ success: false, message: 'No active OTP found. Please request a new OTP.' });
-    }
-    if (new Date() > new Date(user.resetOtpExpires)) {
-      await User.updateOne(
-        { _id: user._id },
-        { $set: { resetOtpHash: '', resetOtpExpires: null, resetOtpAttempts: 0 } }
-      );
-      return res.status(400).json({ success: false, message: 'OTP has expired. Please request a new OTP.' });
-    }
-
-    // Atomically claim an attempt slot BEFORE comparing OTP to block parallel race-condition brute-force
-    const claimedUser = await User.findOneAndUpdate(
+    // The try is counted before the code is compared, so many tries at once cannot slip past the limit
+    const user = await User.findOneAndUpdate(
       {
-        _id: user._id,
+        _id: req.resetAccount.user._id,
+        resetOtpHash: { $nin: ['', null] },
         resetOtpExpires: { $gt: new Date() },
         resetOtpAttempts: { $lt: 5 }
       },
       { $inc: { resetOtpAttempts: 1 } },
       { returnDocument: 'after' }
-    ).select(OTP_LOOKUP_SELECT);
-
-    if (!claimedUser || !claimedUser.resetOtpHash) {
-      await User.updateOne(
-        { _id: user._id },
-        { $set: { resetOtpHash: '', resetOtpExpires: null } }
-      );
-      return res.status(429).json({ success: false, message: 'Too many failed OTP attempts. Please request a new OTP.' });
+    ).select(RESET_FIELDS);
+    if (!user) {
+      return res.status(400).json({ success: false, message: 'This code no longer works. Please ask for a new one.' });
+    }
+    if (!resetCodeMatches(code, user.resetOtpHash)) {
+      return res.status(400).json({ success: false, message: 'Wrong code. Please check the email and try again.' });
     }
 
-    const isOtpValid = await verifyOtpHash(String(otp).trim(), claimedUser.resetOtpHash);
-    if (!isOtpValid) {
-      if ((claimedUser.resetOtpAttempts || 0) >= 5) {
-        await User.updateOne(
-          { _id: user._id },
-          { $set: { resetOtpHash: '', resetOtpExpires: null } }
-        );
+    const password = await bcrypt.hash(newPassword, 10);
+    // A code works once, even when it is sent twice at the same time
+    const saved = await User.updateOne({ _id: user._id, resetOtpHash: user.resetOtpHash }, {
+      $set: {
+        password,
+        passwordChangedAt: new Date(),
+        loginAttempts: 0,
+        loginAttemptAt: null,
+        resetOtpHash: '',
+        resetOtpExpires: null,
+        resetOtpAttempts: 0
       }
-      return res.status(400).json({ success: false, message: 'Invalid OTP. Please check and try again.' });
-    }
-
-    const salt = await bcrypt.genSalt(10);
-    const newHashedPassword = await bcrypt.hash(newPassword, salt);
-    await User.updateOne(
-      { _id: user._id },
-      {
-        $set: {
-          password: newHashedPassword,
-          loginAttempts: 0,
-          loginAttemptAt: null,
-          passwordChangedAt: new Date(),
-          resetOtpHash: '',
-          resetOtpExpires: null,
-          resetOtpAttempts: 0
-        }
-      }
-    );
-
-    res.json({
-      success: true,
-      message: 'Password reset successfully! You can now sign in with your new password.'
     });
+    if (!saved.modifiedCount) {
+      return res.status(400).json({ success: false, message: 'This code no longer works. Please ask for a new one.' });
+    }
+    res.json({ success: true, message: 'Password changed. You can now sign in with the new password.' });
   } catch (error) {
     console.error('[Forgot Password Reset Error]', error);
-    res.status(500).json({ success: false, message: error.message });
+    res.status(500).json({ success: false, message: 'Something went wrong. Please try again.' });
   }
 });
 

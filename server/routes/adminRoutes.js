@@ -48,14 +48,13 @@ router.use(adminMiddleware);
 // @desc    Update App Name & School Name & Permissions & App Logo
 router.put('/settings', async (req, res) => {
   try {
-    const { appName, schoolName, appLogo, headerActionButton, allowNonAdminEditDelete, showTeachersTabToAll, allowStudentDetailsPrint, studentFormFields, currentAcademicYear, juniorCourseStart } = req.body;
+    const { appName, schoolName, appLogo, allowNonAdminEditDelete, showTeachersTabToAll, allowStudentDetailsPrint, currentAcademicYear, juniorCourseStart } = req.body;
     let settings = await AppSettings.findOne();
     if (!settings) {
       settings = new AppSettings();
     }
     if (appName !== undefined) settings.appName = String(appName).trim() || 'MAMBA HAJAR APP';
     if (schoolName !== undefined) settings.schoolName = (schoolName || '').trim();
-    if (headerActionButton !== undefined) settings.headerActionButton = ['theme', 'language', 'guide'].includes(headerActionButton) ? headerActionButton : 'guide';
     if (appLogo !== undefined) {
       const cleanLogo = sanitizeImageUrl(appLogo, '/icons/mamba-logo.png');
       settings.appLogo = (cleanLogo.startsWith('https://') && !isTrustedRemoteImageUrl(cleanLogo))
@@ -70,8 +69,6 @@ router.put('/settings', async (req, res) => {
       settings.currentAcademicYear = String(currentAcademicYear).trim();
     }
 
-
-    if (Array.isArray(studentFormFields)) settings.studentFormFields = studentFormFields;
     settings.updatedAt = new Date();
     await settings.save();
 
@@ -86,37 +83,6 @@ router.put('/settings', async (req, res) => {
     });
 
     res.json({ success: true, data: settings });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// @route   PUT /api/admin/student-fields
-// @desc    Update student form input fields configuration (labels, size/width, position, enabled)
-router.put('/student-fields', async (req, res) => {
-  try {
-    const { fields } = req.body;
-    let settings = await AppSettings.findOne();
-    if (!settings) {
-      settings = new AppSettings();
-    }
-    if (Array.isArray(fields)) {
-      settings.studentFormFields = fields;
-    }
-    settings.updatedAt = new Date();
-    await settings.save();
-
-    await ActivityLog.create({
-      action: 'Student Form Fields Layout Updated',
-      details: `Customized by Admin ${req.user.name}`,
-      performedBy: req.user.name,
-      performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
-      role: 'admin',
-      entityType: 'settings',
-      canUndo: false
-    });
-
-    res.json({ success: true, data: settings.studentFormFields });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -312,7 +278,7 @@ router.put('/accounts/:id/reset-password', async (req, res) => {
     const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
     const temporaryPassword = Array.from({ length: 8 }, () => chars[crypto.randomInt(chars.length)]).join('');
     account.password = await bcrypt.hash(temporaryPassword, 10);
-    // Signs the account out everywhere and cancels any pending OTP
+    // Signs the account out everywhere and cancels any pending reset code
     account.passwordChangedAt = new Date();
     account.resetOtpHash = '';
     account.loginAttempts = 0;

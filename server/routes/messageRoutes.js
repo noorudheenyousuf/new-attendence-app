@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const Message = require('../models/Message');
-const User = require('../models/User');
 const AppSettings = require('../models/AppSettings');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');

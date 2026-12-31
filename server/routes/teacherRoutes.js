@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
 const User = require('../models/User');
 const Attendance = require('../models/Attendance');
 const ActivityLog = require('../models/ActivityLog');
@@ -20,14 +19,6 @@ const canUserManage = async (user) => {
   const settings = await AppSettings.findOne();
   return Boolean(settings && settings.allowNonAdminEditDelete);
 };
-
-// Helper to get Gravatar URL based on email
-function getGravatarUrl(email) {
-  if (!email) return '';
-  const cleanEmail = email.trim().toLowerCase();
-  const hash = crypto.createHash('md5').update(cleanEmail).digest('hex');
-  return `https://www.gravatar.com/avatar/${hash}?d=identicon&s=150`;
-}
 
 // @route   GET /api/teachers
 // @desc    Get all teachers with assigned classes, subjects, google connection status, and session counts
@@ -549,7 +540,6 @@ router.put('/:id', authMiddleware, async (req, res) => {
     }
 
     if (phone !== undefined && String(phone).trim() !== (teacher.phone || '')) {
-      // The phone number receives password-reset codes
       if (!isAdminActor && !isSelf) {
         return res.status(403).json({ success: false, message: "Only administrators can change another teacher's phone number" });
       }

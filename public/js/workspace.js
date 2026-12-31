@@ -866,27 +866,6 @@ async function pwDeleteStudent(id, name) {
 // ================================================================
 // LOCK ICON: inject lock badges in main classes/subjects/students lists
 // ================================================================
-function injectPrivateLockBadges() {
-  // Classes list: add lock icon to private class cards
-  if (Array.isArray(classesList)) {
-    classesList.forEach(cls => {
-      if (!cls.isPrivate) return;
-      // Find cards by scanning DOM for class name
-      const cards = document.querySelectorAll('#class-cards-container [data-class-id]');
-      cards.forEach(card => {
-        if (card.dataset.classId === cls._id && !card.querySelector('.private-lock-badge')) {
-          const badge = document.createElement('span');
-          badge.className = 'private-lock-badge';
-          badge.innerHTML = lockSVG('12');
-          badge.title = 'Private Class';
-          const title = card.querySelector('[data-class-name]') || card.querySelector('.class-name');
-          if (title) title.prepend(badge);
-        }
-      });
-    });
-  }
-}
-
 // ================================================================
 // Notifications badge: update BOTH header and messages card badge
 // ================================================================

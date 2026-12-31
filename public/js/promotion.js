@@ -58,6 +58,13 @@
       .replace(/'/g, '&#39;');
   }
 
+  // Classes and roll numbers have changed: show the new ones without reopening the app
+  function reloadStudentLists() {
+    renderStudentsDirectory();
+    loadAttendanceRoster();
+    loadReport();
+  }
+
   // Safe escaper for single-quoted JavaScript string arguments inside HTML inline event attributes
   function escJs(str) {
     if (str === null || str === undefined) return '';
@@ -665,7 +672,7 @@
         closeModalById('modal-promotion-wizard');
         await syncAdminPromotionCard();
         if (typeof updateWelcomeGreeting === 'function') updateWelcomeGreeting();
-        if (typeof loadInitialData === 'function') loadInitialData();
+        reloadStudentLists();
       }
     } catch (err) {
       notify(err.message || 'Promotion failed', true);
@@ -690,7 +697,7 @@
       if (res.success) {
         notify(res.message || 'Promotion undone successfully!');
         await syncAdminPromotionCard();
-        if (typeof loadInitialData === 'function') loadInitialData();
+        reloadStudentLists();
       }
     } catch (err) {
       notify(err.message || 'Undo failed', true);
@@ -716,7 +723,7 @@
         notify(res.message || 'Roll numbers updated!');
         await refreshPromotionPreview();
         syncAdminPromotionCard();
-        if (typeof loadInitialData === 'function') loadInitialData();
+        reloadStudentLists();
       }
     } catch (err) {
       notify(err.message || 'Reorder failed', true);
@@ -867,7 +874,7 @@
         notify(res.message || `${name} re-admitted!`);
         await loadAlumniDirectory();
         syncAdminPromotionCard();
-        if (typeof loadInitialData === 'function') loadInitialData();
+        reloadStudentLists();
       }
     } catch (err) {
       notify(err.message || 'Re-admit failed', true);

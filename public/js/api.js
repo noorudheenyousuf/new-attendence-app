@@ -85,17 +85,17 @@ const API = {
     return res;
   },
 
-  async requestForgotPasswordOtp(phone, identifier = '') {
-    return this.request('/auth/forgot-password/request-otp', {
+  async requestPasswordCode(identifier) {
+    return this.request('/auth/forgot-password/request-code', {
       method: 'POST',
-      body: JSON.stringify({ phone, identifier })
+      body: JSON.stringify({ identifier })
     });
   },
 
-  async resetPasswordWithOtp(phone, identifier, otp, newPassword) {
+  async resetPasswordWithCode(identifier, code, newPassword) {
     return this.request('/auth/forgot-password/reset-password', {
       method: 'POST',
-      body: JSON.stringify({ phone, identifier, otp, newPassword })
+      body: JSON.stringify({ identifier, code, newPassword })
     });
   },
 
@@ -149,10 +149,6 @@ const API = {
       body: formData
     });
     return this.readResponse(res, '/upload/photo');
-  },
-
-  async getUploadStatus() {
-    return this.request('/upload/status');
   },
 
   // Classes
@@ -362,10 +358,6 @@ const API = {
     return this.request(qs ? `${url}?${qs}` : url);
   },
 
-  async getTeacherById(id) {
-    return this.request(`/teachers/${id}`);
-  },
-
   async getTeacherLogs(id, year, classFilter) {
     let url = `/teachers/${id}/logs`;
     const params = new URLSearchParams();
@@ -392,12 +384,6 @@ const API = {
     return this.request(`/teachers/${id}`, {
       method: 'PUT',
       body: JSON.stringify(body)
-    });
-  },
-
-  async makeTeacherAdmin(id) {
-    return this.request(`/admin/teachers/${id}/toggle-admin`, {
-      method: 'PUT'
     });
   },
 
@@ -473,14 +459,6 @@ const API = {
     });
   },
 
-  // Student Form Builder / Custom Fields Configuration
-  async saveStudentFormFields(fields) {
-    return this.request('/admin/student-fields', {
-      method: 'PUT',
-      body: JSON.stringify({ fields })
-    });
-  },
-
   // Messages API (Notifications & Teacher Broadcast)
   async getMessages() {
     return this.request('/messages');
@@ -549,13 +527,6 @@ const API = {
     });
   },
 
-  async reorderTimetable(orderedIds) {
-    return this.request('/timetable/reorder', {
-      method: 'PUT',
-      body: JSON.stringify({ orderedIds })
-    });
-  },
-
   async deleteTimetableSlot(id) {
     return this.request(`/timetable/${id}`, {
       method: 'DELETE'
@@ -599,12 +570,6 @@ const API = {
     const params = new URLSearchParams({ scope: 'private' });
     if (classFilter && classFilter !== 'all') params.append('class', classFilter);
     if (search) params.append('search', search);
-    return this.request(`/students?${params.toString()}`);
-  },
-
-  async getPublicStudents(classFilter = 'all') {
-    const params = new URLSearchParams({ scope: 'public' });
-    if (classFilter && classFilter !== 'all') params.append('class', classFilter);
     return this.request(`/students?${params.toString()}`);
   },
 
@@ -665,19 +630,6 @@ const API = {
     return this.request(`/students/outcomers/${encodeURIComponent(outcomerId)}/merge-into/${encodeURIComponent(targetStudentId)}`, {
       method: 'POST'
     });
-  },
-
-  async updateStudentDetails(data) {
-    return this.request('/student-portal/update-details', {
-      method: 'PUT',
-      body: JSON.stringify(data)
-    });
-  },
-
-  async getStudentTimetable(day = 'all') {
-    const params = new URLSearchParams();
-    if (day && day !== 'all') params.append('day', day);
-    return this.request(`/student-portal/timetable?${params.toString()}`);
   },
 
   async getStudentAnnouncements() {
@@ -750,25 +702,6 @@ const API = {
     if (year) params.append('year', year);
     if (month) params.append('month', month);
     return this.request(`/student-portal/attendance-calendar?${params.toString()}`);
-  },
-
-  async getStudentLeaveRequests() {
-    return this.request('/student-portal/leave-requests');
-  },
-
-  async submitStudentLeaveRequest(data) {
-    return this.request('/student-portal/leave-requests', {
-      method: 'POST',
-      body: JSON.stringify(data)
-    });
-  },
-
-  async getStudentMaterials() {
-    return this.request('/student-portal/materials');
-  },
-
-  async getStudentExamResults() {
-    return this.request('/student-portal/exam-results');
   },
 
   async changeStudentPassword(data) {

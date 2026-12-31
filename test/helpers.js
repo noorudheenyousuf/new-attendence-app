@@ -2,9 +2,8 @@
 process.env.JWT_SECRET = 'test-only-secret-test-only-secret-test-only';
 process.env.MONGODB_URI = 'mongodb://127.0.0.1:1/never-used';
 process.env.NODE_ENV = 'test';
-process.env.FAST2SMS_API_KEY = '';
-process.env.TWILIO_ACCOUNT_SID = '';
 process.env.CLOUDINARY_CLOUD_NAME = '';
+process.env.MAIL_SCRIPT_URL = '';
 
 const { before, after, beforeEach } = require('node:test');
 const mongoose = require('mongoose');

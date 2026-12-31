@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const Attendance = require('../models/Attendance');
 const Student = require('../models/Student');
-const Subject = require('../models/Subject');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 const { caseInsensitiveRegex } = require('../utils/caseHelper');

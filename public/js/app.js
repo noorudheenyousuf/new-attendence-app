@@ -106,12 +106,12 @@ function updateAuthModalPortalUI() {
   const regNoteEl = document.getElementById('auth-modal-reg-note');
   const regEmailLabel = document.getElementById('register-email-label');
   const regEmailInput = document.getElementById('register-email');
-  const regPhoneWrap = document.getElementById('register-phone-wrap');
+  const recoveryWrap = document.getElementById('register-recovery-wrap');
   if (isStudent) {
     if (titleEl) titleEl.textContent = 'Student sign in';
     if (regEmailLabel) regEmailLabel.textContent = 'Username or Email Address';
     if (regEmailInput) regEmailInput.placeholder = 'e.g. ahmad123 or student@gmail.com';
-    if (regPhoneWrap) regPhoneWrap.classList.remove('hidden');
+    if (recoveryWrap) recoveryWrap.classList.remove('hidden');
     if (regNoteEl) {
       regNoteEl.innerHTML = '<svg class="w-4 h-4 text-teal-600 inline-block mr-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg><span>Create an account using a username or Gmail to register your student profile.</span>';
     }
@@ -119,7 +119,7 @@ function updateAuthModalPortalUI() {
     if (titleEl) titleEl.textContent = 'Teacher sign in';
     if (regEmailLabel) regEmailLabel.textContent = 'Email Address';
     if (regEmailInput) regEmailInput.placeholder = 'teacher@school.edu';
-    if (regPhoneWrap) regPhoneWrap.classList.add('hidden');
+    if (recoveryWrap) recoveryWrap.classList.add('hidden');
     if (regNoteEl) {
       regNoteEl.innerHTML = '<svg class="w-4 h-4 text-amber-500 inline-block mr-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="7"></circle><polyline points="8.21 13.89 7 23 12 20 17 23 15.79 13.88"></polyline></svg><span>First registered account is granted full <b>Admin</b> privileges automatically.</span>';
     }
@@ -149,42 +149,6 @@ function classListIncludes(arr, className) {
   if (!Array.isArray(arr) || !className) return false;
   const target = String(className).trim().toLowerCase();
   return arr.some(item => String(item || '').trim().toLowerCase() === target);
-}
-
-// Helper to get the exact sequence in which subjects appear on the "Add Subject" page
-function getSubjectOrderFromAddSubjectPage() {
-  const orderedNames = [];
-  const seen = new Set();
-  const allSubs = [...(subjectsList || []), ...(typeof pwSubjectsList !== 'undefined' && Array.isArray(pwSubjectsList) ? pwSubjectsList : [])];
-  const allClasses = [...(classesList || []), ...(typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList) ? pwClassesList : [])];
-
-  // 1. Grouped by classesList (exact order rendered on Add Subject page / renderSubjectsList)
-  allClasses.forEach(cls => {
-    const clsName = (cls.name || cls || '').trim();
-    const classSubs = allSubs.filter(s =>
-      Array.isArray(s.assignedClasses) && s.assignedClasses.some(ac => isClassEqual(ac, clsName))
-    );
-    classSubs.forEach(s => {
-      const n = (s.name || '').trim();
-      const k = n.toLowerCase();
-      if (n && !seen.has(k)) {
-        seen.add(k);
-        orderedNames.push(n);
-      }
-    });
-  });
-
-  // 2. Unassigned subjects
-  allSubs.forEach(s => {
-    const n = (s.name || '').trim();
-    const k = n.toLowerCase();
-    if (n && !seen.has(k)) {
-      seen.add(k);
-      orderedNames.push(n);
-    }
-  });
-
-  return orderedNames;
 }
 
 // ================= TEACHER ASSIGNMENTS SINGLE SOURCE OF TRUTH =================
@@ -485,26 +449,6 @@ function triggerNavHaptic(intensity = 'medium') {
   } catch (e) {}
 }
 
-// Student Form Fields Configuration (Configurable in Admin Panel)
-const DEFAULT_STUDENT_FORM_FIELDS = [
-  { key: 'name', label: 'Name', type: 'text', size: 'half', required: true, enabled: true, isCustom: false },
-  { key: 'class', label: 'Class', type: 'select', size: 'half', required: true, enabled: true, isCustom: false },
-  { key: 'roll', label: 'Roll No', type: 'number', size: 'half', required: true, enabled: true, isCustom: false },
-  { key: 'address', label: 'Address', type: 'text', size: 'full', required: false, enabled: true, isCustom: false },
-  { key: 'place', label: 'Place', type: 'text', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'district', label: 'District', type: 'text', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'state', label: 'State', type: 'text', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'fatherName', label: "Father's Name", type: 'text', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'motherName', label: "Mother's Name", type: 'text', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'fatherMobile', label: "Father Mobile (Normal)", type: 'tel', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'fatherWhatsapp', label: "WhatsApp Number", type: 'tel', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'yearJoined', label: "Year Joined College", type: 'number', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'rank', label: "Rank", type: 'text', size: 'half', required: false, enabled: true, isCustom: false },
-  { key: 'previousCollege', label: "Previous College", type: 'text', size: 'half', required: false, enabled: true, isCustom: false }
-];
-
-let appStudentFormFields = JSON.parse(JSON.stringify(DEFAULT_STUDENT_FORM_FIELDS));
-
 let splashTimer = null;
 
 function showSplashLoader() {
@@ -679,10 +623,6 @@ function proceedAppWorkflowSequence() {
       checkAndTriggerTimetableNotifications();
     }, 400);
   }
-}
-
-function checkInitialOnboarding() {
-  proceedAppWorkflowSequence();
 }
 
 function openInitialLanguageModal() {
@@ -1191,7 +1131,6 @@ function updateUserUI() {
     const settingsRole = document.getElementById('settings-role-badge');
     const settingsAvatar = document.getElementById('settings-avatar-img');
     const settingsPhone = document.getElementById('settings-phone-display');
-    const settingsMemberSince = document.getElementById('settings-member-since-display');
 
     if (settingsName) settingsName.innerText = 'Not Signed In';
     if (settingsEmail) settingsEmail.innerText = 'Please sign in to manage school';
@@ -1199,7 +1138,6 @@ function updateUserUI() {
       settingsPhone.innerText = '';
       settingsPhone.classList.add('hidden');
     }
-    if (settingsMemberSince) settingsMemberSince.innerText = '';
     if (settingsRole) {
       settingsRole.innerText = 'Guest Mode';
       settingsRole.classList.remove('hidden');
@@ -1227,7 +1165,6 @@ function updateUserUI() {
   const settingsRole = document.getElementById('settings-role-badge');
   const settingsAvatar = document.getElementById('settings-avatar-img');
   const settingsPhone = document.getElementById('settings-phone-display');
-  const settingsMemberSince = document.getElementById('settings-member-since-display');
 
   if (settingsName) settingsName.innerText = currentUser.name || 'User';
   if (settingsEmail) settingsEmail.innerText = currentUser.email || 'No email linked';
@@ -1239,19 +1176,6 @@ function updateUserUI() {
     } else {
       settingsPhone.innerText = '';
       settingsPhone.classList.add('hidden');
-    }
-  }
-
-  if (settingsMemberSince) {
-    if (currentUser.createdAt) {
-      try {
-        const d = new Date(currentUser.createdAt);
-        settingsMemberSince.innerText = 'Member since ' + d.toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
-      } catch (_) {
-        settingsMemberSince.innerText = '';
-      }
-    } else {
-      settingsMemberSince.innerText = '';
     }
   }
 
@@ -1331,9 +1255,7 @@ function updateUserUI() {
 // Dark Mode Toggle with Sun SVG & persistent storage (Always Sun icon in header)
 function syncThemeToggleIcon() {
   const sunIcon = document.getElementById('sun-icon');
-  const moonIcon = document.getElementById('moon-icon');
   if (sunIcon) sunIcon.classList.remove('hidden');
-  if (moonIcon) moonIcon.classList.add('hidden');
   document.getElementById('settings-dark-row')?.setAttribute('aria-checked', String(Boolean(isDarkMode)));
 }
 
@@ -1460,7 +1382,6 @@ function updateHeaderBranding(appName, schoolName, appLogo) {
   if (splashName) splashName.textContent = rawApp;
   const splashSchool = document.getElementById('splash-school-name');
   if (splashSchool) splashSchool.textContent = rawSchool;
-  if (typeof setSplashLogo === 'function') setSplashLogo(activeLogo);
   const authName = document.getElementById('auth-app-name');
   const authIcon = document.getElementById('auth-brand-icon');
   if (authName) authName.textContent = rawApp;
@@ -1627,14 +1548,7 @@ async function loadAppSettings() {
       }
       _applyStudentPrintButtonVisibility();
       showCourseSetting();
-      applyDashboardSectionVisibility();
       applyHeaderButtonPreference();
-
-      if (Array.isArray(res.data.studentFormFields) && res.data.studentFormFields.length > 0) {
-        appStudentFormFields = res.data.studentFormFields;
-      } else {
-        appStudentFormFields = JSON.parse(JSON.stringify(DEFAULT_STUDENT_FORM_FIELDS));
-      }
     }
   } catch (error) {
     console.log('[Settings Load]', error);
@@ -1656,16 +1570,9 @@ function applyHeaderButtonPreference() {
   }
 }
 
-async function handleAdminHeaderButtonChange() {
-  applyHeaderButtonPreference();
-}
-
 function _applyTeachersTabVisibility() {
   const isAdmin = currentUser && currentUser.role === 'admin';
   const canSee = canViewTeachersTab();
-  const btn = document.getElementById('bottom-tab-teachers');
-  if (btn) btn.style.display = (isAdmin || canSee) ? '' : 'none';
-
   const statTeachers = document.getElementById('dash-stat-card-teachers');
   if (statTeachers) statTeachers.style.display = (isAdmin || canSee) ? '' : 'none';
 
@@ -1811,15 +1718,6 @@ function populateClassDropdowns() {
   }
   if (editStudentClass) editStudentClass.innerHTML = optionsHtml;
   if (newStudentClass) newStudentClass.innerHTML = optionsHtml;
-
-  const addSubModal = document.getElementById('modal-add-subject');
-  if (addSubModal && !addSubModal.classList.contains('hidden')) {
-    renderClassCheckboxes('add-sub-classes-container', getSelectedClassCheckboxes('add-sub-classes-container'));
-  }
-  const editSubModal = document.getElementById('modal-edit-subject');
-  if (editSubModal && !editSubModal.classList.contains('hidden')) {
-    renderClassCheckboxes('edit-sub-classes-container', getSelectedClassCheckboxes('edit-sub-classes-container'));
-  }
 }
 
 let activeEditClassId = null;
@@ -2715,14 +2613,6 @@ async function openProfileEditPage(targetUserId = null) {
   modal.firstElementChild.scrollTop = 0;
 }
 
-// Aliases for backward compatibility
-function openProfileEditModal(targetUserId = null) {
-  openProfileEditPage(targetUserId);
-}
-function openEditTeacherModal(targetUserId) {
-  openProfileEditPage(targetUserId);
-}
-
 function onProfileImageFileSelectedDirect(event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
@@ -2945,474 +2835,6 @@ async function updateModalStudentCounts() {
 function getStudentInputValue(prefix, key) {
   const el = document.getElementById(`${prefix}-student-${key}`);
   return el ? el.value.trim() : '';
-}
-
-// Helper to collect all custom fields
-function collectStudentCustomFields(prefix) {
-  const customs = {};
-  (appStudentFormFields || []).forEach(f => {
-    if (f.isCustom) {
-      customs[f.key] = getStudentInputValue(prefix, f.key);
-    }
-  });
-  return customs;
-}
-
-// State for Student Form Layout Editor Mode
-let isStudentFormEditMode = false;
-let draggedFieldIndex = null;
-let touchDraggedIdx = null;
-let touchElement = null;
-let activeEditingFieldIdx = null;
-let currentFieldEditorSize = 'half';
-
-// Dynamic Student Inputs Renderer for Add & Edit Modals (Supports Normal & Interactive Layout Editor Mode)
-function renderDynamicStudentInputs(prefix = 'new', student = null) {
-  const container = document.getElementById(prefix === 'new' ? 'dynamic-new-student-fields' : 'dynamic-edit-student-fields');
-  if (!container) return;
-
-  const fields = (Array.isArray(appStudentFormFields) && appStudentFormFields.length > 0)
-    ? appStudentFormFields
-    : DEFAULT_STUDENT_FORM_FIELDS;
-
-  // ================= INTERACTIVE LAYOUT EDITOR MODE (ADMIN CAN DRAG BY HOLDING, EDIT WITH KEY/BUTTON) =================
-  if (isStudentFormEditMode && prefix === 'new') {
-    let html = '';
-    fields.forEach((field, idx) => {
-      const spanClass = field.size === 'full' ? 'col-span-1 sm:col-span-2' : 'col-span-1';
-      const isHidden = field.enabled === false;
-
-      html += `
-        <div class="${spanClass} field-drag-card relative p-3 rounded-2xl border-2 ${isHidden ? 'border-dashed border-slate-300 dark:border-slate-700 bg-slate-100/60 dark:bg-slate-800/40 opacity-60' : 'border-[#12796f]/30 hover:border-[#12796f] bg-[var(--card-bg)] shadow-xs'} transition group"
-             draggable="true"
-             tabindex="0"
-             data-index="${idx}"
-             ondragstart="handleFieldDragStart(event, ${idx})"
-             ondragover="handleFieldDragOver(event, ${idx})"
-             ondragleave="handleFieldDragLeave(event, ${idx})"
-             ondrop="handleFieldDrop(event, ${idx})"
-             ondragend="handleFieldDragEnd(event)"
-             ontouchstart="handleFieldTouchStart(event, ${idx})"
-             ontouchmove="handleFieldTouchMove(event)"
-             ontouchend="handleFieldTouchEnd(event)"
-             onkeydown="handleFieldKeyDown(event, ${idx})">
-          
-          <!-- Card Header: Drag handle, Size toggle, Edit key, Delete -->
-          <div class="flex items-center justify-between gap-1.5 mb-2 pb-1.5 border-b border-[var(--border-color)]">
-            <div class="flex items-center gap-1.5 cursor-grab active:cursor-grabbing text-[#12796f] dark:text-cyan-400">
-              <svg class="w-4 h-4 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="9" cy="5" r="1"></circle><circle cx="9" cy="12" r="1"></circle><circle cx="9" cy="19" r="1"></circle><circle cx="15" cy="5" r="1"></circle><circle cx="15" cy="12" r="1"></circle><circle cx="15" cy="19" r="1"></circle></svg>
-              <span class="text-[11px] font-black uppercase tracking-wider">Drag to Move</span>
-            </div>
-
-            <div class="flex items-center gap-1">
-              <!-- 1-Click Size Toggle -->
-              <button type="button" onclick="toggleAdminStudentFieldSize(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black border transition ${field.size === 'full' ? 'bg-[#12796f] text-white border-[#12796f]' : 'bg-[var(--bg-page)] text-[var(--text-main)] border-[var(--border-color)]'}" title="Click to toggle Half / Full width">
-                ${field.size === 'full' ? 'Full (100%)' : 'Half (50%)'}
-              </button>
-
-              <!-- Edit Key / Button -->
-              <button type="button" onclick="openFieldEditModal(${idx})" class="px-2 py-0.5 rounded-lg text-[11px] font-black bg-teal-500/10 hover:bg-[#12796f] text-[#12796f] hover:text-white transition flex items-center gap-1" title="Click or press 'E' key to edit label & properties">
-                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
-                <span>Edit</span>
-              </button>
-
-              ${field.isCustom ? `
-                <button type="button" onclick="deleteAdminStudentCustomField(${idx})" class="w-5 h-5 rounded text-rose-500 hover:bg-rose-500/10 flex items-center justify-center font-bold" title="Delete custom field">✕</button>
-              ` : ''}
-            </div>
-          </div>
-
-          <!-- Card Content / Preview -->
-          <div class="pointer-events-none">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-black text-[var(--text-main)]">${escapeHtml(field.label)}</span>
-              ${isHidden ? `<span class="text-[11px] font-bold text-rose-500 bg-rose-500/10 px-1.5 py-0.5 rounded">Hidden</span>` : ''}
-            </div>
-            <div class="h-8 rounded-xl bg-[var(--bg-page)] border border-[var(--border-color)] px-2.5 flex items-center text-xs font-medium text-[var(--text-sub)]">
-              ${field.key === 'class' ? 'Class Dropdown' : (field.type === 'number' ? '123...' : 'Text input...')}
-            </div>
-          </div>
-        </div>
-      `;
-    });
-
-    container.innerHTML = html;
-    return;
-  }
-
-  // ================= NORMAL FORM INPUTS RENDERING =================
-  let html = '';
-  fields.forEach(field => {
-    if (field.enabled === false) return;
-
-    const spanClass = field.size === 'full' ? 'col-span-1 sm:col-span-2' : 'col-span-1';
-    const inputId = `${prefix}-student-${field.key}`;
-
-    let val = '';
-    if (student) {
-      if (field.isCustom) {
-        val = (student.customFields && (student.customFields[field.key] !== undefined ? student.customFields[field.key] : '')) || '';
-      } else {
-        switch (field.key) {
-          case 'name': val = student.name || ''; break;
-          case 'class': val = student.class || ''; break;
-          case 'roll': val = student.roll !== undefined ? student.roll : ''; break;
-          case 'address': val = (student.address && student.address.fullAddress) || ''; break;
-          case 'place': val = (student.address && student.address.place) || ''; break;
-          case 'district': val = (student.address && student.address.district) || ''; break;
-          case 'state': val = (student.address && student.address.state) || ''; break;
-          case 'fatherName': val = (student.familyDetails && student.familyDetails.fatherName) || ''; break;
-          case 'motherName': val = (student.familyDetails && student.familyDetails.motherName) || ''; break;
-          case 'fatherMobile': val = (student.familyDetails && student.familyDetails.fatherMobile) || ''; break;
-          case 'fatherWhatsapp': val = (student.familyDetails && student.familyDetails.fatherWhatsapp) || ''; break;
-          case 'yearJoined': val = (student.academicStatus && (student.academicStatus.yearJoined || student.academicStatus.admissionStatus)) || '2024'; break;
-          case 'rank': val = (student.academicStatus && student.academicStatus.rank) || ''; break;
-          case 'previousCollege': val = (student.academicStatus && student.academicStatus.previousCollege) || ''; break;
-          default: val = '';
-        }
-      }
-    } else {
-      if (field.key === 'yearJoined') val = '2024';
-    }
-
-    if (field.key === 'class') {
-      const classOpts = (classesList || []).map(c => {
-        const cName = c.name || c;
-        const sel = (val === cName) ? 'selected' : '';
-        return `<option value="${escapeHtml(cName)}" ${sel}>${escapeHtml(cName)}</option>`;
-      }).join('');
-
-      html += `
-        <div class="${spanClass}">
-          <label for="${inputId}" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
-          <select id="${inputId}" ${field.required ? 'required' : ''} ${prefix === 'new' ? 'onchange="updateModalStudentCounts()"' : ''} class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 text-xs font-bold text-[var(--text-main)]">
-            ${classOpts}
-          </select>
-        </div>
-      `;
-    } else {
-      const inputType = field.type || 'text';
-      html += `
-        <div class="${spanClass}">
-          <label for="${inputId}" class="block text-[11px] font-bold text-[var(--text-main)] mb-1">${escapeHtml(field.label)}${field.required ? ' *' : ''}</label>
-          <input type="${inputType}" id="${inputId}" value="${escapeHtml(String(val))}" placeholder="${escapeHtml(field.label)}" ${field.required ? 'required' : ''} class="touch-input w-full bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 text-xs font-bold text-[var(--text-main)]">
-        </div>
-      `;
-    }
-  });
-
-  container.innerHTML = html;
-}
-
-
-// Opens the Add Student modal directly in Layout Customizer Mode from Admin Panel
-function openStudentFormLayoutEditor() {
-  closeAdminPanel();
-  isStudentFormEditMode = true;
-
-  const titleEl = document.getElementById('modal-add-student-title');
-  if (titleEl) titleEl.innerText = 'Customize Student Form Layout';
-  
-  const statsEl = document.getElementById('modal-add-student-stats');
-  if (statsEl) statsEl.classList.add('hidden');
-
-  const bannerEl = document.getElementById('student-layout-editor-banner');
-  if (bannerEl) bannerEl.classList.remove('hidden');
-
-  const enrollBtn = document.getElementById('btn-enroll-student');
-  if (enrollBtn) enrollBtn.classList.add('hidden');
-
-  const saveLayoutBtn = document.getElementById('btn-save-layout-exit');
-  if (saveLayoutBtn) saveLayoutBtn.classList.remove('hidden');
-
-  renderDynamicStudentInputs('new');
-  document.getElementById('modal-add-student').classList.remove('hidden');
-  triggerNavHaptic('strong');
-}
-
-function exitStudentFormLayoutEditor() {
-  isStudentFormEditMode = false;
-
-  const titleEl = document.getElementById('modal-add-student-title');
-  if (titleEl) titleEl.innerText = 'Add student';
-
-  const statsEl = document.getElementById('modal-add-student-stats');
-  if (statsEl) statsEl.classList.remove('hidden');
-
-  const bannerEl = document.getElementById('student-layout-editor-banner');
-  if (bannerEl) bannerEl.classList.add('hidden');
-
-  const enrollBtn = document.getElementById('btn-enroll-student');
-  if (enrollBtn) enrollBtn.classList.remove('hidden');
-
-  const saveLayoutBtn = document.getElementById('btn-save-layout-exit');
-  if (saveLayoutBtn) saveLayoutBtn.classList.add('hidden');
-
-  renderDynamicStudentInputs('new');
-  closeStudentModal();
-}
-
-async function saveAndExitStudentFormLayoutEditor() {
-  await saveAdminStudentFieldsConfig();
-  exitStudentFormLayoutEditor();
-}
-
-// Drag & Drop Handlers for Reordering Form Inputs
-function handleFieldDragStart(e, idx) {
-  draggedFieldIndex = idx;
-  e.dataTransfer.effectAllowed = 'move';
-  e.dataTransfer.setData('text/plain', idx);
-  e.currentTarget.classList.add('dragging');
-  triggerNavHaptic('medium');
-}
-
-function handleFieldDragOver(e, idx) {
-  e.preventDefault();
-  e.dataTransfer.dropEffect = 'move';
-  const card = e.currentTarget;
-  if (!card.classList.contains('drag-over') && draggedFieldIndex !== idx) {
-    card.classList.add('drag-over');
-  }
-}
-
-function handleFieldDragLeave(e, idx) {
-  e.currentTarget.classList.remove('drag-over');
-}
-
-function handleFieldDrop(e, targetIdx) {
-  e.preventDefault();
-  e.currentTarget.classList.remove('drag-over');
-  if (draggedFieldIndex === null || draggedFieldIndex === targetIdx) return;
-
-  const item = appStudentFormFields.splice(draggedFieldIndex, 1)[0];
-  appStudentFormFields.splice(targetIdx, 0, item);
-  draggedFieldIndex = null;
-
-  triggerNavHaptic('strong');
-  renderDynamicStudentInputs('new');
-}
-
-function handleFieldDragEnd(e) {
-  draggedFieldIndex = null;
-  document.querySelectorAll('.field-drag-card').forEach(el => {
-    el.classList.remove('dragging', 'drag-over');
-  });
-}
-
-// Mobile Touch Drag & Drop for reordering
-function handleFieldTouchStart(e, idx) {
-  touchDraggedIdx = idx;
-  touchElement = e.currentTarget;
-  touchElement.classList.add('dragging');
-  triggerNavHaptic('medium');
-}
-
-function handleFieldTouchMove(e) {
-  if (touchDraggedIdx === null) return;
-  const touch = e.touches[0];
-  const target = document.elementFromPoint(touch.clientX, touch.clientY);
-  const card = target ? target.closest('.field-drag-card') : null;
-
-  document.querySelectorAll('.field-drag-card').forEach(el => el.classList.remove('drag-over'));
-  if (card && card !== touchElement) {
-    card.classList.add('drag-over');
-  }
-}
-
-function handleFieldTouchEnd(e) {
-  if (touchDraggedIdx === null) return;
-  const touch = e.changedTouches[0];
-  const target = document.elementFromPoint(touch.clientX, touch.clientY);
-  const card = target ? target.closest('.field-drag-card') : null;
-
-  if (card) {
-    const targetIdx = parseInt(card.getAttribute('data-index'), 10);
-    if (!isNaN(targetIdx) && targetIdx !== touchDraggedIdx) {
-      const item = appStudentFormFields.splice(touchDraggedIdx, 1)[0];
-      appStudentFormFields.splice(targetIdx, 0, item);
-      triggerNavHaptic('strong');
-    }
-  }
-
-  touchDraggedIdx = null;
-  touchElement = null;
-  document.querySelectorAll('.field-drag-card').forEach(el => {
-    el.classList.remove('dragging', 'drag-over');
-  });
-  renderDynamicStudentInputs('new');
-}
-
-// Keyboard Shortcut: press 'E' or 'Enter' on a field card to edit it
-function handleFieldKeyDown(e, idx) {
-  if (e.key === 'e' || e.key === 'E' || e.key === 'Enter') {
-    e.preventDefault();
-    openFieldEditModal(idx);
-  }
-}
-
-// Quick Field Editor Modal (Edit label, half/full width, visibility, delete)
-function openFieldEditModal(idx) {
-  const field = appStudentFormFields[idx];
-  if (!field) return;
-
-  activeEditingFieldIdx = idx;
-  currentFieldEditorSize = field.size || 'half';
-
-  document.getElementById('field-editor-idx').value = idx;
-  document.getElementById('field-editor-label').value = field.label;
-  document.getElementById('field-editor-key-subtitle').innerText = `${field.isCustom ? 'Custom' : 'Standard'} Field • ${field.key}`;
-  document.getElementById('field-editor-enabled').checked = field.enabled !== false;
-
-  setFieldEditorSize(currentFieldEditorSize);
-
-  const deleteWrap = document.getElementById('field-editor-delete-wrap');
-  if (deleteWrap) {
-    if (field.isCustom) {
-      deleteWrap.classList.remove('hidden');
-    } else {
-      deleteWrap.classList.add('hidden');
-    }
-  }
-
-  document.getElementById('modal-field-editor').classList.remove('hidden');
-  triggerNavHaptic('medium');
-}
-
-function closeFieldEditModal() {
-  document.getElementById('modal-field-editor').classList.add('hidden');
-  activeEditingFieldIdx = null;
-}
-
-function setFieldEditorSize(size) {
-  currentFieldEditorSize = size;
-  const halfBtn = document.getElementById('btn-size-half');
-  const fullBtn = document.getElementById('btn-size-full');
-
-  if (halfBtn && fullBtn) {
-    if (size === 'half') {
-      halfBtn.className = 'p-2.5 rounded-xl border border-[#12796f] bg-[#12796f] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm';
-      fullBtn.className = 'p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-main)] text-xs font-bold transition flex items-center justify-center gap-1.5';
-    } else {
-      halfBtn.className = 'p-2.5 rounded-xl border border-[var(--border-color)] bg-[var(--bg-page)] text-[var(--text-main)] text-xs font-bold transition flex items-center justify-center gap-1.5';
-      fullBtn.className = 'p-2.5 rounded-xl border border-[#12796f] bg-[#12796f] text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shadow-sm';
-    }
-  }
-}
-
-function saveFieldEditChanges() {
-  if (activeEditingFieldIdx === null || !appStudentFormFields[activeEditingFieldIdx]) return;
-  const newLabel = document.getElementById('field-editor-label').value.trim();
-  const enabled = document.getElementById('field-editor-enabled').checked;
-
-  if (newLabel) {
-    appStudentFormFields[activeEditingFieldIdx].label = newLabel;
-  }
-  appStudentFormFields[activeEditingFieldIdx].size = currentFieldEditorSize;
-  appStudentFormFields[activeEditingFieldIdx].enabled = enabled;
-
-  closeFieldEditModal();
-  renderDynamicStudentInputs('new');
-  triggerNavHaptic('strong');
-  showToast(`Updated "${newLabel || 'field'}"!`);
-}
-
-async function deleteCurrentCustomField() {
-  if (activeEditingFieldIdx === null || !appStudentFormFields[activeEditingFieldIdx]) return;
-  const name = appStudentFormFields[activeEditingFieldIdx].label;
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Delete Custom Field',
-        badge: 'Form Builder',
-        message: `Delete custom field "${name}"?`,
-        isDanger: true
-      })
-    : confirm(`Delete custom field "${name}"?`);
-  if (confirmed) {
-    appStudentFormFields.splice(activeEditingFieldIdx, 1);
-    closeFieldEditModal();
-    renderDynamicStudentInputs('new');
-    triggerNavHaptic('strong');
-    showToast(`Deleted custom field "${name}"`);
-  }
-}
-
-function toggleAdminStudentFieldSize(index) {
-  if (!appStudentFormFields[index]) return;
-  appStudentFormFields[index].size = appStudentFormFields[index].size === 'full' ? 'half' : 'full';
-  renderDynamicStudentInputs('new');
-  triggerNavHaptic('medium');
-}
-
-async function promptAddCustomStudentField() {
-  const label = typeof showCustomPrompt === 'function'
-    ? await showCustomPrompt({
-        title: 'Add Custom Field',
-        badge: 'Form Builder',
-        message: 'Enter label for new custom field (e.g. Blood Group, Bus Stop, DOB):',
-        placeholder: 'e.g. Bus Stop, Blood Group'
-      })
-    : prompt('Enter label for new custom field (e.g. Blood Group, Bus Stop, DOB):');
-  if (!label || !label.trim()) return;
-
-  const key = 'custom_' + label.trim().toLowerCase().replace(/[^a-z0-9]/g, '_') + '_' + Date.now().toString(36);
-  appStudentFormFields.push({
-    key,
-    label: label.trim(),
-    type: 'text',
-    size: 'half',
-    required: false,
-    enabled: true,
-    isCustom: true
-  });
-  renderDynamicStudentInputs('new');
-  triggerNavHaptic('strong');
-  showToast(`Custom field "${label.trim()}" added! Drag & hold to reposition.`);
-}
-
-async function deleteAdminStudentCustomField(index) {
-  if (!appStudentFormFields[index]) return;
-  const name = appStudentFormFields[index].label;
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Delete Custom Field',
-        badge: 'Form Builder',
-        message: `Delete custom field "${name}"?`,
-        isDanger: true
-      })
-    : confirm(`Delete custom field "${name}"?`);
-  if (confirmed) {
-    appStudentFormFields.splice(index, 1);
-    renderDynamicStudentInputs('new');
-    triggerNavHaptic('strong');
-  }
-}
-
-async function resetAdminStudentFieldsConfig() {
-  const confirmed = typeof showCustomConfirm === 'function'
-    ? await showCustomConfirm({
-        title: 'Reset Form Layout',
-        badge: 'Form Builder',
-        message: 'Reset student form inputs and layout to default?',
-        isDanger: true
-      })
-    : confirm('Reset student form inputs and layout to default?');
-  if (confirmed) {
-    appStudentFormFields = JSON.parse(JSON.stringify(DEFAULT_STUDENT_FORM_FIELDS));
-    renderDynamicStudentInputs('new');
-    triggerNavHaptic('strong');
-  }
-}
-
-async function saveAdminStudentFieldsConfig() {
-  try {
-    const res = await API.saveStudentFormFields(appStudentFormFields);
-    if (res.success) {
-      showToast('Student form layout saved successfully!');
-      triggerNavHaptic('strong');
-    }
-  } catch (err) {
-    showToast('Failed to save layout: ' + err.message, true);
-  }
 }
 
 // Live student name typing avatar preview
@@ -3843,7 +3265,6 @@ async function handleSaveNewStudent(e, options = {}) {
   const rank = getStudentInputValue('new', 'rank');
   const previousCollege = getStudentInputValue('new', 'previousCollege');
   const initialRemark = getStudentInputValue('new', 'initialRemark');
-  const customFields = collectStudentCustomFields('new');
 
   const photoUrl = newStudentPhotoUrl || newStudentBase64Photo || DEFAULT_AVATAR;
 
@@ -3870,8 +3291,7 @@ async function handleSaveNewStudent(e, options = {}) {
       guardianOccupation
     },
     academicStatus: { admissionNo, admissionDate, yearJoined, rank, previousCollege, stream, degreeYear },
-    initialRemark,
-    customFields
+    initialRemark
   };
 
   try {
@@ -4164,7 +3584,6 @@ async function handleSaveEditedStudent(e) {
   const yearJoined = getStudentInputValue('edit', 'yearJoined');
   const rank = getStudentInputValue('edit', 'rank');
   const previousCollege = getStudentInputValue('edit', 'previousCollege');
-  const customFields = collectStudentCustomFields('edit');
 
   const payload = {
     name,
@@ -4196,8 +3615,7 @@ async function handleSaveEditedStudent(e) {
       previousCollege,
       stream,
       degreeYear
-    },
-    customFields
+    }
   };
 
   try {
@@ -5033,39 +4451,7 @@ async function undoLog(logId) {
   }
 }
 
-function openActivityLogsModal() {
-  const modal = document.getElementById('modal-activity-logs');
-  if (modal) modal.classList.remove('hidden');
-  loadActivityLogs();
-}
-
-function closeActivityLogsModal() {
-  const modal = document.getElementById('modal-activity-logs');
-  if (modal) modal.classList.add('hidden');
-}
-
 // ================= ADMIN PANEL & TEACHERS LIST =================
-function handleAdminToggleNotifMorning(enabled) {
-  try {
-    localStorage.setItem('admin_notif_morning', enabled ? 'true' : 'false');
-    showToast(enabled ? 'Morning timetable alerts enabled' : 'Morning timetable alerts disabled');
-  } catch(_) {}
-}
-
-function handleAdminToggleNotifPreclass(enabled) {
-  try {
-    localStorage.setItem('admin_notif_preclass', enabled ? 'true' : 'false');
-    showToast(enabled ? '5-minute pre-class reminders enabled' : '5-minute pre-class reminders disabled');
-  } catch(_) {}
-}
-
-function handleAdminToggleNotifVibrate(enabled) {
-  try {
-    localStorage.setItem('admin_notif_vibrate', enabled ? 'true' : 'false');
-    showToast(enabled ? 'Alert vibration enabled' : 'Alert vibration disabled');
-  } catch(_) {}
-}
-
 let activeAdminSubpage = null;
 
 const ADMIN_SECTION_META = {
@@ -5694,7 +5080,6 @@ async function selectTab(tab) {
   const bottomNav = document.getElementById('app-bottom-nav');
   const desktopSidebar = document.getElementById('desktop-sidebar');
   const studentBottomNav = document.getElementById('student-bottom-nav');
-  const headerGuideBtn = document.getElementById('header-guide-btn');
   const headerNotifBtn = document.getElementById('header-notif-btn');
 
   // The wide layout with the side bar is for staff
@@ -5707,7 +5092,6 @@ async function selectTab(tab) {
       desktopSidebar.classList.add('lg:hidden');
     }
     if (studentBottomNav) studentBottomNav.classList.remove('hidden');
-    if (headerGuideBtn) headerGuideBtn.classList.add('hidden');
     if (headerNotifBtn) headerNotifBtn.classList.add('hidden');
   } else {
     if (mainHeader) mainHeader.classList.remove('hidden');
@@ -5717,11 +5101,7 @@ async function selectTab(tab) {
       desktopSidebar.classList.remove('lg:hidden');
     }
     if (studentBottomNav) studentBottomNav.classList.add('hidden');
-    if (typeof applyHeaderButtonPreference === 'function') {
-      applyHeaderButtonPreference();
-    } else if (headerGuideBtn) {
-      headerGuideBtn.classList.remove('hidden');
-    }
+    applyHeaderButtonPreference();
     if (headerNotifBtn) headerNotifBtn.classList.remove('hidden');
   }
 
@@ -5843,15 +5223,6 @@ async function selectTab(tab) {
   return true;
 }
 
-// Backward compatibility aliases
-function selectTopTab(tab) {
-  selectTab(tab);
-}
-
-function selectBottomTab(tab) {
-  selectTab(tab);
-}
-
 // ================= HOME / SCHOOL DASHBOARD MODULE =================
 // Active App Date (defaults to Today; changeable via Greeting Card Day Badge)
 let activeAppDateStr = '';
@@ -5906,11 +5277,6 @@ function setActiveAppDateOffset(daysOffset) {
   const d = new Date();
   d.setDate(d.getDate() + Number(daysOffset || 0));
   setActiveAppDate(formatLocalDate(d));
-}
-
-// Alias for backwards compatibility
-function renderDashboardGreetings() {
-  updateWelcomeGreeting();
 }
 
 // Account Settings Handlers
@@ -5978,17 +5344,6 @@ function openNotificationSettingsModal() {
 function closeNotificationSettingsModal() {
   const modal = document.getElementById('modal-notification-settings');
   if (modal) modal.classList.add('hidden');
-}
-
-function openLanguageSettingsModal() {
-  const modal = document.getElementById('modal-language-settings');
-  if (modal) {
-    const lang = (typeof getAppLanguage === 'function') ? getAppLanguage() : (localStorage.getItem('app_language') || 'en');
-    if (typeof updateLanguageModalUI === 'function') {
-      updateLanguageModalUI(lang);
-    }
-    modal.classList.remove('hidden');
-  }
 }
 
 function closeLanguageSettingsModal() {
@@ -6472,9 +5827,7 @@ async function handleEmailRegister(e) {
   }
 
   try {
-    const phoneInput = document.getElementById('register-phone');
-    const regPhone = phoneInput ? phoneInput.value.replace(/\D/g, '').slice(-10) : '';
-    const res = await API.register(name, email, password, { portal: authPortalRole, role: authPortalRole, phone: regPhone || undefined });
+    const res = await API.register(name, email, password, { portal: authPortalRole, role: authPortalRole, recoveryEmail: document.getElementById('register-recovery').value.trim() });
     if (res.success && res.user) {
       currentUser = res.user;
       currentRole = res.user.role;
@@ -6600,10 +5953,6 @@ function populateTeacherFilterDropdowns(selectedYear = 'all', selectedClass = 'a
     });
     classEl.innerHTML = classOptions;
   }
-}
-
-function handleTeacherFiltersChange() {
-  renderTeachersList();
 }
 
 // Helper to populate teacher dropdowns in Add/Edit Class & Subject
@@ -6959,14 +6308,9 @@ function resolveSenderEmail(m) {
   if (!m) return '';
   if (m.senderEmail && m.senderEmail.trim()) return m.senderEmail.trim();
   if (m.senderId && typeof m.senderId === 'object' && m.senderId.email) return m.senderId.email.trim();
-  const sName = (m.senderName || '').trim();
-  if (typeof teachersList !== 'undefined' && Array.isArray(teachersList)) {
-    const t = teachersList.find(tc => isNameEqual(tc.name, sName));
-    if (t && t.email) return t.email.trim();
-  }
-  if (currentUser && isNameEqual(currentUser.name, sName) && currentUser.email) {
-    return currentUser.email.trim();
-  }
+  const name = (m.senderName || '').trim().toLowerCase();
+  const sender = name && [...(cachedTeachersList || []), currentUser].find(t => t && t.email && (t.name || '').trim().toLowerCase() === name);
+  if (sender) return sender.email.trim();
   return m.senderRole === 'admin' ? 'admin@school.internal' : '';
 }
 
@@ -6995,20 +6339,8 @@ async function openHeaderNotificationsHub() {
   await switchHubSection('messages');
 }
 
-function closeCommunicationsHub() {
-  if (goBackOnePage()) return;
-  const target = (hubReturnTab && hubReturnTab !== 'announcements-board' && hubReturnTab !== 'messages')
-    ? hubReturnTab
-    : 'home';
-  selectTab(target);
-}
-
 async function openMessagesModal() {
   await switchHubSection('messages');
-}
-
-function closeMessagesModal() {
-  closeCommunicationsHub();
 }
 
 let messagesSearchQuery = '';
@@ -7060,16 +6392,6 @@ let timetableViewTeacherEmail = null; // string: teacher email solely being view
 let timetableViewTeacherName = null;  // string: display label for header
 let timetableReadOnly = false;        // true=no add/edit/delete buttons
 let timetableEditingSlotId = null;
-
-// Helper: match slot strictly to teacher email (email-based mapping only, no name dependency)
-function isSlotForTeacher(slot, targetEmail) {
-  if (!slot) return false;
-  // Handle flipped legacy signature if called as (slot, name, id, email)
-  const emailCandidate = (arguments.length >= 4 && arguments[3]) ? arguments[3] : targetEmail;
-  const target = (emailCandidate || '').trim().toLowerCase();
-  const slotEmail = (slot.teacherEmail || '').trim().toLowerCase();
-  return Boolean(target && slotEmail && target === slotEmail);
-}
 
 // Open current logged-in account's timetable (from Profile tab)
 async function openMyTimetable() {
@@ -7407,7 +6729,6 @@ function filterTimetableSubjectsByClass() {
   const subjectSelect = document.getElementById('slot-input-subject');
   if (!classSelect || !subjectSelect) return;
   const selectedClass = classSelect.value;
-  const cls = classesList.find(c => isClassEqual(c.name || c, selectedClass));
   const matchedSubs = (subjectsList || []).filter(s => (s.assignedClasses || []).some(ac => isClassEqual(ac, selectedClass)));
   const uniqueNames = Array.from(new Set(matchedSubs.map(s => s.name).filter(Boolean)));
   const subjects = uniqueNames.length > 0 ? uniqueNames : Array.from(new Set((subjectsList || []).map(s => s.name).filter(Boolean)));
@@ -7895,10 +7216,6 @@ async function triggerDeleteMessage(msgId) {
   }
 }
 
-async function promptEditSelectedMessage() {
-  openEditMessageModalFromAction();
-}
-
 async function confirmDeleteSelectedMessage() {
   if (!activeSelectedMessage) return;
   const msgId = activeSelectedMessage._id;
@@ -7931,9 +7248,6 @@ async function handleClearAllChat() {
 
 // ================= STUDENT DETAILS PRINT & CSV EXPORT =================
 function _applyStudentPrintButtonVisibility() {
-  const option = document.getElementById('print-choice-student-details');
-  const isAllowed = !appSettings || appSettings.allowStudentDetailsPrint !== false;
-  if (option) option.classList.toggle('hidden', !isAllowed);
   const section = document.getElementById('student-export-section');
   if (section) section.classList.remove('hidden');
 }
@@ -7975,11 +7289,6 @@ function selectPrintOption(type) {
   }
 }
 
-function openClassAttendanceExportModal() {
-  closePrintDataChoiceModal();
-  openAttendanceExportModal();
-}
-
 async function openIndividualAttendanceReportModal() {
   closePrintDataChoiceModal();
   const modal = document.getElementById('modal-individual-attendance');
@@ -7996,7 +7305,7 @@ async function openIndividualAttendanceReportModal() {
   }
 
   // Populate Class Select (combines public classes and personal workspace classes)
-  const classSelect = document.getElementById('att-indiv-class-select') || document.getElementById('att-indiv-class');
+  const classSelect = document.getElementById('att-indiv-class-select');
   if (classSelect) {
     const combinedClasses = [...(classesList || []), ...((typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList)) ? pwClassesList : [])];
     const seenClasses = new Set();
@@ -8028,10 +7337,10 @@ function closeIndividualAttendanceReportModal() {
 }
 
 function handleIndivAttendanceClassChanged() {
-  const classSelect = document.getElementById('att-indiv-class-select') || document.getElementById('att-indiv-class');
+  const classSelect = document.getElementById('att-indiv-class-select');
   const classVal = classSelect?.value || '';
-  const stuSelect = document.getElementById('att-indiv-student-select') || document.getElementById('att-indiv-student');
-  const subSelect = document.getElementById('att-indiv-subject-select') || document.getElementById('att-indiv-subject');
+  const stuSelect = document.getElementById('att-indiv-student-select');
+  const subSelect = document.getElementById('att-indiv-subject-select');
 
   // Populate Subjects for this class (including workspace subjects)
   if (subSelect) {
@@ -8070,7 +7379,7 @@ function handleAttIndivClassChanged() {
 }
 
 function handleIndivAttendanceStudentChanged() {
-  const stuSelect = document.getElementById('att-indiv-student-select') || document.getElementById('att-indiv-student');
+  const stuSelect = document.getElementById('att-indiv-student-select');
   const subEl = document.getElementById('att-indiv-student-sub');
   const nameEl = document.getElementById('att-indiv-student-fullname');
   if (!stuSelect) return;
@@ -8110,7 +7419,7 @@ async function openIndividualStudentDataModal() {
     } catch (_) {}
   }
 
-  const classSelect = document.getElementById('stu-indiv-class-select') || document.getElementById('stu-indiv-class');
+  const classSelect = document.getElementById('stu-indiv-class-select');
   if (classSelect) {
     const combinedClasses = [...(classesList || []), ...((typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList)) ? pwClassesList : [])];
     const seenClasses = new Set();
@@ -8138,9 +7447,9 @@ function closeIndividualStudentDataModal() {
 }
 
 function handleIndivStudentDataClassChanged() {
-  const classSelect = document.getElementById('stu-indiv-class-select') || document.getElementById('stu-indiv-class');
+  const classSelect = document.getElementById('stu-indiv-class-select');
   const classVal = classSelect?.value || '';
-  const stuSelect = document.getElementById('stu-indiv-student-select') || document.getElementById('stu-indiv-student');
+  const stuSelect = document.getElementById('stu-indiv-student-select');
   if (stuSelect) {
     const combinedStudents = [...(cachedAllStudents || []), ...((typeof pwStudentsList !== 'undefined' && Array.isArray(pwStudentsList)) ? pwStudentsList : [])];
     const seenStu = new Set();
@@ -8164,7 +7473,7 @@ function handleStuIndivClassChanged() {
 }
 
 function handleIndivStudentDataStudentChanged() {
-  const stuSelect = document.getElementById('stu-indiv-student-select') || document.getElementById('stu-indiv-student');
+  const stuSelect = document.getElementById('stu-indiv-student-select');
   const subEl = document.getElementById('stu-indiv-student-sub');
   const nameEl = document.getElementById('stu-indiv-student-fullname');
   if (!stuSelect) return;
@@ -8277,119 +7586,6 @@ function _getSelectedExportFields() {
   };
 }
 
-async function executeStudentPrintA4() {
-  const classFilter = document.getElementById('export-student-class')?.value || 'all';
-  const fields = _getSelectedExportFields();
-
-  if (!_hasAnySelectedExportField(fields)) {
-    showToast('Please select at least one field to include', true);
-    return;
-  }
-
-  try {
-    showToast('Preparing A4 Printable Sheet...');
-    const res = await API.getStudents(classFilter === 'all' ? 'all' : classFilter);
-    const students = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
-
-    if (students.length === 0) {
-      showToast('No students found for selected class', true);
-      return;
-    }
-
-    const printableContainer = document.getElementById('printable-student-cards');
-    if (!printableContainer) return;
-
-    // Chunk students into pages of 18 cards each (3 columns x 6 rows grid)
-    const pageSize = 18;
-    const pages = [];
-    for (let i = 0; i < students.length; i += pageSize) {
-      pages.push(students.slice(i, i + pageSize));
-    }
-
-    const schoolTitle = (appSettings && appSettings.schoolName)
-      ? appSettings.schoolName
-      : (appSettings && appSettings.appName ? appSettings.appName : 'REGISTERLY');
-
-    let html = '';
-    pages.forEach((pageStudents, pageIdx) => {
-      html += `<div class="a4-page">`;
-      pageStudents.forEach(st => {
-        const photo = isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '12796f');
-        const fatherName = (st.familyDetails && st.familyDetails.fatherName) || '-';
-        const fatherMobile = (st.familyDetails && st.familyDetails.fatherMobile) || '-';
-        const motherName = (st.familyDetails && st.familyDetails.motherName) || '-';
-        const address = (st.address && st.address.fullAddress) || '-';
-        const place = (st.address && st.address.place) || '-';
-        const district = (st.address && st.address.district) || '-';
-        const state = (st.address && st.address.state) || '-';
-        const roll = st.roll !== undefined ? st.roll : '-';
-        const yearJoined = (st.academicStatus && st.academicStatus.yearJoined) || '-';
-        const rank = (st.academicStatus && st.academicStatus.rank) || '-';
-        const college = (st.academicStatus && st.academicStatus.previousCollege) || '-';
-
-        html += `
-          <div class="a4-student-card">
-            <!-- Header: Photo + ID & Name -->
-            <div style="display:flex;align-items:center;gap:6px;border-bottom:1px solid #e2e8f0;padding-bottom:3px;margin-bottom:2px;">
-              ${fields.photo ? `
-                <img src="${escapeHtml(photo)}" alt="" style="width:34px;height:34px;border-radius:6px;object-fit:cover;border:1px solid #cbd5e1;flex-shrink:0;">
-              ` : `
-                <div style="width:34px;height:34px;border-radius:6px;background:#f1f5f9;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:11pt;color:#334155;flex-shrink:0;">
-                  ${escapeHtml((st.name || 'S')[0].toUpperCase())}
-                </div>
-              `}
-              <div style="min-width:0;flex:1;overflow:hidden;">
-                ${fields.name ? `<div style="font-weight:800;font-size:8pt;color:#0f172a;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(st.name)}</div>` : ''}
-                <div style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:1.5px;">
-                  ${fields.id ? `<span style="font-weight:700;font-size:6.5pt;color:#475569;">ID: #${escapeHtml(String(st.studentId ?? ''))}</span>` : ''}
-                  ${fields.class ? `<span style="font-weight:700;font-size:6.5pt;color:#0284c7;background:#e0f2fe;padding:0.5px 4px;border-radius:3px;">${escapeHtml(st.class)}</span>` : ''}
-                  ${fields.roll ? `<span style="font-weight:700;font-size:6.5pt;color:#334155;background:#f1f5f9;padding:0.5px 4px;border-radius:3px;">Roll: ${escapeHtml(String(roll ?? ''))}</span>` : ''}
-                </div>
-              </div>
-            </div>
-
-            <!-- Details Body (Compact, no redundant spacing) -->
-            <div style="display:flex;flex-direction:column;gap:1.5px;font-size:6.8pt;color:#334155;line-height:1.25;min-width:0;">
-              ${fields.address ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Address:</strong> ${escapeHtml(address)}</div>` : ''}
-              ${fields.place ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Place:</strong> ${escapeHtml(place)}</div>` : ''}
-              ${fields.district ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">District:</strong> ${escapeHtml(district)}</div>` : ''}
-              ${fields.state ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">State:</strong> ${escapeHtml(state)}</div>` : ''}
-              ${fields.father ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Father:</strong> ${escapeHtml(fatherName)}</div>` : ''}
-              ${fields.mobile ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Contact:</strong> ${escapeHtml(fatherMobile)}</div>` : ''}
-              ${fields.mother ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Mother:</strong> ${escapeHtml(motherName)}</div>` : ''}
-              ${fields.year ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Year:</strong> ${escapeHtml(yearJoined)}</div>` : ''}
-              ${fields.rank ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">Rank:</strong> ${escapeHtml(rank)}</div>` : ''}
-              ${fields.college ? `<div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><strong style="color:#0f172a;font-weight:700;">College:</strong> ${escapeHtml(college)}</div>` : ''}
-            </div>
-
-            <!-- Footer Badge -->
-            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px dashed #cbd5e1;padding-top:2px;margin-top:auto;font-size:6pt;color:#64748b;">
-              <span style="font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:80%;">${escapeHtml(schoolTitle)}</span>
-              <span>P.${pageIdx + 1}</span>
-            </div>
-          </div>
-        `;
-      });
-      html += `</div>`;
-    });
-
-    printableContainer.innerHTML = html;
-    closeStudentExportModal();
-
-    const subtitleEl = document.getElementById('a4-preview-subtitle');
-    if (subtitleEl) {
-      subtitleEl.textContent = `${students.length} Student${students.length > 1 ? 's' : ''} (${classFilter === 'all' ? 'All Classes' : classFilter}) • 18 Cards per Page (3x6 Grid)`;
-    }
-
-    const previewModal = document.getElementById('modal-student-a4-preview');
-    if (previewModal) {
-      previewModal.classList.remove('hidden');
-    }
-  } catch (err) {
-    showToast('Failed to prepare print: ' + err.message, true);
-  }
-}
-
 function closeStudentA4Preview() {
   const modal = document.getElementById('modal-student-a4-preview');
   if (modal) modal.classList.add('hidden');
@@ -8476,7 +7672,7 @@ async function executeStudentExportCSV() {
       const state = (st.address && st.address.state) || '';
       const pinCode = (st.address && st.address.pinCode) || '';
       const dob = (st.personalDetails && st.personalDetails.dob) || '';
-      const age = (st.personalDetails && st.personalDetails.age) ? String(st.personalDetails.age) : (dob && typeof calculateAge === 'function' ? String(calculateAge(dob) || '') : '');
+      const age = (st.personalDetails && st.personalDetails.age) ? String(st.personalDetails.age) : (parseInt(calculateAgeFromDob(dob), 10) || '');
       const gender = (st.personalDetails && st.personalDetails.gender) || '';
       const bloodGroup = (st.personalDetails && st.personalDetails.bloodGroup) || '';
       const email = (st.personalDetails && st.personalDetails.studentEmail) || '';
@@ -9528,7 +8724,6 @@ async function openTodayScheduleModal() {
     const todayDateStr = getActiveAppDateStr();
 
     const myEmail = (currentUser?.email || '').trim().toLowerCase();
-    const myName = (currentUser?.name || '').trim().toLowerCase();
     const isAdmin = currentUser?.role === 'admin';
 
     // 1. Fetch timetable slots
@@ -9589,7 +8784,6 @@ async function openTodayScheduleModal() {
       const timeStr = s.timeSlot || s.time || 'Period';
       const isLive = isToday && startMin !== null && endMin !== null && currentMin >= startMin && currentMin < endMin;
       const isUpcoming = isToday && startMin !== null && currentMin < startMin;
-      const isPassed = endMin !== null && currentMin >= endMin;
 
       // Check if attendance is marked for this class & subject today
       const isMarked = todayAttendances.some(att =>
@@ -9724,9 +8918,6 @@ async function openTodayMarkedModal() {
     const activeDt = getActiveAppDateObj();
     const isToday = isActiveAppDateToday();
     const todayDateStr = getActiveAppDateStr();
-    const myEmail = (currentUser?.email || '').trim().toLowerCase();
-    const myName = (currentUser?.name || '').trim().toLowerCase();
-    const isAdmin = currentUser?.role === 'admin';
 
     const attRes = await API.getAttendance(todayDateStr);
     const rawList = (attRes && attRes.data !== undefined) ? attRes.data : attRes;
@@ -9768,7 +8959,6 @@ async function openTodayMarkedModal() {
 
       const total = att.summary?.total || (att.records ? att.records.length : 0);
       const present = att.summary?.present || 0;
-      const absent = att.summary?.absent || 0;
       const pct = att.summary?.percentage !== undefined ? att.summary.percentage : (total > 0 ? Math.round((present / total) * 100) : 0);
 
       return `
@@ -9859,17 +9049,6 @@ function setAuthPortalRole(role) {
   updateAuthModalPortalUI();
 }
 
-// Teacher Share Modal
-function openShareStudentPortalModal() {
-  const modal = document.getElementById('modal-share-student-portal');
-  if (!modal) return;
-  const input = document.getElementById('share-student-portal-url');
-  if (input) {
-    input.value = `${window.location.origin}/?portal=student`;
-  }
-  modal.classList.remove('hidden');
-}
-
 function closeShareStudentPortalModal() {
   const modal = document.getElementById('modal-share-student-portal');
   if (modal) modal.classList.add('hidden');
@@ -9927,10 +9106,8 @@ async function initStudentPortal() {
     // Prompt PWA Install when student enters from browser (not yet standalone)
     maybeShowStudentPwaInstallPrompt();
 
-    // Hide guide and messages button from header in student link / portal
-    const btnGuide = document.getElementById('header-guide-btn');
+    // Hide the messages button from header in student link / portal
     const btnNotif = document.getElementById('header-notif-btn');
-    if (btnGuide) btnGuide.classList.add('hidden');
     if (btnNotif) btnNotif.classList.add('hidden');
 
     // Populate class options in both the registration form and the connect-existing modal
@@ -10480,7 +9657,7 @@ function closeStudentNoticeModal() {
 }
 
 // -------------------------------------------------------------------------
-// 5. PROFILE, CHANGE PASSWORD & FORGOT PASSWORD (OTP) CONTROLLER
+// 5. PROFILE, CHANGE PASSWORD & FORGOT PASSWORD
 // -------------------------------------------------------------------------
 function openStudentChangePasswordModal() {
   const modal = document.getElementById('modal-sp-change-password');
@@ -10498,7 +9675,7 @@ function closeStudentChangePasswordModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-// ---- Forgot Password via Phone OTP ----
+// ---- Forgot password: a code goes to the account's email ----
 function showForgotPasswordAlert(msg, isError = false) {
   const box = document.getElementById('fp-alert');
   if (!box) return;
@@ -10510,123 +9687,63 @@ function showForgotPasswordAlert(msg, isError = false) {
 }
 
 function openForgotPasswordModal() {
-  const modal = document.getElementById('modal-forgot-password-otp');
-  if (!modal) return;
-  resetForgotPasswordStep1();
-  const phoneEl = document.getElementById('fp-phone');
-  const idEl = document.getElementById('fp-identifier');
-  const loginEmail = document.getElementById('login-email')?.value?.trim() || '';
-  if (phoneEl) phoneEl.value = '';
-  if (idEl) idEl.value = loginEmail;
-  const alertEl = document.getElementById('fp-alert');
-  if (alertEl) alertEl.classList.add('hidden');
-  modal.classList.remove('hidden');
+  showForgotPasswordStep(1);
+  document.getElementById('fp-identifier').value = document.getElementById('login-email').value.trim();
+  document.getElementById('modal-forgot-password').classList.remove('hidden');
 }
 
 function closeForgotPasswordModal() {
-  const modal = document.getElementById('modal-forgot-password-otp');
-  if (modal) modal.classList.add('hidden');
+  document.getElementById('modal-forgot-password').classList.add('hidden');
 }
 
-function resetForgotPasswordStep1() {
-  const s1 = document.getElementById('fp-step-1-form');
-  const s2 = document.getElementById('fp-step-2-form');
-  if (s1) s1.classList.remove('hidden');
-  if (s2) s2.classList.add('hidden');
+function showForgotPasswordStep(step) {
+  document.getElementById('fp-alert').classList.add('hidden');
+  document.getElementById('fp-step-1-form').classList.toggle('hidden', step !== 1);
+  document.getElementById('fp-step-2-form').classList.toggle('hidden', step !== 2);
 }
 
-async function handleForgotPasswordRequestOtp(e) {
-  e.preventDefault();
-  const phone = (document.getElementById('fp-phone')?.value || '').replace(/\D/g, '').slice(-10);
-  const identifier = (document.getElementById('fp-identifier')?.value || '').trim();
-  const btn = document.getElementById('fp-send-otp-btn');
-
-  if (!/^\d{10}$/.test(phone)) {
-    showForgotPasswordAlert('Please enter a valid 10-digit phone number.', true);
-    return;
-  }
-
-  const orig = btn ? btn.innerHTML : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Sending OTP...';
-  }
-
+// Runs one step with its button disabled, and shows what went wrong in the sheet
+async function runForgotPasswordStep(buttonId, busyText, action) {
+  const btn = document.getElementById(buttonId);
+  const label = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = busyText;
   try {
-    const res = await API.requestForgotPasswordOtp(phone, identifier);
-    if (res.success) {
-      const s1 = document.getElementById('fp-step-1-form');
-      const s2 = document.getElementById('fp-step-2-form');
-      const info = document.getElementById('fp-otp-info');
-      const alertEl = document.getElementById('fp-alert');
-      if (alertEl) alertEl.classList.add('hidden');
-      if (s1) s1.classList.add('hidden');
-      if (s2) s2.classList.remove('hidden');
-      if (info) {
-        info.innerHTML = `OTP sent to <b>${escapeHtml(res.maskedPhone || phone)}</b>${res.accountHint ? ` for account <b>${escapeHtml(res.accountHint)}</b>` : ''}. Valid for 5 minutes.`;
-      }
-      const otpIn = document.getElementById('fp-otp-input');
-      if (otpIn) {
-        otpIn.value = '';
-        otpIn.focus();
-      }
-    } else {
-      showForgotPasswordAlert(res.message || 'Could not send OTP', true);
-    }
+    await action();
   } catch (err) {
-    showForgotPasswordAlert(err.message || 'Failed to request OTP', true);
+    showForgotPasswordAlert(err.message || 'Something went wrong. Please try again.', true);
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = orig;
-    }
+    btn.disabled = false;
+    btn.innerHTML = label;
   }
+}
+
+async function handleForgotPasswordRequest(e) {
+  e.preventDefault();
+  await runForgotPasswordStep('fp-send-btn', 'Sending...', async () => {
+    const res = await API.requestPasswordCode(document.getElementById('fp-identifier').value.trim());
+    showForgotPasswordStep(2);
+    document.getElementById('fp-info').innerHTML = `<span>The code was sent to</span> <b data-no-i18n>${escapeHtml(res.sentTo)}</b><br><span>It works for 10 minutes. If you do not see it, look in Spam.</span>`;
+    for (const id of ['fp-code', 'fp-new-password', 'fp-confirm-password']) document.getElementById(id).value = '';
+    document.getElementById('fp-code').focus();
+  });
 }
 
 async function handleForgotPasswordResetSubmit(e) {
   e.preventDefault();
-  const phone = (document.getElementById('fp-phone')?.value || '').replace(/\D/g, '').slice(-10);
-  const identifier = (document.getElementById('fp-identifier')?.value || '').trim();
-  const otp = (document.getElementById('fp-otp-input')?.value || '').trim();
-  const newPw = document.getElementById('fp-new-password')?.value || '';
-  const confirmPw = document.getElementById('fp-confirm-password')?.value || '';
-  const btn = document.getElementById('fp-reset-btn');
-
-  if (!/^\d{6}$/.test(otp)) {
-    showForgotPasswordAlert('Please enter the 6-digit OTP.', true);
-    return;
-  }
-  if (newPw.length < 6) {
-    showForgotPasswordAlert('Password must be at least 6 characters long.', true);
-    return;
-  }
-  if (newPw !== confirmPw) {
+  const newPassword = document.getElementById('fp-new-password').value;
+  if (newPassword !== document.getElementById('fp-confirm-password').value) {
     showForgotPasswordAlert('Passwords do not match.', true);
     return;
   }
-
-  const orig = btn ? btn.innerHTML : '';
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'Resetting...';
-  }
-
-  try {
-    const res = await API.resetPasswordWithOtp(phone, identifier, otp, newPw);
-    if (res.success) {
-      showToast(res.message || 'Password reset successfully!');
-      closeForgotPasswordModal();
-    } else {
-      showForgotPasswordAlert(res.message || 'Invalid or expired OTP', true);
-    }
-  } catch (err) {
-    showForgotPasswordAlert(err.message || 'Password reset failed', true);
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = orig;
-    }
-  }
+  await runForgotPasswordStep('fp-reset-btn', 'Changing...', async () => {
+    const identifier = document.getElementById('fp-identifier').value.trim();
+    const res = await API.resetPasswordWithCode(identifier, document.getElementById('fp-code').value.trim(), newPassword);
+    closeForgotPasswordModal();
+    showToast(res.message);
+    document.getElementById('login-email').value = identifier;
+    document.getElementById('login-password').value = '';
+  });
 }
 
 async function handleStudentPasswordChange(e) {
@@ -10870,8 +9987,7 @@ function openApproveOutcomerModal(id) {
 
   const rollInput = document.getElementById('aom-roll');
   if (rollInput) {
-    const selectedCls = classSelect ? classSelect.value : student.class;
-    rollInput.value = getNextRollForClassLocal(selectedCls);
+    rollInput.value = rollForOutcomer(student, classSelect ? classSelect.value : student.class);
     applyRollInputPermission('aom-roll');
   }
   const idInput = document.getElementById('aom-id');
@@ -10907,11 +10023,18 @@ function openApproveOutcomerModal(id) {
   modal.classList.remove('hidden');
 }
 
+// The roll number given with the form stays, unless the class changes or another student has it
+function rollForOutcomer(student, className) {
+  const free = Number(student?.roll) > 0 && isClassEqual(student.class, className) && !(cachedAllStudents || []).some(s =>
+    String(s._id) !== String(student._id) && isClassEqual(s.class, className) && Number(s.roll) === Number(student.roll));
+  return free ? student.roll : getNextRollForClassLocal(className);
+}
+
 function handleApproveOutcomerClassChanged() {
   const classSelect = document.getElementById('aom-class-select');
   const rollInput = document.getElementById('aom-roll');
   if (!classSelect || !rollInput) return;
-  rollInput.value = getNextRollForClassLocal(classSelect.value);
+  rollInput.value = rollForOutcomer(currentOutcomersList.find(s => String(s._id) === String(currentApproveOutcomerId)), classSelect.value);
   applyRollInputPermission('aom-roll');
 }
 
@@ -11261,10 +10384,6 @@ async function deleteAdminEvent(id) {
 // =========================================================================
 function openAnnouncementsBoardModal() {
   switchHubSection('announcements');
-}
-
-function closeAnnouncementsBoard() {
-  closeCommunicationsHub();
 }
 
 // =========================================================================

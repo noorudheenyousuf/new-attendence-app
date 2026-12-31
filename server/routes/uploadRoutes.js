@@ -4,26 +4,21 @@ const multer = require('multer');
 const path = require('path');
 const fs = require('fs');
 const authMiddleware = require('../middleware/auth');
-const { createRateLimiter } = require('../middleware/rateLimit');
+const { createRateLimiter, accountKey } = require('../middleware/rateLimit');
 const uploadService = require('../services/uploadService');
 
 const ALLOWED_EXTENSIONS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
 const ALLOWED_FOLDERS = new Set(['students', 'avatars', 'logos', 'branding', 'general']);
-const ALLOWED_REMOTE_IMAGE_HOSTS = new Set([
-  'res.cloudinary.com',
-  'images.unsplash.com',
-  'lh3.googleusercontent.com'
-]);
-
 const publicPhotoRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 1000,
   message: 'Too many photo uploads from this device. Please wait a few minutes and try again.'
 });
 const authPhotoRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
   max: 60,
-  message: 'Too many upload requests. Please wait a few minutes and try again.'
+  message: 'Too many upload requests. Please wait a few minutes and try again.',
+  keyOf: accountKey
 });
 const MAX_PROXY_BYTES = 15 * 1024 * 1024; // 15MB hard cap for download-proxy
 
@@ -43,21 +38,6 @@ const upload = multer({
       cb(new Error('Only image files (JPEG, PNG, WEBP) are allowed'), false);
     }
   }
-});
-
-/**
- * GET /api/upload/status
- * Check which storage provider is currently active
- */
-router.get('/status', (req, res) => {
-  const isCloud = uploadService.isCloudinaryConfigured();
-  res.json({
-    success: true,
-    provider: isCloud ? 'cloudinary' : 'local',
-    message: isCloud
-      ? 'Cloudinary external cloud storage active'
-      : 'Local disk storage fallback active (/uploads)'
-  });
 });
 
 /**

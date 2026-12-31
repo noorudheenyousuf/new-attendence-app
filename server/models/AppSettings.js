@@ -16,11 +16,6 @@ const appSettingsSchema = new mongoose.Schema({
     default: '/icons/mamba-logo.png',
     trim: true
   },
-  headerActionButton: {
-    type: String,
-    enum: ['guide', 'theme', 'language'],
-    default: 'theme'
-  },
   allowNonAdminEditDelete: {
     type: Boolean,
     default: false
@@ -32,18 +27,6 @@ const appSettingsSchema = new mongoose.Schema({
   allowStudentDetailsPrint: {
     type: Boolean,
     default: true
-  },
-  showAnnouncementsOnDashboard: {
-    type: Boolean,
-    default: true
-  },
-  showEventsOnDashboard: {
-    type: Boolean,
-    default: true
-  },
-  studentFormFields: {
-    type: Array,
-    default: []
   },
   // First class of the course that ends with Class 10 (reports can show the whole course together)
   juniorCourseStart: {

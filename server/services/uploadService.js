@@ -102,8 +102,9 @@ async function uploadImage(fileBuffer, folder = 'students', originalExt = '.jpg'
         uploadStream.end(buf);
       });
     } catch (err) {
+      // Not kept on the server's own disk instead: that is wiped at every restart, and the photo would vanish later
       console.error('[Cloudinary Upload Error]', err);
-      // Fall through to local fallback if Cloudinary call fails
+      throw new Error('The photo could not be saved. Please try again in a moment.');
     }
   }
 

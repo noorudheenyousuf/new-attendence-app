@@ -3,13 +3,11 @@ const router = express.Router();
 const Student = require('../models/Student');
 const User = require('../models/User');
 const Attendance = require('../models/Attendance');
-const Class = require('../models/Class');
 const Timetable = require('../models/Timetable');
 const Announcement = require('../models/Announcement');
 const Event = require('../models/Event');
 const ActivityLog = require('../models/ActivityLog');
 const Subject = require('../models/Subject');
-const LeaveRequest = require('../models/LeaveRequest');
 const AppSettings = require('../models/AppSettings');
 const bcrypt = require('bcryptjs');
 const { attendancePercent } = require('../utils/attendancePercent');
@@ -552,7 +550,7 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
       isPrivate: false
     });
 
-    // Link User to student & sync primary phone for OTP password recovery
+    // Link the account to the student and keep a phone number on it
     req.user.studentRef = student._id;
     if (name) req.user.name = String(name).trim();
     if (photoUrl && safeStudentPhoto !== 'default_avatar.jpg') req.user.avatarUrl = safeStudentPhoto;
@@ -584,75 +582,6 @@ router.post('/submit-details', authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error('[StudentPortal Submit Error]', error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// @route   PUT/POST /api/student-portal/update-details
-// @desc    Disabled: Students are not allowed to edit their details
-router.post('/update-details', authMiddleware, (req, res) => {
-  return res.status(403).json({
-    success: false,
-    message: 'Students cannot edit their details. Please contact your teacher or administrator.'
-  });
-});
-router.put('/update-details', authMiddleware, (req, res) => {
-  return res.status(403).json({
-    success: false,
-    message: 'Students cannot edit their details. Please contact your teacher or administrator.'
-  });
-});
-
-// @route   GET /api/student-portal/timetable
-// @desc    Get timetable slots for current student's class
-router.get('/timetable', authMiddleware, async (req, res) => {
-  try {
-    const student = await findLinkedStudent(req.user);
-    if (!student || !student.class) {
-      return res.json({ success: true, data: [], message: 'Student is not assigned to a class yet' });
-    }
-
-    const { day } = req.query;
-    const andConditions = [{ class: caseInsensitiveRegex(student.class) }];
-
-    if (day && typeof day === 'string' && day !== 'all') {
-      const cleanDay = String(day).trim();
-      const escapedDay = cleanDay.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      andConditions.push({
-        $or: [
-          { day: cleanDay },
-          { day: 'All Days' },
-          { day: { $regex: new RegExp('\\b' + escapedDay + '\\b', 'i') } },
-          { days: cleanDay },
-          { days: 'All Days' }
-        ]
-      });
-    }
-
-    const slots = await Timetable.find({ $and: andConditions }).sort({ order: 1, createdAt: 1 }).lean();
-
-    // Fetch teacher names for slots
-    const teacherEmails = [...new Set(slots.map(s => (s.teacherEmail || '').toLowerCase()).filter(Boolean))];
-    const teachers = await User.find({ email: { $in: teacherEmails } }).select('email name avatarUrl').lean();
-    const teacherMap = {};
-    teachers.forEach(t => { teacherMap[t.email.toLowerCase()] = t; });
-
-    const enrichedSlots = slots.map(s => {
-      const teacher = teacherMap[(s.teacherEmail || '').toLowerCase()];
-      return {
-        ...s,
-        teacherName: teacher ? teacher.name : (s.teacherEmail || 'Teacher'),
-        teacherAvatar: teacher ? teacher.avatarUrl : ''
-      };
-    });
-
-    res.json({
-      success: true,
-      class: student.class,
-      data: enrichedSlots
-    });
-  } catch (error) {
-    console.error('[StudentPortal Timetable Error]', error);
     res.status(500).json({ success: false, message: error.message });
   }
 });
@@ -959,99 +888,6 @@ router.get('/attendance-calendar', authMiddleware, async (req, res) => {
     });
   } catch (error) {
     console.error('[StudentPortal Calendar Error]', error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// @route   GET /api/student-portal/leave-requests
-// @desc    Get student's leave requests
-router.get('/leave-requests', authMiddleware, async (req, res) => {
-  try {
-    const student = await findLinkedStudent(req.user);
-    if (!student) {
-      return res.json({ success: true, requests: [] });
-    }
-
-    const requests = await LeaveRequest.find({
-      studentId: student.studentId
-    }).sort({ createdAt: -1 }).limit(50).lean();
-
-    res.json({
-      success: true,
-      requests
-    });
-  } catch (error) {
-    console.error('[StudentPortal LeaveRequests Error]', error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// @route   POST /api/student-portal/leave-requests
-// @desc    Submit a leave request
-router.post('/leave-requests', authMiddleware, async (req, res) => {
-  try {
-    const student = await findLinkedStudent(req.user);
-    if (!student) {
-      return res.status(400).json({ success: false, message: 'Student profile not found. Please register first.' });
-    }
-
-    const { fromDate, toDate, reason } = req.body;
-    if (!fromDate || !toDate || !reason || !String(reason).trim()) {
-      return res.status(400).json({ success: false, message: 'From Date, To Date, and Reason are required' });
-    }
-
-    if (!isIsoDate(fromDate) || !isIsoDate(toDate) || fromDate > toDate) {
-      return res.status(400).json({ success: false, message: 'Please choose valid leave dates. The end date cannot be before the start date.' });
-    }
-
-    const leave = await LeaveRequest.create({
-      studentId: student.studentId,
-      studentRef: student._id,
-      userId: req.user._id,
-      studentName: student.name,
-      class: student.class,
-      roll: student.roll || 1,
-      fromDate: String(fromDate).trim(),
-      toDate: String(toDate).trim(),
-      reason: String(reason).trim(),
-      status: 'pending'
-    });
-
-    res.status(201).json({
-      success: true,
-      message: 'Leave request submitted successfully. It will be reviewed by your teacher.',
-      data: leave
-    });
-  } catch (error) {
-    console.error('[StudentPortal Submit Leave Error]', error);
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// @route   GET /api/student-portal/materials
-// @desc    Get study materials (with clean empty state)
-router.get('/materials', authMiddleware, async (req, res) => {
-  try {
-    res.json({
-      success: true,
-      materials: [],
-      message: 'No study materials published yet for your class.'
-    });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
-// @route   GET /api/student-portal/exam-results
-// @desc    Get examination results (with clean empty state)
-router.get('/exam-results', authMiddleware, async (req, res) => {
-  try {
-    res.json({
-      success: true,
-      exams: [],
-      message: 'No examination results published yet for your class.'
-    });
-  } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
 });

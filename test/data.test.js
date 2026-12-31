@@ -210,12 +210,6 @@ test('teachers cannot edit a message by sharing the sender display name', async 
   await teacher.as.delete(`/api/messages/${m._id}`).expect(403);
 });
 
-test('the language header button can be saved', async () => {
-  const admin = await makeUser('admin', 'Admin');
-  const res = await admin.as.put('/api/admin/settings').send({ headerActionButton: 'language' }).expect(200);
-  assert.equal(res.body.data.headerActionButton, 'language');
-});
-
 test('teacher edits still work when the setting allows them', async () => {
   await allowTeacherEdits();
   const teacher = await makeUser('teacher', 'Teacher One');
@@ -240,15 +234,6 @@ test('the id audit reports first and repairs only when asked', async () => {
   assert.equal((await Student.findOne({ name: 'Second' })).studentId, 2001);
   assert.equal((await Attendance.findOne().lean()).records[0].studentId, 2000);
   assert.deepEqual(await audit({ log }), { asText: 0, shared: 0 });
-});
-
-test('leave requests need real dates in the right order', async () => {
-  const login = await makeUser('student', 'Login');
-  await student({ userId: login.user._id });
-  const send = (fromDate, toDate) => login.as.post('/api/student-portal/leave-requests').send({ fromDate, toDate, reason: 'Fever' });
-  assert.equal((await send('2026-02-31', '2026-03-01')).status, 400);
-  assert.equal((await send('2026-03-02', '2026-03-01')).status, 400);
-  assert.equal((await send('2026-03-01', '2026-03-02')).status, 201);
 });
 
 test('class subjects without a record are created once, and reading subjects writes nothing', async () => {

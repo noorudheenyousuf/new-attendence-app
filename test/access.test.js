@@ -180,6 +180,25 @@ test('form links expire and cannot change school-managed fields', async () => {
   }
 });
 
+test('approving a form keeps the roll number it was given', async () => {
+  const admin = await makeUser('admin', 'Admin');
+  const form = (name, roll) => student({ name, roll, studentId: 7000 + roll, registrationStatus: 'pending' });
+  const approve = async (s, cls) => (await admin.as.put(`/api/students/outcomers/${s._id}/approve`).send({ class: cls }).expect(200),
+  (await Student.findById(s._id)).roll);
+  const first = await form('Asha', 10);
+  const second = await form('Bina', 11);
+  assert.equal(await approve(first, 'Class 10'), 10);
+  assert.equal(await approve(second, 'Class 9'), 1);
+});
+
+test('notices and events need a sign-in', async () => {
+  const teacher = await makeUser('teacher', 'Teacher One');
+  for (const url of ['/api/announcements', '/api/events']) {
+    await request(app).get(url).expect(401);
+    await teacher.as.get(url).expect(200);
+  }
+});
+
 test('teachers see only their own activity and no snapshots', async () => {
   const teacher = await makeUser('teacher', 'Teacher One');
   const admin = await makeUser('admin', 'Admin');

@@ -22,9 +22,10 @@ async function canModifyPublicStudent(user) {
   return Boolean(settings && settings.allowNonAdminEditDelete);
 }
 
+// A whole school can fill in the form on one Wi-Fi
 const publicSubmitRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 15,
+  max: 1000,
   message: 'Too many registration submissions from this device. Please wait a few minutes and try again.'
 });
 
@@ -638,7 +639,16 @@ router.put('/outcomers/:id/approve', authMiddleware, async (req, res) => {
     if (isAdmin && roll !== undefined && roll !== null && String(roll).trim() !== '') {
       student.roll = Number(roll);
     } else {
-      student.roll = await getNextRollForClass(student.class, { isPrivate: { $ne: true } });
+      // The student already holds a roll number here; it only changes when the class does or someone else has it
+      const others = { _id: { $ne: student._id }, isPrivate: { $ne: true } };
+      const keepsRoll = student.roll > 0 && !student.isModified('class') && !await Student.exists({
+        ...others,
+        class: caseInsensitiveRegex(student.class),
+        roll: student.roll,
+        registrationStatus: { $ne: 'rejected' },
+        lifecycleStatus: { $nin: ['alumni', 'tc'] }
+      });
+      if (!keepsRoll) student.roll = await getNextRollForClass(student.class, others);
     }
 
     if (isAdmin && studentId) {
