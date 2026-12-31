@@ -16,7 +16,7 @@ test('students and staff can only sign in on their own page', async () => {
   await makeUser('teacher', 'Sir', { password });
 
   assert.equal(maxAge(await login('kid@example.test', 'secret123', 'student').expect(200)), 400 * 86400);
-  assert.equal(maxAge(await login('sir@example.test', 'secret123', 'staff').expect(200)), 7 * 86400);
+  assert.equal(maxAge(await login('sir@example.test', 'secret123', 'staff').expect(200)), 30 * 86400);
   for (const [email, portal] of [['kid@example.test', 'staff'], ['sir@example.test', 'student']]) {
     const res = await login(email, 'secret123', portal).expect(403);
     assert.equal(res.body.code, 'WRONG_PORTAL');
@@ -46,14 +46,15 @@ test('forty students can sign in from one address', async () => {
   for (let i = 0; i < 40; i++) await login(`kid${i}@example.test`, 'secret123', 'student').expect(200);
 });
 
-test('opening the app renews an older student session but not a fresh or staff one', async () => {
+test('opening the app renews an older session but not a fresh one', async () => {
   const kid = await makeUser('student', 'Kid');
   const sir = await makeUser('teacher', 'Sir');
   const me = (u, days) => request(app).get('/api/auth/me').set('Authorization',
     `Bearer ${jwt.sign({ id: u.user._id, role: u.user.role }, process.env.JWT_SECRET, { expiresIn: days * 86400 })}`).expect(200);
   assert.equal(maxAge(await me(kid, 5)), 400 * 86400);
   assert.equal((await me(kid, 400)).headers['set-cookie'], undefined);
-  assert.equal((await me(sir, 5)).headers['set-cookie'], undefined);
+  assert.equal(maxAge(await me(sir, 5)), 30 * 86400);
+  assert.equal((await me(sir, 30)).headers['set-cookie'], undefined);
 });
 
 test('birthdays cannot be guessed, even from many accounts', async () => {
@@ -68,4 +69,15 @@ test('the app installed from the student page opens the student page', async () 
   const start = async url => (await request(app).get(url).expect(200)).body.start_url;
   assert.equal(await start('/manifest.json?v=1&portal=student'), '/?portal=student');
   assert.equal(await start('/manifest.json'), '/');
+});
+
+test('an admin password reset signs a lost phone out at once', async () => {
+  const admin = await makeUser('admin', 'Head');
+  const password = await bcrypt.hash('secret123', 4);
+  const { user } = await makeUser('teacher', 'Sir', { password });
+  const old = jwt.sign({ id: user._id, role: 'teacher', iat: Math.floor(Date.now() / 1000) - 60 }, process.env.JWT_SECRET, { expiresIn: '30d' });
+  const open = () => request(app).get('/api/auth/me').set('Authorization', `Bearer ${old}`);
+  await open().expect(200);
+  await admin.as.put(`/api/admin/accounts/${user._id}/reset-password`).expect(200);
+  await open().expect(401);
 });

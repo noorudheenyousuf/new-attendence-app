@@ -4,8 +4,9 @@ const EPHEMERAL_DEV_SECRET = crypto.randomBytes(48).toString('hex');
 const AUTH_COOKIE_NAME = 'registerly_sid';
 const jwt = require('jsonwebtoken');
 const DAY_SEC = 24 * 60 * 60;
-const JWT_MAX_AGE_SEC = 7 * DAY_SEC; // staff
-// Browsers keep a cookie for at most 400 days. It is renewed whenever the app opens, so students stay signed in.
+// Sessions are renewed whenever the app opens, so these count from the last use.
+const JWT_MAX_AGE_SEC = 30 * DAY_SEC; // staff
+// The longest a browser keeps a cookie
 const STUDENT_MAX_AGE_SEC = 400 * DAY_SEC;
 
 const sessionSeconds = user => (user.role === 'student' ? STUDENT_MAX_AGE_SEC : JWT_MAX_AGE_SEC);
@@ -69,10 +70,10 @@ function signSession(user) {
   );
 }
 
-// Gives a student a fresh full-length session, at most once a day
-function renewStudentSession(res, req, user) {
-  if (user.role !== 'student' || !req.sessionExpires) return;
-  if (req.sessionExpires - Date.now() / 1000 > STUDENT_MAX_AGE_SEC - DAY_SEC) return;
+// Gives a fresh full-length session, at most once a day
+function renewSession(res, req, user) {
+  if (!req.sessionExpires) return;
+  if (req.sessionExpires - Date.now() / 1000 > sessionSeconds(user) - DAY_SEC) return;
   setAuthCookie(res, req, signSession(user), user);
 }
 
@@ -110,7 +111,7 @@ module.exports = {
   JWT_MAX_AGE_SEC,
   parseCookies,
   signSession,
-  renewStudentSession,
+  renewSession,
   setAuthCookie,
   clearAuthCookie
 };

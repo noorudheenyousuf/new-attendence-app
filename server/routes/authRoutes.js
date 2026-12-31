@@ -12,7 +12,7 @@ const AppSettings = require('../models/AppSettings');
 const Student = require('../models/Student');
 const authMiddleware = require('../middleware/auth');
 const { createRateLimiter, accountKey } = require('../middleware/rateLimit');
-const { signSession, renewStudentSession, setAuthCookie, clearAuthCookie } = require('../config/jwt');
+const { signSession, renewSession, setAuthCookie, clearAuthCookie } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
 const { generateOtp, hashOtp, verifyOtpHash, maskPhone, maskAccountHint, sendOtpSms } = require('../services/otpService');
 
@@ -510,7 +510,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
-    renewStudentSession(res, req, user);
+    renewSession(res, req, user);
     const allSubjects = await Subject.find({}).lean();
     const allClasses = await Class.find({}).lean();
     const normName = (user.name || '').trim().toLowerCase();
