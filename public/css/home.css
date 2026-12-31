@@ -151,6 +151,13 @@ html { font-family: 'Plus Jakarta Sans App', 'Noto Sans Malayalam App', system-u
 .home-picks button { padding: 11px 0; border-radius: 14px; background: var(--bg-page); font-size: 14px; font-weight: 800; }
 .home-picks button.on { color: #fff; background: linear-gradient(120deg, #0b3b40, #168a7a); }
 
+/* The app always fills exactly the part of the screen that can be seen, so the bottom bar never slides under
+   the edge; js/app.js sets --app-h when the browser reports a page taller than that */
+@media screen {
+  html { height: 100%; overflow: hidden; }
+  #app-body { position: fixed; inset: 0; width: 100%; height: var(--app-h, 100%); }
+}
+
 /* ---------------- Floating bottom navigation: only the open page shows its name ---------------- */
 #app-bottom-nav:not(.hidden), #student-bottom-nav:not(.hidden) { justify-content: space-between; margin: 0 14px calc(14px + env(safe-area-inset-bottom)); padding: 8px; border: 0; border-radius: 26px; position: relative; isolation: isolate; background: none; box-shadow: none; }
 :is(#app-bottom-nav, #student-bottom-nav)::before { content: ''; position: absolute; z-index: -1; inset: 0; border-radius: 28px; background: var(--card-bg); box-shadow: 0 10px 26px -12px rgba(4,24,28,.55); }
@@ -180,7 +187,10 @@ html, body { background-color: #08262d; }
 .glass > div:first-child:not(.p-5, .p-6, .p-4)::before { margin-top: 10px !important; margin-bottom: 0 !important; }
 .glass > div > .absolute.pointer-events-none { display: none; }
 @keyframes glass-up { from { transform: translateY(100%); } }
-@media (prefers-reduced-motion: reduce) { .glass.glass > div:first-child { animation: none !important; } }
+/* The calendar rises only a little, slowly, while it fades in */
+#home-sheet.cal-sheet.cal-sheet > .home-sheet-panel { animation: cal-rise .45s cubic-bezier(.22, 1, .36, 1) !important; }
+@keyframes cal-rise { from { transform: translateY(48px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .glass.glass > div:first-child, #home-sheet.cal-sheet.cal-sheet > .home-sheet-panel { animation: none !important; } }
 @media (min-width: 1024px) { .glass.glass > div.mobile-bottom-sheet:first-child:not(.lg\:max-w-lg) { max-width: 52rem; } }
 .glass .home-grab, .glass .mobile-bottom-sheet > .rounded-full:first-child { background: rgba(255,255,255,.3); }
 
