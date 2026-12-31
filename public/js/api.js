@@ -6,8 +6,9 @@ const API = {
     return localStorage.getItem('registerly_token');
   },
 
+  // iPhones may clear localStorage while the sign-in cookie is still good, so only a real sign-out counts as signed out
   hasSession() {
-    return Boolean(localStorage.getItem('registerly_auth_active') === '1' || localStorage.getItem('registerly_token'));
+    return localStorage.getItem('registerly_signed_out') !== '1';
   },
 
   setToken(token) {
@@ -15,10 +16,12 @@ const API = {
       // Auth is backed by an HttpOnly SameSite=Lax cookie set by the server; avoid persisting raw JWTs in localStorage
       localStorage.removeItem('registerly_token');
       localStorage.setItem('registerly_auth_active', '1');
+      localStorage.removeItem('registerly_signed_out');
     } else {
       localStorage.removeItem('registerly_token');
       localStorage.removeItem('registerly_auth_active');
-      fetch(`${this.baseUrl}/auth/logout`, { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+      localStorage.setItem('registerly_signed_out', '1');
+      fetch(`${this.baseUrl}/auth/logout`, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
     }
   },
 
@@ -56,6 +59,7 @@ const API = {
       ? 'This file is too large.'
       : 'The server is not responding properly. Please try again in a moment.'));
     error.status = response.status;
+    error.code = data && data.code;
     if (response.status === 401 && !endpoint.startsWith('/auth/')) {
       window.dispatchEvent(new Event('registerly:session-expired'));
     }

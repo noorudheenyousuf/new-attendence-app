@@ -12,20 +12,36 @@ const Subject = require('../models/Subject');
 const LeaveRequest = require('../models/LeaveRequest');
 const AppSettings = require('../models/AppSettings');
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const { attendancePercent } = require('../utils/attendancePercent');
 const authMiddleware = require('../middleware/auth');
-const { createRateLimiter } = require('../middleware/rateLimit');
-const { getJwtSecret, setAuthCookie } = require('../config/jwt');
+const { createRateLimiter, accountKey } = require('../middleware/rateLimit');
+const { signSession, setAuthCookie } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
 const { todayIso, weekdayName, isIsoDate } = require('../utils/dateHelper');
 
 const linkExistingRateLimit = createRateLimiter({
+  keyOf: accountKey,
   windowMs: 15 * 60 * 1000,
   max: 10,
   message: 'Too many verification attempts. Please wait 15 minutes and try again.'
 });
+// Wrong birthday/phone answers per student profile, whoever sends them: 10 a day. A Connect Code still works after that.
+const wrongProofs = new Map();
+const PROOF_TRIES = 10;
+const PROOF_WAIT_MS = 24 * 60 * 60 * 1000;
+function proofsUsedUp(studentId) {
+  const entry = wrongProofs.get(studentId);
+  if (entry && Date.now() > entry.resetAt) wrongProofs.delete(studentId);
+  return Boolean(entry && Date.now() <= entry.resetAt && entry.count >= PROOF_TRIES);
+}
+function countWrongProof(studentId) {
+  const entry = wrongProofs.get(studentId) || { count: 0, resetAt: Date.now() + PROOF_WAIT_MS };
+  entry.count += 1;
+  wrongProofs.set(studentId, entry);
+}
+
 const studentPasswordRateLimit = createRateLimiter({
+  keyOf: accountKey,
   windowMs: 15 * 60 * 1000,
   max: 15,
   message: 'Too many password change attempts. Please wait 15 minutes and try again.'
@@ -245,6 +261,13 @@ router.post('/link-existing', authMiddleware, linkExistingRateLimit, async (req,
         });
       }
 
+      if (proofsUsedUp(targetStudent.id)) {
+        return res.status(429).json({
+          success: false,
+          message: 'Too many wrong answers for this student today. Please ask your teacher for a Connect Code.'
+        });
+      }
+
       const requiresPhone = isHigherClassForPhone(targetStudent.class);
       const cleanDob = String(verifyDob || '').trim();
       const cleanPhone = String(verifyPhone || '').replace(/\D/g, '').slice(-10);
@@ -271,7 +294,8 @@ router.post('/link-existing', authMiddleware, linkExistingRateLimit, async (req,
           });
         }
         if (!phoneMatches) {
-          return res.status(401).json({
+          countWrongProof(targetStudent.id);
+          return res.status(400).json({
             success: false,
             message: 'Verification failed. Mobile number does not match our records. Please ask your teacher for a Connect Code.'
           });
@@ -286,7 +310,8 @@ router.post('/link-existing', authMiddleware, linkExistingRateLimit, async (req,
             });
           }
           if (!dobMatches) {
-            return res.status(401).json({
+            countWrongProof(targetStudent.id);
+            return res.status(400).json({
               success: false,
               message: 'Verification failed. Date of Birth does not match our records. Please check or ask your teacher for a Connect Code.'
             });
@@ -294,6 +319,7 @@ router.post('/link-existing', authMiddleware, linkExistingRateLimit, async (req,
         } else if (storedPhones.length > 0 && phoneMatches) {
           // Allowed fallback when DOB wasn't recorded by teacher
         } else {
+          countWrongProof(targetStudent.id);
           return res.status(400).json({
             success: false,
             message: 'Your Date of Birth is not saved on your profile yet. Please ask your teacher for a 6-digit Connect Code.'
@@ -1059,12 +1085,8 @@ router.put('/change-password', authMiddleware, studentPasswordRateLimit, async (
     user.passwordChangedAt = new Date();
     await user.save();
 
-    const freshToken = jwt.sign(
-      { id: user._id, role: user.role, email: user.email },
-      getJwtSecret(),
-      { algorithm: 'HS256', expiresIn: '7d' }
-    );
-    setAuthCookie(res, req, freshToken);
+    const freshToken = signSession(user);
+    setAuthCookie(res, req, freshToken, user);
 
     res.json({ success: true, message: 'Password updated successfully', token: freshToken });
   } catch (error) {

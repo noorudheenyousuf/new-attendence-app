@@ -846,7 +846,7 @@
           </span>
           <h3 class="text-lg font-black text-[var(--text-main)] leading-snug">Install Student App</h3>
           <p id="sp-pwa-install-desc" class="text-xs text-[var(--text-sub)] leading-relaxed">
-            Install the Students App on your home screen for fast access to your ID card, timetable, and attendance.
+            Install the Students App on your home screen for fast access to your ID card, notices, and attendance.
           </p>
         </div>
 
@@ -2042,7 +2042,7 @@
           </div>
           <div>
             <h2 id="auth-app-name" class="text-lg sm:text-xl font-black text-[var(--text-main)] leading-tight tracking-wide">MAMBA HAJAR APP</h2>
-            <p class="text-xs text-[var(--text-sub)] font-medium">School Attendance & Management</p>
+            <p id="auth-modal-title" class="text-sm text-[#12796f] dark:text-cyan-400 font-bold">Teacher sign in</p>
           </div>
         </div>
         <button id="auth-close-btn" onclick="closeAuthModal()" class="w-8 h-8 rounded-full bg-[var(--bg-page)] text-[var(--text-sub)] hover:text-[var(--text-main)] flex items-center justify-center transition" aria-label="Close">
@@ -2125,7 +2125,7 @@
 
 
         <button type="submit" id="btn-signin-submit" class="touch-btn w-full custom-gradient-btn font-black text-sm rounded-2xl shadow-md flex items-center justify-center gap-2 active:scale-98 transition">
-          <span>Sign In to REGISTERLY</span>
+          <span>Sign In</span>
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
         </button>
       </form>
@@ -2136,7 +2136,7 @@
           <label for="register-name" class="block text-xs font-bold text-[var(--text-main)] mb-1">Full Name</label>
           <div class="relative">
             <svg class="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-sub)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-            <input type="text" id="register-name" required placeholder="e.g. Prof. Alan Walker" class="touch-input w-full rounded-xl pl-10 pr-3 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#12796f] focus:outline-none shadow-sm">
+            <input type="text" id="register-name" required placeholder="Full name" class="touch-input w-full rounded-xl pl-10 pr-3 text-xs sm:text-sm font-bold bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 text-slate-800 dark:text-slate-100 placeholder:text-slate-400 focus:ring-2 focus:ring-[#12796f] focus:outline-none shadow-sm">
           </div>
         </div>
 
@@ -4065,9 +4065,9 @@
   </div>
 
   <!-- SCRIPTS -->
-  <script src="/js/i18n.js?v=13"></script>
-  <script src="/js/api.js?v=5"></script>
-  <script src="/js/app.js?v=46"></script>
+  <script src="/js/i18n.js?v=14"></script>
+  <script src="/js/api.js?v=6"></script>
+  <script src="/js/app.js?v=47"></script>
   <script src="/js/home.js?v=30"></script>
   <script src="/js/pages.js?v=6"></script>
   <script src="/js/student.js?v=1"></script>

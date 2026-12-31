@@ -232,6 +232,14 @@ const APP_TRANSLATIONS = {
 // Exact English text -> Malayalam. A trailing "*", ":", "!", "." or "..." is handled by translatePhraseML().
 const APP_PHRASES_ML = {
   // Student app
+  "Student sign in": "കുട്ടികളുടെ ലോഗിൻ",
+  "Teacher sign in": "അധ്യാപകരുടെ ലോഗിൻ",
+  "Student page": "കുട്ടികളുടെ പേജ്",
+  "Teacher page": "അധ്യാപകരുടെ പേജ്",
+  "This is a teacher account. Please sign in on the teacher page.": "ഇത് അധ്യാപകരുടെ അക്കൗണ്ടാണ്. അധ്യാപകരുടെ പേജിൽ ലോഗിൻ ചെയ്യുക.",
+  "This is a student account. Please sign in on the student page.": "ഇത് കുട്ടിയുടെ അക്കൗണ്ടാണ്. കുട്ടികളുടെ പേജിൽ ലോഗിൻ ചെയ്യുക.",
+  "Wrong password entered 10 times. Please wait 15 minutes, or ask your school for a new password.": "10 തവണ പാസ്‌വേഡ് തെറ്റി. 15 മിനിറ്റ് കാത്തിരിക്കുക, അല്ലെങ്കിൽ സ്കൂളിൽ നിന്ന് പുതിയ പാസ്‌വേഡ് വാങ്ങുക.",
+  "Too many wrong answers for this student today. Please ask your teacher for a Connect Code.": "ഇന്ന് പലതവണ തെറ്റി. അധ്യാപകരോട് കണക്ട് കോഡ് ചോദിക്കുക.",
   "Submitted": "അയച്ചു",
   "Verified": "പരിശോധിച്ചു",
   "ID Card": "ഐഡി കാർഡ്",
@@ -1214,7 +1222,7 @@ const APP_PHRASES_ML = {
   "Install App Now": "ഇൻസ്റ്റാൾ ചെയ്യുക",
   "Install Student App": "ആപ്പ് ഇൻസ്റ്റാൾ ചെയ്യുക",
   "Student App": "വിദ്യാർത്ഥി ആപ്പ്",
-  "Install the Students App on your home screen for fast access to your ID card, timetable, and attendance.": "ഐഡി കാർഡ്, ടൈംടേബിൾ, ഹാജർ വേഗം കാണാം.",
+  "Install the Students App on your home screen for fast access to your ID card, notices, and attendance.": "ഐഡി കാർഡ്, അറിയിപ്പുകൾ, ഹാജർ വേഗം കാണാം.",
   "Continue in Browser": "ബ്രൗസറിൽ തുടരുക",
   "Welcome to Student App!": "സ്വാഗതം!",
   "Already added by your teacher? Connect your existing profile in seconds. New student? Submit your details below.": "ടീച്ചർ ചേർത്തിട്ടുണ്ടെങ്കിൽ പ്രൊഫൈൽ കണക്ട് ചെയ്യുക. പുതിയ ആളാണെങ്കിൽ വിവരങ്ങൾ നൽകുക.",

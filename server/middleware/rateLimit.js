@@ -1,5 +1,5 @@
 // Lightweight in-memory sliding-window rate limiter (zero external dependencies)
-function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too many requests. Please try again later.' } = {}) {
+function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too many requests. Please try again later.', keyOf } = {}) {
   const hits = new Map();
 
   // Periodic cleanup to keep memory bounded
@@ -15,7 +15,7 @@ function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too
 
   return (req, res, next) => {
     // Rely solely on Express's trust-proxy-resolved req.ip / socket address (never raw spoofable X-Forwarded-For)
-    const ip = req.ip || req.socket?.remoteAddress || 'unknown';
+    const ip = (keyOf && keyOf(req)) || req.ip || req.socket?.remoteAddress || 'unknown';
     const now = Date.now();
     let entry = hits.get(ip);
 
@@ -39,4 +39,7 @@ function createRateLimiter({ windowMs = 15 * 60 * 1000, max = 20, message = 'Too
   };
 }
 
-module.exports = { createRateLimiter };
+// A whole school can share one internet address, so signed-in requests are counted per account
+const accountKey = req => req.user && `user:${req.user._id}`;
+
+module.exports = { createRateLimiter, accountKey };

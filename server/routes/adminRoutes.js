@@ -315,6 +315,8 @@ router.put('/accounts/:id/reset-password', async (req, res) => {
     // Signs the account out everywhere and cancels any pending OTP
     account.passwordChangedAt = new Date();
     account.resetOtpHash = '';
+    account.loginAttempts = 0;
+    account.loginAttemptAt = null;
     account.resetOtpExpires = null;
     await account.save();
 

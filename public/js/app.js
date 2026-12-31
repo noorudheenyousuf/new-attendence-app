@@ -70,10 +70,13 @@ function getRequestedPortal() {
   if (sessionPortal === 'student' || sessionPortal === 'teacher') {
     return sessionPortal;
   }
-  if (currentUser && currentUser.role === 'student') {
-    return 'student';
-  }
-  return 'teacher';
+  if (currentUser) return currentUser.role === 'student' ? 'student' : 'teacher';
+  // The installed app opens without ?portal=, so it goes to the page this phone last signed in on
+  return localStorage.getItem('registerly_portal') === 'student' ? 'student' : 'teacher';
+}
+
+function rememberPortal(portal) {
+  localStorage.setItem('registerly_portal', portal);
 }
 
 function isStudentPortalActive() {
@@ -100,14 +103,12 @@ function switchPortal(portal) {
 function updateAuthModalPortalUI() {
   const isStudent = (getRequestedPortal() === 'student' || authPortalRole === 'student');
   const titleEl = document.getElementById('auth-modal-title');
-  const subEl = document.getElementById('auth-modal-subtitle');
   const regNoteEl = document.getElementById('auth-modal-reg-note');
   const regEmailLabel = document.getElementById('register-email-label');
   const regEmailInput = document.getElementById('register-email');
   const regPhoneWrap = document.getElementById('register-phone-wrap');
   if (isStudent) {
-    if (titleEl) titleEl.textContent = 'Student Portal';
-    if (subEl) subEl.textContent = 'Sign in with Gmail or your Username & Password';
+    if (titleEl) titleEl.textContent = 'Student sign in';
     if (regEmailLabel) regEmailLabel.textContent = 'Username or Email Address';
     if (regEmailInput) regEmailInput.placeholder = 'e.g. ahmad123 or student@gmail.com';
     if (regPhoneWrap) regPhoneWrap.classList.remove('hidden');
@@ -115,8 +116,7 @@ function updateAuthModalPortalUI() {
       regNoteEl.innerHTML = '<svg class="w-4 h-4 text-teal-600 inline-block mr-1 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 10v6M2 10l10-5 10 5-10 5z"></path><path d="M6 12v5c3 3 9 3 12 0v-5"></path></svg><span>Create an account using a username or Gmail to register your student profile.</span>';
     }
   } else {
-    if (titleEl) titleEl.textContent = 'REGISTERLY';
-    if (subEl) subEl.textContent = 'Teacher Portal & Attendance Management';
+    if (titleEl) titleEl.textContent = 'Teacher sign in';
     if (regEmailLabel) regEmailLabel.textContent = 'Email Address';
     if (regEmailInput) regEmailInput.placeholder = 'teacher@school.edu';
     if (regPhoneWrap) regPhoneWrap.classList.add('hidden');
@@ -573,6 +573,10 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   const isStudentPortal = isStudentPortalActive();
+  if (isStudentPortal) {
+    const manifestLink = document.querySelector("link[rel='manifest']");
+    if (manifestLink) manifestLink.href = '/manifest.json?portal=student';
+  }
   authPortalRole = isStudentPortal ? 'student' : 'staff';
 
   if (isStudentPortal) {
@@ -624,6 +628,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       // Flow sequence: Language -> Guide -> Morning Modal -> Dashboard
       proceedAppWorkflowSequence();
     } else {
+      rememberPortal(isStudentPortal ? 'student' : 'teacher');
       if (isStudentPortal) {
         selectTab('student-portal');
         setAuthPortalRole('student');
@@ -1171,6 +1176,7 @@ function showAllMyActivities() {
 }
 
 function updateUserUI() {
+  if (currentUser) rememberPortal(currentUser.role === 'student' ? 'student' : 'teacher');
   const headerName = document.getElementById('header-profile-name');
   const headerRole = document.getElementById('header-profile-role');
   const headerAvatar = document.getElementById('user-avatar-img');
@@ -1394,7 +1400,7 @@ function updateDeviceIcons(logoUrl) {
   // 3. Update PWA Manifest link so mobile devices re-query the manifest
   const manifestLink = document.querySelector("link[rel='manifest']");
   if (manifestLink) {
-    manifestLink.href = '/manifest.json?v=' + ts;
+    manifestLink.href = '/manifest.json?v=' + ts + (isStudentPortalActive() ? '&portal=student' : '');
   }
 }
 
@@ -6091,6 +6097,7 @@ function showAuthAlert(message, isError = true) {
   const iconEl = document.getElementById('auth-alert-icon');
   if (!alertEl || !textEl) return;
 
+  alertEl.querySelector('button')?.remove();
   textEl.innerText = message;
   if (iconEl) {
     iconEl.innerHTML = isError
@@ -6101,6 +6108,19 @@ function showAuthAlert(message, isError = true) {
     isError ? 'alert-error' : 'alert-success'
   }`;
   alertEl.classList.remove('hidden');
+}
+
+// A student on the teacher page (or the other way round) gets a button to the right page
+function showSignInError(error, fallback) {
+  showAuthAlert(error.message || fallback, true);
+  if (error.code !== 'WRONG_PORTAL') return;
+  const toStudent = authPortalRole !== 'student';
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'touch-btn custom-gradient-btn rounded-xl px-3 text-xs font-black flex-shrink-0';
+  btn.textContent = toStudent ? 'Student page' : 'Teacher page';
+  btn.onclick = () => switchPortal(toStudent ? 'student' : 'teacher');
+  document.getElementById('auth-alert').appendChild(btn);
 }
 
 function clearAuthAlert() {
@@ -6281,7 +6301,7 @@ async function handleGoogleTokenResponse(tokenResponse) {
       }
     }
   } catch (error) {
-    showAuthAlert('Google Authentication Failed: ' + (error.message || 'Verification rejected'), true);
+    showSignInError(error, 'Google Authentication Failed: Verification rejected');
   }
 }
 
@@ -6337,7 +6357,7 @@ async function handleGoogleCredentialResponse(response) {
       }
     }
   } catch (error) {
-    showAuthAlert('Google Authentication Failed: ' + (error.message || 'Verification rejected'), true);
+    showSignInError(error, 'Google Authentication Failed: Verification rejected');
   }
 }
 
@@ -6405,7 +6425,7 @@ async function handleEmailLogin(e) {
       }
     }
   } catch (error) {
-    showAuthAlert(error.message || 'Invalid username/email or password', true);
+    showSignInError(error, 'Invalid username/email or password');
   } finally {
     if (btn) {
       btn.disabled = false;
@@ -6495,7 +6515,7 @@ async function handleEmailRegister(e) {
       }
     }
   } catch (error) {
-    showAuthAlert(error.message || 'Registration failed', true);
+    showSignInError(error, 'Registration failed');
   } finally {
     if (btn) {
       btn.disabled = false;

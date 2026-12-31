@@ -172,6 +172,12 @@ app.get('/manifest.json', async (req, res) => {
       ];
     }
     res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+    // An app installed from the student page always opens the student page
+    if (req.query.portal === 'student') {
+      manifestData.id = '/?portal=student';
+      manifestData.start_url = '/?portal=student';
+      manifestData.name = manifestData.short_name = `${manifestData.name} Student`;
+    }
     res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
     res.json(manifestData);
   } catch (err) {

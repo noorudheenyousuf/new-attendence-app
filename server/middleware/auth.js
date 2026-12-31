@@ -39,6 +39,7 @@ const authMiddleware = async (req, res, next) => {
 
     user.passwordChangedAt = undefined;
     req.user = user;
+    req.sessionExpires = decoded.exp;
     next();
   } catch (error) {
     if (['JsonWebTokenError', 'TokenExpiredError', 'NotBeforeError', 'CastError'].includes(error.name)) {

@@ -1,7 +1,6 @@
 const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
 const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const Attendance = require('../models/Attendance');
@@ -12,15 +11,22 @@ const ActivityLog = require('../models/ActivityLog');
 const AppSettings = require('../models/AppSettings');
 const Student = require('../models/Student');
 const authMiddleware = require('../middleware/auth');
-const { createRateLimiter } = require('../middleware/rateLimit');
-const { getJwtSecret, setAuthCookie, clearAuthCookie } = require('../config/jwt');
+const { createRateLimiter, accountKey } = require('../middleware/rateLimit');
+const { signSession, renewStudentSession, setAuthCookie, clearAuthCookie } = require('../config/jwt');
 const { caseInsensitiveRegex, sanitizeImageUrl } = require('../utils/caseHelper');
 const { generateOtp, hashOtp, verifyOtpHash, maskPhone, maskAccountHint, sendOtpSms } = require('../services/otpService');
 
+// Only stops automated floods. A whole school can share one address; wrong passwords are counted per account instead.
 const authRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
-  max: 20,
+  max: 1000,
   message: 'Too many authentication attempts. Please wait 15 minutes and try again.'
+});
+const passwordChangeRateLimit = createRateLimiter({
+  windowMs: 15 * 60 * 1000,
+  max: 15,
+  message: 'Too many password change attempts. Please wait 15 minutes and try again.',
+  keyOf: accountKey
 });
 const otpRequestRateLimit = createRateLimiter({
   windowMs: 15 * 60 * 1000,
@@ -40,14 +46,39 @@ const getGoogleClientId = () => {
   return (process.env.GOOGLE_CLIENT_ID || '').trim();
 };
 
-// Generate JWT Helper (HS256 pinned, 7-day lifetime)
-const generateToken = (user) => {
-  return jwt.sign(
-    { id: user._id, role: user.role, email: user.email },
-    getJwtSecret(),
-    { algorithm: 'HS256', expiresIn: '7d' }
+const LOGIN_TRIES = 10;
+const LOGIN_WAIT_MS = 15 * 60 * 1000;
+
+// Counts a try before the password is compared, so many tries at once cannot slip past the limit.
+// Returns false after 10 wrong passwords in a row; the account opens again 15 minutes after the last one.
+async function claimLoginTry(userId) {
+  const cutoff = new Date(Date.now() - LOGIN_WAIT_MS);
+  const now = new Date();
+  const addTry = async () => (await User.updateOne(
+    { _id: userId, loginAttemptAt: { $gt: cutoff }, loginAttempts: { $lt: LOGIN_TRIES } },
+    { $inc: { loginAttempts: 1 }, $set: { loginAttemptAt: now } }
+  )).modifiedCount > 0;
+  if (await addTry()) return true;
+  const fresh = await User.updateOne(
+    { _id: userId, $or: [{ loginAttemptAt: null }, { loginAttemptAt: { $lte: cutoff } }] },
+    { $set: { loginAttempts: 1, loginAttemptAt: now } }
   );
-};
+  // Another request may have just started the count
+  return fresh.modifiedCount > 0 || addTry();
+}
+
+// Students sign in on the student page and staff on the teacher page. Returns the refusal, or null.
+function wrongPortal(portal, role) {
+  const wantsStudent = portal === 'student';
+  if (!portal || wantsStudent === (role === 'student')) return null;
+  return {
+    success: false,
+    code: 'WRONG_PORTAL',
+    message: wantsStudent
+      ? 'This is a teacher account. Please sign in on the teacher page.'
+      : 'This is a student account. Please sign in on the student page.'
+  };
+}
 
 // @route   POST /api/auth/logout
 // @desc    Clear HttpOnly session cookie
@@ -123,6 +154,8 @@ router.post('/register', authRateLimit, async (req, res) => {
     let role;
     if (isStudentPortal || existingStudent) {
       role = 'student';
+      const refusal = wrongPortal(portal, role);
+      if (refusal) return res.status(403).json(refusal);
     } else {
       const userCount = await User.countDocuments();
       const isFirstAccount = userCount === 0;
@@ -153,8 +186,8 @@ router.post('/register', authRateLimit, async (req, res) => {
 
     const user = await User.create(userPayload);
 
-    const token = generateToken(user);
-    setAuthCookie(res, req, token);
+    const token = signSession(user);
+    setAuthCookie(res, req, token, user);
 
     res.status(201).json({
       success: true,
@@ -207,13 +240,21 @@ router.post('/login', authRateLimit, async (req, res) => {
       return res.status(401).json({ success: false, message: 'Invalid username/email or password' });
     }
 
+    if (!await claimLoginTry(user._id)) {
+      return res.status(429).json({ success: false, message: 'Wrong password entered 10 times. Please wait 15 minutes, or ask your school for a new password.' });
+    }
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Invalid username/email or password' });
     }
 
-    const token = generateToken(user);
-    setAuthCookie(res, req, token);
+    await User.updateOne({ _id: user._id }, { $set: { loginAttempts: 0, loginAttemptAt: null } });
+
+    const refusal = wrongPortal(portal, user.role);
+    if (refusal) return res.status(403).json(refusal);
+
+    const token = signSession(user);
+    setAuthCookie(res, req, token, user);
 
     res.json({
       success: true,
@@ -358,6 +399,8 @@ router.post('/google', authRateLimit, async (req, res) => {
       let role;
       if (isStudentPortal || existingStudent) {
         role = 'student';
+        const refusal = wrongPortal(portal, role);
+        if (refusal) return res.status(403).json(refusal);
       } else {
         const userCount = await User.countDocuments();
         const isFirstAccount = userCount === 0;
@@ -396,6 +439,9 @@ router.post('/google', authRateLimit, async (req, res) => {
           message: 'This account is already linked to a different Google identity.'
         });
       }
+      const refusal = wrongPortal(portal, user.role);
+      if (refusal) return res.status(403).json(refusal);
+
       // Connect existing profile with Google authentication
       let modified = false;
       if (sub && !user.googleId) {
@@ -430,8 +476,8 @@ router.post('/google', authRateLimit, async (req, res) => {
       if (modified) await user.save();
     }
 
-    const token = generateToken(user);
-    setAuthCookie(res, req, token);
+    const token = signSession(user);
+    setAuthCookie(res, req, token, user);
 
     res.json({
       success: true,
@@ -464,6 +510,7 @@ router.get('/me', authMiddleware, async (req, res) => {
     if (!user) {
       return res.status(404).json({ success: false, message: 'User not found' });
     }
+    renewStudentSession(res, req, user);
     const allSubjects = await Subject.find({}).lean();
     const allClasses = await Class.find({}).lean();
     const normName = (user.name || '').trim().toLowerCase();
@@ -669,7 +716,7 @@ router.put('/profile', authMiddleware, async (req, res) => {
 
 // @route   PUT /api/auth/change-password
 // @desc    Change logged-in user password
-router.put('/change-password', authMiddleware, authRateLimit, async (req, res) => {
+router.put('/change-password', authMiddleware, passwordChangeRateLimit, async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body;
     if (!newPassword || typeof newPassword !== 'string' || newPassword.length < 6) {
@@ -697,8 +744,8 @@ router.put('/change-password', authMiddleware, authRateLimit, async (req, res) =
     user.passwordChangedAt = new Date();
     await user.save();
 
-    const freshToken = generateToken(user);
-    setAuthCookie(res, req, freshToken);
+    const freshToken = signSession(user);
+    setAuthCookie(res, req, freshToken, user);
 
     res.json({ success: true, message: 'Password changed successfully', token: freshToken });
   } catch (error) {
@@ -891,6 +938,8 @@ router.post('/forgot-password/reset-password', otpResetRateLimit, async (req, re
       {
         $set: {
           password: newHashedPassword,
+          loginAttempts: 0,
+          loginAttemptAt: null,
           passwordChangedAt: new Date(),
           resetOtpHash: '',
           resetOtpExpires: null,

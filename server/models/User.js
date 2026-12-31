@@ -89,6 +89,16 @@ const userSchema = new mongoose.Schema({
     default: 0,
     select: false
   },
+  loginAttempts: {
+    type: Number,
+    default: 0,
+    select: false
+  },
+  loginAttemptAt: {
+    type: Date,
+    default: null,
+    select: false
+  },
   order: {
     type: Number,
     default: 0
