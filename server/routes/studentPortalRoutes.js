@@ -676,6 +676,7 @@ router.get('/dashboard', authMiddleware, async (req, res) => {
     const todayName = weekdayName();
     const slots = await Timetable.find({
       class: caseInsensitiveRegex(student.class),
+      isPrivate: { $ne: true },
       $or: [
         { day: todayName },
         { day: 'All Days' },

@@ -504,15 +504,13 @@ const API = {
   },
 
   // Timetable API (strictly mapped to teacher email)
-  async getTimetable(className, day, teacherEmail) {
+  // Reminders ask for 'public', so that a workspace's timetable never notifies
+  async getTimetable(className, day, teacherEmail, fallbackEmail, scope = this.scope()) {
     let url = '/timetable';
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ scope });
     if (className && className !== 'all') params.append('class', className);
     if (day && day !== 'all') params.append('day', day);
-    let finalEmail = teacherEmail;
-    if (arguments.length >= 4 && arguments[3]) {
-      finalEmail = arguments[3];
-    }
+    const finalEmail = fallbackEmail || teacherEmail;
     if (finalEmail && finalEmail !== 'all' && finalEmail.includes('@')) {
       params.append('teacherEmail', finalEmail.trim().toLowerCase());
     }
@@ -523,7 +521,7 @@ const API = {
   async createTimetableSlot(slotData) {
     return this.request('/timetable', {
       method: 'POST',
-      body: JSON.stringify(slotData)
+      body: JSON.stringify(this.own(slotData))
     });
   },
 

@@ -74,3 +74,23 @@ test('a teacher works in the workspace with the school pages\' requests, kept ap
 
   await teacher.as.delete('/api/attendance?scope=private&date=2026-06-01&class=Class 9&subject=Arabic').expect(404);
 });
+
+test('a workspace timetable is its owner\'s alone and never part of the school\'s', async () => {
+  const admin = await makeUser('admin', 'Head');
+  const teacher = await makeUser('teacher', 'Asha');
+  const slot = { day: 'Monday', timeSlot: '6:00 PM - 7:00 PM', class: 'Tuition', subject: 'Arabic' };
+  const mine = (await teacher.as.post('/api/timetable').send({ ...slot, isPrivate: true, teacherEmail: admin.user.email }).expect(201)).body.data;
+  assert.equal(mine.teacherEmail, teacher.user.email.toLowerCase());
+
+  const ids = async (who, query) => (await who.as.get(`/api/timetable${query}`).expect(200)).body.data.length;
+  assert.deepEqual([await ids(teacher, '?scope=private'), await ids(teacher, ''), await ids(admin, ''), await ids(admin, '?scope=private')], [1, 0, 0, 0]);
+  await admin.as.put(`/api/timetable/${mine._id}`).send({ subject: 'Other' }).expect(403);
+  await admin.as.delete(`/api/timetable/${mine._id}`).expect(403);
+
+  const copy = (await teacher.as.get('/api/workspace').expect(200)).body.data;
+  assert.equal(copy.timetable.length, 1);
+  await teacher.as.delete('/api/workspace').expect(200);
+  assert.equal(await ids(teacher, '?scope=private'), 0);
+  await admin.as.post('/api/backup/import').send({ title: 'Personal Workspace', owner: 'Asha', ...copy }).expect(200);
+  assert.equal(await ids(teacher, '?scope=private'), 1);
+});

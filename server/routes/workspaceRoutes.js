@@ -7,12 +7,13 @@ const Class = require('../models/Class');
 const Enrollment = require('../models/Enrollment');
 const Student = require('../models/Student');
 const Subject = require('../models/Subject');
+const Timetable = require('../models/Timetable');
 const authMiddleware = require('../middleware/auth');
 const staffMiddleware = require('../middleware/staff');
 
 router.use(authMiddleware, staffMiddleware);
 
-const MODELS = { classes: Class, subjects: Subject, students: Student, attendance: Attendance, enrollments: Enrollment };
+const MODELS = { classes: Class, subjects: Subject, students: Student, attendance: Attendance, enrollments: Enrollment, timetable: Timetable };
 
 // The records that are private and belong to the person asking, never anyone else's
 const mine = req => {
@@ -36,7 +37,7 @@ router.delete('/', async (req, res) => {
 
     await ActivityLog.create({
       action: 'Private Workspace Reset',
-      details: `${counts.classes} classes, ${counts.subjects} subjects, ${counts.students} students, ${counts.attendance} attendance sessions`,
+      details: `${counts.classes} classes, ${counts.subjects} subjects, ${counts.students} students, ${counts.attendance} attendance sessions, ${counts.timetable} timetable classes`,
       performedBy: req.user.name,
       performedByEmail: String(req.user.email || '').toLowerCase(),
       role: req.user.role,

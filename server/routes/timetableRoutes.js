@@ -64,7 +64,14 @@ router.get('/', async (req, res) => {
       andConditions.push({ teacherEmail: targetEmail });
     }
 
-    const filter = andConditions.length > 0 ? { $and: andConditions } : {};
+    if (req.query.scope === 'private') {
+      const myEmail = (req.user && req.user.email) ? req.user.email.trim().toLowerCase() : '';
+      andConditions.push(myEmail ? { isPrivate: true, ownerEmail: myEmail } : { _id: null });
+    } else {
+      andConditions.push({ isPrivate: { $ne: true } });
+    }
+
+    const filter = { $and: andConditions };
     const slots = await Timetable.find(filter).sort({ order: 1, createdAt: 1 }).lean();
     res.json({
       success: true,
@@ -90,7 +97,9 @@ router.post('/', authMiddleware, async (req, res) => {
     }
 
     // Determine target teacher email solely (no name linking)
-    let finalTeacherEmail = (teacherEmail || '').trim().toLowerCase();
+    const isPrivate = Boolean(req.body.isPrivate);
+    // A private slot is always one's own
+    let finalTeacherEmail = isPrivate ? '' : (teacherEmail || '').trim().toLowerCase();
     if (!finalTeacherEmail && req.user && req.user.email) {
       finalTeacherEmail = req.user.email.trim().toLowerCase();
     }
@@ -118,7 +127,9 @@ router.post('/', authMiddleware, async (req, res) => {
       teacherId: finalTeacherId,
       createdBy: req.user ? req.user._id : null,
       room: (room || '').trim(),
-      order: nextOrder
+      order: nextOrder,
+      isPrivate,
+      ownerEmail: isPrivate ? finalTeacherEmail : ''
     });
 
     await slot.save();
@@ -133,8 +144,8 @@ router.post('/', authMiddleware, async (req, res) => {
       entityId: slot._id.toString(),
       canUndo: true,
       previousState: null,
-      isPrivate: false,
-      ownerEmail: ''
+      isPrivate: slot.isPrivate,
+      ownerEmail: slot.ownerEmail
     });
 
     res.status(201).json({ success: true, data: slot });
@@ -155,7 +166,7 @@ router.put('/reorder', authMiddleware, async (req, res) => {
         .filter(id => typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id))
         .map((id, index) => ({
           updateOne: {
-            filter: isAdmin ? { _id: id } : { _id: id, teacherEmail: myEmail },
+            filter: isAdmin ? { _id: id, $or: [{ isPrivate: { $ne: true } }, { ownerEmail: myEmail }] } : { _id: id, teacherEmail: myEmail },
             update: { $set: { order: index } }
           }
         }));
@@ -183,7 +194,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     const myEmail = (req.user && req.user.email) ? req.user.email.trim().toLowerCase() : '';
     const isOwner = Boolean(myEmail && slot.teacherEmail && slot.teacherEmail.trim().toLowerCase() === myEmail);
 
-    if (!isAdmin && !isOwner) {
+    if (slot.isPrivate ? !isOwner : !isAdmin && !isOwner) {
       return res.status(403).json({ success: false, message: 'Not authorized to edit this timetable slot' });
     }
 
@@ -204,7 +215,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     if (room !== undefined) slot.room = room.trim();
 
     // Teacher assignment strictly by email
-    if (teacherEmail !== undefined) {
+    if (teacherEmail !== undefined && !slot.isPrivate) {
       const cleanEmail = (teacherEmail || '').trim().toLowerCase();
       if (cleanEmail) {
         slot.teacherEmail = cleanEmail;
@@ -226,8 +237,8 @@ router.put('/:id', authMiddleware, async (req, res) => {
       entityId: slot._id.toString(),
       canUndo: true,
       previousState: previousSnapshot,
-      isPrivate: false,
-      ownerEmail: ''
+      isPrivate: slot.isPrivate,
+      ownerEmail: slot.ownerEmail
     });
 
     res.json({ success: true, data: slot });
@@ -250,7 +261,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     const myEmail = (req.user && req.user.email) ? req.user.email.trim().toLowerCase() : '';
     const isOwner = Boolean(myEmail && slot.teacherEmail && slot.teacherEmail.trim().toLowerCase() === myEmail);
 
-    if (!isAdmin && !isOwner) {
+    if (slot.isPrivate ? !isOwner : !isAdmin && !isOwner) {
       return res.status(403).json({ success: false, message: 'Not authorized to delete this timetable slot' });
     }
 
@@ -268,8 +279,8 @@ router.delete('/:id', authMiddleware, async (req, res) => {
       entityId: req.params.id,
       canUndo: true,
       previousState: previousSnapshot,
-      isPrivate: false,
-      ownerEmail: ''
+      isPrivate: slot.isPrivate,
+      ownerEmail: slot.ownerEmail
     });
 
     res.json({ success: true, message: 'Timetable slot deleted' });

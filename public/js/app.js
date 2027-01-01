@@ -4876,7 +4876,7 @@ async function checkUnassignedTimetableForAttendance() {
   // Fetch timetable slots for this account
   let userSlots = [];
   try {
-    const res = await API.getTimetable('', '', myEmail);
+    const res = await API.getTimetable('', '', myEmail, null, 'public');
     const rawSlots = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
     userSlots = rawSlots.filter(s => {
       const sEmail = (s.teacherEmail || '').trim().toLowerCase();
@@ -6443,7 +6443,7 @@ async function openTimetableModal() {
   const isMe = Boolean(myEmail && myEmail === timetableViewTeacherEmail);
 
   const name = timetableViewTeacherName || timetableViewTeacherEmail;
-  document.getElementById('timetable-modal-title').textContent = isMe ? 'My Timetable' : name ? `${name}'s Timetable` : 'Timetable';
+  document.getElementById('timetable-modal-title').textContent = API.workspace ? 'Workspace Timetable' : isMe ? 'My Timetable' : name ? `${name}'s Timetable` : 'Timetable';
   document.getElementById('timetable-modal-subtitle').textContent = isMe ? 'Personal schedule' : (timetableViewTeacherEmail || '');
   // Admin can add to any teacher's timetable, others only to their own
   const canAdd = !timetableReadOnly && (isMe || Boolean(currentUser && currentUser.role === 'admin'));
@@ -6995,11 +6995,11 @@ function printTimetableSchedule() {
       <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 16px;">
         <div>
           <h1 style="margin: 0; font-size: 22px; font-weight: 900; color: #12796f; text-transform: uppercase; letter-spacing: 0.5px;">${escapeHtml(appName)}</h1>
-          <h2 style="margin: 4px 0 0 0; font-size: 16px; font-weight: 700; color: #1e293b;">Timetable: ${escapeHtml(teacherDisplay)}</h2>
+          <h2 style="margin: 4px 0 0 0; font-size: 16px; font-weight: 700; color: #1e293b;">${API.workspace ? 'Personal Workspace — ' : ''}Timetable: ${escapeHtml(teacherDisplay)}</h2>
         </div>
         <div style="text-align: right; font-size: 11px; color: #64748b;">
           <div>Generated: ${escapeHtml(dateStr)}</div>
-          <div style="font-weight: 600; color: #12796f; margin-top: 2px;">Official Schedule</div>
+          <div style="font-weight: 600; color: #12796f; margin-top: 2px;">${API.workspace ? 'Personal Schedule' : 'Official Schedule'}</div>
         </div>
       </div>
       <div>
@@ -7653,7 +7653,7 @@ async function executeStudentExportCSV() {
     if (fields.college) headers.push('Previous College');
     if (fields.attendance) headers.push('Attendance %');
 
-    const csvRows = [headers.join(',')];
+    const csvRows = [...pwCsvTitle(), headers.join(',')];
 
     students.forEach(st => {
       const row = [];
@@ -7717,7 +7717,7 @@ async function executeStudentExportCSV() {
     const downloadAnchor = document.createElement('a');
     const classNameTag = classFilter === 'all' ? 'All_Classes' : classFilter.replace(/\s+/g, '_');
     downloadAnchor.setAttribute("href", csvContent);
-    downloadAnchor.setAttribute("download", `Students_${classNameTag}_${formatLocalDate()}.csv`);
+    downloadAnchor.setAttribute("download", pwFileName(`Students_${classNameTag}_${formatLocalDate()}.csv`));
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -7834,6 +7834,7 @@ async function executeAttendanceExportCSV() {
     // Common info at top, then blank row, then headings in exact order:
     // id, name, roll, total, present, absent, leave, percent, status
     const csvRows = [
+      ...pwCsvTitle(),
       `"Class",${csvSafe(classDisplay)}`,
       `"Subject",${csvSafe(subjectDisplay)}`,
       `"Year",${csvSafe(yearDisplay)}`,
@@ -7868,7 +7869,7 @@ async function executeAttendanceExportCSV() {
     const subTag = subjectVal === 'whole' ? 'All_Subjects' : subjectVal.replace(/\s+/g, '_');
     const dateTag = formatLocalDate();
     downloadAnchor.setAttribute("href", csvContent);
-    downloadAnchor.setAttribute("download", `Attendance_${classTag}_${subTag}_${dateTag}.csv`);
+    downloadAnchor.setAttribute("download", pwFileName(`Attendance_${classTag}_${subTag}_${dateTag}.csv`));
     document.body.appendChild(downloadAnchor);
     downloadAnchor.click();
     downloadAnchor.remove();
@@ -7906,7 +7907,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
     const yearDisplay = (yearVal === 'all') ? 'All Years' : yearVal;
     const periodDisplay = report ? report.period : `${monthDisplay} ${yearDisplay}`;
 
-    const schoolTitle = (appSettings && appSettings.schoolName)
+    const schoolTitle = API.workspace ? pwTitle() : (appSettings && appSettings.schoolName)
       ? appSettings.schoolName
       : (appSettings && appSettings.appName ? appSettings.appName : 'REGISTERLY');
 
@@ -8538,7 +8539,7 @@ async function checkAndTriggerTimetableNotifications() {
     const myEmail = (currentUser.email || '').trim().toLowerCase();
 
     // Fetch all timetable slots
-    const res = await API.getTimetable('', '', '');
+    const res = await API.getTimetable('', '', '', null, 'public');
     const allSlots = (res && res.data) ? res.data : (Array.isArray(res) ? res : []);
 
     // USER DIRECTIVE:
@@ -8725,7 +8726,7 @@ async function openTodayScheduleModal() {
     const isAdmin = currentUser?.role === 'admin';
 
     // 1. Fetch timetable slots
-    const ttRes = await API.getTimetable('', '', myEmail);
+    const ttRes = await API.getTimetable('', '', myEmail, null, 'public');
     const allSlots = (ttRes && ttRes.data) ? ttRes.data : (Array.isArray(ttRes) ? ttRes : []);
     let mySlots = allSlots.filter(s => (s.teacherEmail || '').trim().toLowerCase() === myEmail);
     if (isAdmin && mySlots.length === 0) mySlots = allSlots;

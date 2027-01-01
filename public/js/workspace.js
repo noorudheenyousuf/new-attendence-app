@@ -14,7 +14,13 @@ function lockSVG(size = '14') {
 
 // ---- Workspace mode ----
 // The school's own pages are used inside the workspace too, reading only the person's private records
-const PW_TABS = ['attendance', 'report', 'classes', 'subjects', 'students'];
+const PW_TABS = ['attendance', 'report', 'classes', 'subjects', 'students', 'timetable'];
+
+// Everything printed or saved from the workspace says what it is and whose it is
+const pwOwner = () => (currentUser && (currentUser.name || currentUser.email)) || '';
+const pwTitle = () => `Personal Workspace — ${pwOwner()}`;
+const pwCsvTitle = () => API.workspace ? [csvSafe(pwTitle()), '""'] : [];
+const pwFileName = name => API.workspace ? `Personal_Workspace_${pwOwner().trim().replace(/[\\/:*?"<>|\s]+/g, '_')}_${name}` : name;
 
 // While one side is being swapped for the other, the screen is not a page the back button should remember
 let pwSwitching = 0;
@@ -168,6 +174,7 @@ function renderWorkspaceHub() {
         <img src="${photo}" alt="">
       </header>
       <div class="pwh-body">
+        <div id="pw-today" class="pwh-card pwh-today"></div>
         ${top}
         <h4>Manage</h4>
         <div class="pwh-tiles">
@@ -183,7 +190,35 @@ function renderWorkspaceHub() {
         <button type="button" class="pwh-reset" onclick="pwResetWorkspace()">Reset my workspace</button>
       </div>
     </div>`;
+  pwLoadToday();
   pwLoadRecent();
+}
+
+// Today's classes of the workspace timetable, above everything else. No reminders are sent for them.
+async function pwLoadToday() {
+  let slots = [];
+  try {
+    slots = (await API.getTimetable('', '', '')).data;
+  } catch (error) {
+    return;
+  }
+  const box = document.getElementById('pw-today');
+  if (!box) return;
+  const now = new Date();
+  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const today = TIMETABLE_WEEK[(now.getDay() + 1) % 7];
+  const todays = slots.map(slot => ({ slot, range: _parseSlotTimeRange(slot.timeSlot) }))
+    .filter(x => timetableSlotDays(x.slot).includes(today))
+    .sort((a, b) => (a.range ? a.range.startMin : 9999) - (b.range ? b.range.startMin : 9999));
+  const next = todays.find(x => x.range && x.range.endMin > nowMin);
+  box.innerHTML = `<div class="pwh-th"><b>Today's classes</b><button type="button" onclick="openMyTimetable()">${slots.length ? 'Timetable ›' : '+ Add timetable'}</button></div>
+    ${todays.map(x => {
+      const live = x === next && nowMin >= x.range.startMin;
+      return `<button type="button" class="pwh-slot ${x === next ? 'on' : ''}" data-class="${escapeHtml(x.slot.class)}" data-subject="${escapeHtml(x.slot.subject)}" onclick="jumpToTakeAttendance(this.dataset.class, this.dataset.subject)">
+        <time>${x.range ? timetableClock(x.range.startMin) : escapeHtml(x.slot.timeSlot)}</time>
+        <span><b>${escapeHtml(x.slot.subject)}</b><small>${escapeHtml(x.slot.class)}</small></span>
+        ${x === next ? `<em>${live ? 'Now' : 'Next'}</em>` : ''}</button>`;
+    }).join('') || `<p>${slots.length ? 'No classes today' : 'Your own class times, seen only by you'}</p>`}`;
 }
 
 // The last few days that were marked
@@ -204,17 +239,48 @@ async function pwLoadRecent() {
 }
 
 // ---- Keep a copy, or start again ----
-function pwSaveFile(data) {
+function pwDownload(text, type, name) {
   const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-  link.download = `REGISTERLY_My_Workspace_${formatLocalDate()}.json`;
+  link.href = URL.createObjectURL(new Blob([text], { type }));
+  link.download = `Personal_Workspace_${pwOwner().trim().replace(/[\\/:*?"<>|\s]+/g, '_')}_${formatLocalDate()}.${name}`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-async function pwDownloadMyData() {
+// The full copy, which Admin can restore
+function pwSaveFile(data) {
+  pwDownload(JSON.stringify({ title: 'Personal Workspace', owner: pwOwner(), exportDate: new Date().toISOString(), ...data }), 'application/json', 'json');
+}
+
+// The same records as tables, to open in Excel
+function pwSheet(data) {
+  const names = new Map(data.students.map(s => [String(s.studentId), s.name]));
+  const row = cells => cells.map(c => csvSafe(c ?? '')).join(',');
+  const table = (title, head, rows) => ['', row([title]), row(head), ...rows.map(row)];
+  return [
+    row([pwTitle()]), row(['Saved on', formatLocalDate()]),
+    ...table('Students', ['Student ID', 'Name', 'Class', 'Roll'], data.students.map(s => [s.studentId, s.name, s.class, s.roll])),
+    ...table('Attendance', ['Date', 'Class', 'Subject', 'Student ID', 'Name', 'Status'],
+      [...data.attendance].sort((a, b) => a.date.localeCompare(b.date)).flatMap(a => (a.records || []).map(r =>
+        [a.date, a.class, a.subject, r.studentId, names.get(String(r.studentId)), { P: 'Present', A: 'Absent', L: 'Leave' }[r.status] || r.status]))),
+    ...table('Timetable', ['Days', 'Time', 'Class', 'Subject', 'Room'], data.timetable.map(t => [t.day, t.timeSlot, t.class, t.subject, t.room]))
+  ].join('\r\n');
+}
+
+function pwDownloadMyData() {
+  const box = openHomeSheet('Download data');
+  box.innerHTML = `<div class="pwh-save"><h3>Download data</h3>
+    <button type="button" onclick="pwSaveAs('sheet')"><b>Excel file</b><small>Students, attendance and timetable as tables</small></button>
+    <button type="button" onclick="pwSaveAs('copy')"><b>Backup file</b><small>A full copy that can be restored</small></button></div>`;
+}
+
+async function pwSaveAs(kind) {
+  closeHomeSheet();
   try {
-    pwSaveFile((await API.getWorkspaceData()).data);
+    const { data } = await API.getWorkspaceData();
+    // The mark at the start lets Excel read Malayalam names
+    if (kind === 'sheet') pwDownload('\ufeff' + pwSheet(data), 'text/csv;charset=utf-8', 'csv');
+    else pwSaveFile(data);
     showToast('Your workspace was downloaded');
   } catch (error) {
     showToast(error.message, true);
@@ -225,7 +291,7 @@ async function pwDownloadMyData() {
 async function pwResetWorkspace() {
   try {
     const { data } = await API.getWorkspaceData();
-    const counts = `${data.classes.length} classes, ${data.subjects.length} subjects, ${data.students.length} students, ${data.attendance.length} attendance sessions`;
+    const counts = `${data.classes.length} classes, ${data.subjects.length} subjects, ${data.students.length} students, ${data.attendance.length} attendance sessions, ${data.timetable.length} timetable classes`;
     if (!Object.values(data).some(list => list.length)) return showToast('Your workspace is already empty');
     pwSaveFile(data);
     const ok = await confirmByTyping({

@@ -233,7 +233,7 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
     // The timetable, everything taken for its classes (whoever took it) and the days the school worked,
     // to tell which periods were not marked
     const timetable = emailLower
-      ? await Timetable.find({ teacherEmail: emailLower }).select('day days timeSlot class subject createdAt startedOn').sort({ order: 1 }).lean()
+      ? await Timetable.find({ teacherEmail: emailLower, isPrivate: { $ne: true } }).select('day days timeSlot class subject createdAt startedOn').sort({ order: 1 }).lean()
       : [];
     const isPublic = { isPrivate: { $ne: true } };
     const [taken, schoolDays] = timetable.length ? await Promise.all([

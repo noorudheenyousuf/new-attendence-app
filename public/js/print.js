@@ -36,7 +36,7 @@ function academicStartYear() {
 const academicYearLabel = start => `${start}–${String(start + 1).slice(2)}`;
 
 function printHeader(title, lines) {
-  const school = (appSettings && (appSettings.schoolName || appSettings.appName)) || 'REGISTERLY';
+  const school = API.workspace ? pwTitle() : (appSettings && (appSettings.schoolName || appSettings.appName)) || 'REGISTERLY';
   const logo = (appSettings && appSettings.appLogo) || '/icons/mamba-logo.png';
   return `<div class="prt-head"><img src="${escapeHtml(logo)}" alt="">
     <div><h1>${escapeHtml(school)}</h1><p>${escapeHtml(title)}</p></div>

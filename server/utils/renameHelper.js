@@ -17,8 +17,8 @@ async function renameClassReferences(cls, oldName, newName) {
   await Student.updateMany({ ...scope, class: old }, { $set: { class: newName } });
   await Attendance.updateMany({ ...scope, class: old }, { $set: { class: newName } });
   await Subject.updateMany({ ...scope, assignedClasses: old }, ...swapInArray);
+  await Timetable.updateMany({ ...scope, class: old }, { $set: { class: newName } });
   if (!cls.isPrivate) {
-    await Timetable.updateMany({ class: old }, { $set: { class: newName } });
     await User.updateMany({ classTeacherOf: old }, { $set: { classTeacherOf: newName } });
     await User.updateMany({ assignedClasses: old }, ...swapInArray);
   }
@@ -30,7 +30,7 @@ async function renameSubjectReferences(subject, oldName, newName) {
   if (oldName === newName || classes.length === 0) return;
   const filter = { class: { $in: classes }, subject: caseInsensitiveRegex(oldName) };
   await Attendance.updateMany({ ...scopeOf(subject), ...filter }, { $set: { subject: newName } });
-  if (!subject.isPrivate) await Timetable.updateMany(filter, { $set: { subject: newName } });
+  await Timetable.updateMany({ ...scopeOf(subject), ...filter }, { $set: { subject: newName } });
 }
 
 module.exports = { renameClassReferences, renameSubjectReferences };

@@ -473,3 +473,16 @@ body:has(#app-shell.pw-mode) #modal-print-data-choice :is([onclick*="teacher-act
 body:has(#app-shell.pw-mode) :is(#input-class-teacher, #edit-class-teacher, #input-sub-teacher, #edit-sub-teacher), body:has(#app-shell.pw-mode) :is(label[for="input-class-teacher"], label[for="edit-class-teacher"], label[for="input-sub-teacher"], label[for="edit-sub-teacher"]) { display: none; }
 /* The workspace home has its own header */
 @media (max-width: 999px) { #app-shell[data-tab="workspace"] > header, #app-shell[data-tab="workspace"] #app-main-header { display: none; } }
+
+.pwh-today { margin-bottom: 10px; padding: 12px 14px; }
+.pwh-th { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.pwh-th b { font-size: 15px; font-weight: 800; } .pwh-th button { font-size: 12px; font-weight: 800; color: #12796f; } .dark .pwh-th button { color: #5fe0bd; }
+.pwh-today p { padding-top: 6px; font-size: 12px; color: var(--text-sub); }
+.pwh-slot { display: flex; align-items: center; gap: 10px; width: 100%; margin-top: 8px; padding: 9px 11px; border-radius: 14px; background: var(--bg-page); text-align: left; }
+.pwh-slot.on { background: #0b3b40; color: #fff; }
+.pwh-slot time { flex-shrink: 0; min-width: 62px; font-size: 11px; font-weight: 800; }
+.pwh-slot span { flex: 1; min-width: 0; } .pwh-slot span b { display: block; font-size: 13px; } .pwh-slot span small { display: block; font-size: 11px; color: var(--text-sub); } .pwh-slot.on small { color: rgba(255,255,255,.75); }
+.pwh-slot em { flex-shrink: 0; padding: 3px 9px; border-radius: 10px; background: #f3c56b; color: #0f2a2e; font-size: 10px; font-style: normal; font-weight: 800; }
+.pwh-save h3 { padding: 2px 0 10px; font-size: 17px; font-weight: 800; }
+.pwh-save button { display: block; width: 100%; margin-top: 8px; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--border-color); text-align: left; }
+.pwh-save b { display: block; font-size: 14px; } .pwh-save small { font-size: 11px; color: var(--text-sub); }

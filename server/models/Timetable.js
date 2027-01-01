@@ -56,6 +56,17 @@ const timetableSchema = new mongoose.Schema({
     type: mongoose.Schema.Types.Mixed,
     default: undefined
   },
+  // A slot of someone's private workspace: only its owner sees it, and the school pages never do
+  isPrivate: {
+    type: Boolean,
+    default: false
+  },
+  ownerEmail: {
+    type: String,
+    default: '',
+    trim: true,
+    lowercase: true
+  },
   createdAt: {
     type: Date,
     default: Date.now
