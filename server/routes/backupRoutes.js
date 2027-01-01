@@ -47,6 +47,33 @@ function buildCsv(headers, rows) {
   return '\uFEFF' + [headerLine, ...bodyLines].join('\r\n');
 }
 
+// 02-Jun-2025, as used in file names
+const fileDate = iso => {
+  const [y, m, d] = String(iso).split('-');
+  return `${d}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]}-${y}`;
+};
+
+// The first and last attendance date inside a file, or the day it was made when it has none
+const coverage = attendance => {
+  const dates = attendance.map(a => a.date).filter(Boolean).sort();
+  return dates.length ? `${fileDate(dates[0])}_to_${fileDate(dates[dates.length - 1])}` : `as_of_${fileDate(todayIso())}`;
+};
+
+// Students deleted since, who have records in this attendance, as they were when deleted
+async function removedStudents(current, attendance) {
+  const attended = new Set(attendance.flatMap(a => (a.records || []).map(r => String(r.studentId))));
+  current.forEach(s => attended.delete(String(s.studentId)));
+  if (!attended.size) return [];
+  const logs = await ActivityLog.find({ entityType: 'student', action: /^(Private )?Student Deleted:/, isUndone: { $ne: true } })
+    .sort({ createdAt: -1 }).select('previousState createdAt').lean();
+  const found = [];
+  for (const log of logs) {
+    const student = log.previousState;
+    if (student && attended.delete(String(student.studentId))) found.push({ ...student, removed: true, removedAt: log.createdAt });
+  }
+  return found;
+}
+
 // Only allow Admin to access Backup Export & Import/Restore
 router.use(authMiddleware);
 router.use(adminMiddleware);
@@ -123,7 +150,7 @@ router.get('/export', async (req, res) => {
     });
 
     res.setHeader('Content-Type', 'application/json');
-    res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_backup_${todayIso()}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_backup_${coverage(backupData.attendance || [])}_saved_${fileDate(todayIso())}.json"`);
     res.send(JSON.stringify(backupData));
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -236,6 +263,8 @@ router.get('/year-archive', async (req, res) => {
       classes,
       subjects,
       students: enrichedStudents,
+      // Kept apart, so that restoring this file never brings a deleted student back
+      removedStudents: await removedStudents(students, attendance),
       teachers,
       attendance,
       enrollments,
@@ -260,7 +289,7 @@ router.get('/year-archive', async (req, res) => {
 
     const safeYear = academicYear.replace(/[^a-zA-Z0-9_-]/g, '-');
     res.setHeader('Content-Type', 'application/json; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Archive_${safeYear}.json"`);
+    res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Archive_${safeYear}_${coverage(attendance)}.json"`);
     res.send(JSON.stringify(archiveData, null, 2));
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
@@ -303,11 +332,11 @@ router.get('/year-csv', async (req, res) => {
       ]);
       const csv = buildCsv(headers, rows);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Alumni_TC_${safeYear}.csv"`);
+      res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Alumni_TC_${safeYear}_as_of_${fileDate(todayIso())}.csv"`);
       return res.send(csv);
     }
 
-    const attendance = await Attendance.find({ isPrivate: { $ne: true }, ...(start === null ? {} : { date: yearRange(start) }) }, 'records').lean();
+    const attendance = await Attendance.find({ isPrivate: { $ne: true }, ...(start === null ? {} : { date: yearRange(start) }) }, 'records date').lean();
     const statsMap = new Map();
     for (const att of attendance) {
       if (!Array.isArray(att.records)) continue;
@@ -330,7 +359,8 @@ router.get('/year-csv', async (req, res) => {
         'Total Sessions', 'Present', 'Absent', 'Leave', 'Attendance %'
       ];
       // Students who left later still belong to the year they attended
-      const rows = students.filter(s => statsMap.has(String(s.studentId))).map(s => {
+      const gone = await removedStudents(students, attendance);
+      const rows = [...students, ...gone].filter(s => statsMap.has(String(s.studentId))).map(s => {
         const st = statsMap.get(String(s.studentId)) || { sessions: 0, present: 0, absent: 0, leave: 0 };
         const percent = attendancePercent(st.present, st.absent);
         const pct = percent === null ? '' : `${percent}%`;
@@ -350,7 +380,7 @@ router.get('/year-csv', async (req, res) => {
       });
       const csv = buildCsv(headers, rows);
       res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-      res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Attendance_Summary_${safeYear}.csv"`);
+      res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Attendance_Summary_${safeYear}_${coverage(attendance)}.csv"`);
       return res.send(csv);
     }
 
@@ -382,7 +412,7 @@ router.get('/year-csv', async (req, res) => {
     });
     const csv = buildCsv(headers, rows);
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
-    res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Students_${safeYear}.csv"`);
+    res.setHeader('Content-Disposition', `attachment; filename="REGISTERLY_Students_${safeYear}_as_of_${fileDate(todayIso())}.csv"`);
     return res.send(csv);
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

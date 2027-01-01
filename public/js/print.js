@@ -112,16 +112,25 @@ async function executeIndividualAttendancePrint() {
     return;
   }
 
+  const html = attendanceSheetHtml(student, logs, { start, chosen, subject });
+  if (!html) {
+    showToast('There is no attendance to print for this period.', true);
+    return;
+  }
+
+  closeIndividualAttendanceReportModal();
+  await openPrintWindow('profile-report-print-sheet', 'printing-profile-report', html);
+}
+
+// The sheet of one student's attendance, or null when the period has none
+function attendanceSheetHtml(student, logs, { start, chosen = 'all', subject = 'all' }) {
   const months = PRINT_MONTHS
     .filter(m => chosen === 'all' || m === Number(chosen))
     .map(m => ({ key: `${m >= 6 ? start : start + 1}-${String(m).padStart(2, '0')}`, name: REPORT_MONTHS[m - 1] }));
   const keys = new Set(months.map(m => m.key));
   const wanted = subject.trim().toLowerCase();
   const sessions = logs.filter(l => keys.has(String(l.date).slice(0, 7)) && (subject === 'all' || String(l.subject).trim().toLowerCase() === wanted));
-  if (!sessions.length) {
-    showToast('There is no attendance to print for this period.', true);
-    return;
-  }
+  if (!sessions.length) return null;
 
   const count = list => {
     const sum = { present: 0, absent: 0, leave: 0 };
@@ -143,15 +152,12 @@ async function executeIndividualAttendancePrint() {
   }).join('')}</tbody></table>` : '';
 
   const period = chosen === 'all' ? 'Full year' : `${months[0].name} ${months[0].key.slice(0, 4)}`;
-  const html = printHeader('Student attendance report', [`Academic year ${academicYearLabel(start)}`, `${subject === 'all' ? 'All subjects' : subject} • ${period}`])
+  return printHeader('Student attendance report', [`Academic year ${academicYearLabel(start)}`, `${subject === 'all' ? 'All subjects' : subject} • ${period}`])
     + printStudentCard(student, `<div class="prt-big"><b>${show(total.percent)}</b><br><span class="prt-chip ${status.toLowerCase().replace(' ', '-')}">${status}</span></div>`)
     + `<div class="prt-boxes"><div><b>${total.sessions}</b>Total sessions</div><div><b class="good">${total.present}</b>Present</div><div><b class="bad">${total.absent}</b>Absent</div><div><b class="warn">${total.leave}</b>Leave</div></div>
     <h3>Month by month</h3><table><thead><tr><th class="l">Month</th><th>Sessions</th><th>Present</th><th>Absent</th><th>Leave</th><th>Percent</th><th>Attendance</th></tr></thead><tbody>${monthRows}</tbody></table>
     ${subjectBlock}${printRemarks(3)}`
     + printSignatures(['Class teacher', 'Parent / Guardian', 'Principal']);
-
-  closeIndividualAttendanceReportModal();
-  await openPrintWindow('profile-report-print-sheet', 'printing-profile-report', html);
 }
 
 // ---------------- One student's record ----------------
@@ -168,6 +174,12 @@ async function executeIndividualStudentDataPrint() {
   if (!student) return;
   showToast('Preparing Student Information Record...');
 
+  const html = studentSheetHtml(student, academicStartYear());
+  closeIndividualStudentDataModal();
+  await openPrintWindow('profile-report-print-sheet', 'printing-profile-report', html);
+}
+
+function studentSheetHtml(student, start) {
   const personal = student.personalDetails || {};
   const address = student.address && typeof student.address === 'object' ? student.address : { fullAddress: student.address };
   const family = student.familyDetails || {};
@@ -176,7 +188,7 @@ async function executeIndividualStudentDataPrint() {
   const category = getClassCategory(student.class);
   const percent = student.attendancePercentage;
 
-  const html = printHeader('Student profile record', [`Academic year ${academicYearLabel(academicStartYear())}`, academic.admissionNo ? `Admission No. ${academic.admissionNo}` : ''].filter(Boolean))
+  return printHeader('Student profile record', [`Academic year ${academicYearLabel(start)}`, academic.admissionNo ? `Admission No. ${academic.admissionNo}` : ''].filter(Boolean))
     + printStudentCard(student, percent === undefined || percent === null ? '' : `<div class="prt-big"><b>${Math.round(percent)}%</b><br><small>attendance</small></div>`)
     + printSection('Personal', [['Date of birth', printSavedDate(personal.dob)], ['Age', calculateAgeFromDob(personal.dob)], ['Gender', personal.gender], ['Blood group', personal.bloodGroup], ['Student phone', personal.studentPhone], ['Email', personal.studentEmail]])
     + printSection('Family', [['Father', family.fatherName], ['Father’s mobile', family.fatherMobile], ['Mother', family.motherName], ['Mother’s mobile', family.motherNumber],
@@ -186,9 +198,6 @@ async function executeIndividualStudentDataPrint() {
       ['Admission date', printSavedDate(academic.admissionDate)], ['Year joined', academic.yearJoined], ['Previous college', academic.previousCollege], ['Rank', academic.rank]])
     + printRemarks(4)
     + printSignatures(['Class teacher', 'Parent / Guardian', 'Principal']);
-
-  closeIndividualStudentDataModal();
-  await openPrintWindow('profile-report-print-sheet', 'printing-profile-report', html);
 }
 
 // ---------------- Class roster ----------------
@@ -210,58 +219,62 @@ async function executeStudentRosterPrintA4() {
       return;
     }
 
-    const columns = [];
-    const add = (on, label, value, options = {}) => { if (on) columns.push({ label, value, ...options }); };
-    const text = (group, key) => st => escapeHtml((st[group] && st[group][key]) || '-');
-    add(!fields.roll, '#', (st, i) => i + 1);
-    add(fields.roll, 'Roll', st => `<b>${escapeHtml(st.roll ?? '-')}</b>`);
-    add(fields.photo, 'Photo', st => `<img class="prt-face" src="${escapeHtml(isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '12796f'))}" alt="">`);
-    // The id sits beside the name; alone it gets its own column
-    add(fields.name, 'Student', st => `<b>${escapeHtml(st.name || '-')}</b>${fields.id ? ` <span class="prt-id">#${escapeHtml(st.studentId ?? '')}</span>` : ''}`, { left: true });
-    add(fields.id && !fields.name, 'ID', st => escapeHtml(st.studentId ?? '-'));
-    add(fields.class, 'Class', st => escapeHtml(st.class || '-'));
-    add(fields.stream, 'Stream / Year', st => escapeHtml(st.academicStatus?.stream || st.academicStatus?.degreeYear || '-'));
-    add(fields.dob, 'DOB', st => escapeHtml(printSavedDate(st.personalDetails?.dob) || '-'), { nowrap: true });
-    add(fields.age, 'Age', st => escapeHtml(parseInt(calculateAgeFromDob(st.personalDetails?.dob), 10) || '-'));
-    add(fields.gender, 'Gender', text('personalDetails', 'gender'));
-    add(fields.bloodGroup, 'Blood', text('personalDetails', 'bloodGroup'));
-    add(fields.email, 'Email', text('personalDetails', 'studentEmail'), { left: true });
-    add(fields.father, 'Father', text('familyDetails', 'fatherName'), { left: true });
-    add(fields.mobile, 'Father’s mobile', text('familyDetails', 'fatherMobile'), { left: true, nowrap: true });
-    add(fields.mother, 'Mother', text('familyDetails', 'motherName'), { left: true });
-    add(fields.motherNumber, 'Mother’s mobile', text('familyDetails', 'motherNumber'), { left: true, nowrap: true });
-    add(fields.guardian, 'Guardian', st => escapeHtml(printGuardian(st).name || '-'), { left: true });
-    add(fields.guardianOcc, 'Guardian’s job', text('familyDetails', 'guardianOccupation'), { left: true });
-    add(fields.address, 'Address', text('address', 'fullAddress'), { left: true });
-    add(fields.place, 'Place', text('address', 'place'), { left: true });
-    add(fields.district, 'District', text('address', 'district'), { left: true });
-    add(fields.state, 'State', text('address', 'state'), { left: true });
-    add(fields.pinCode, 'PIN', text('address', 'pinCode'));
-    add(fields.admNo, 'Adm. No.', text('academicStatus', 'admissionNo'));
-    add(fields.admDate, 'Adm. date', st => escapeHtml(printSavedDate(st.academicStatus?.admissionDate) || '-'));
-    add(fields.year, 'Year joined', text('academicStatus', 'yearJoined'));
-    add(fields.rank, 'Rank', text('academicStatus', 'rank'));
-    add(fields.college, 'Previous college', text('academicStatus', 'previousCollege'), { left: true });
-    add(fields.attendance, 'Attendance', st => {
-      const p = st.attendancePercentage;
-      return p === undefined || p === null ? '-' : `<b class="${Math.round(p) < 75 ? 'bad' : ''}">${Math.round(p)}%</b>`;
-    });
-    // A detail nobody in the list has saved would only squeeze the other columns
-    for (let i = columns.length - 1; i >= 0; i--) {
-      if (students.every((st, n) => columns[i].value(st, n) === '-')) columns.splice(i, 1);
-    }
-    add(true, 'Remarks / Sign', () => '', { sign: true });
-
-    const title = classFilter === 'all' ? 'All classes' : classFilter;
-    const cls = c => (c.sign ? 'prt-signcell' : [c.left && 'l', c.nowrap && 'nw'].filter(Boolean).join(' '));
-    const html = printHeader(`Class roster — ${title}`, [`${students.length} student${students.length > 1 ? 's' : ''}`, `Academic year ${academicYearLabel(academicStartYear())}`])
-      + `<table class="prt-roster${columns.length > 12 ? ' dense' : ''}"><thead><tr>${columns.map(c => `<th class="${cls(c)}">${c.label}</th>`).join('')}</tr></thead>
-        <tbody>${students.map((st, i) => `<tr>${columns.map(c => `<td class="${cls(c)}">${c.value(st, i)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-      + printSignatures(['Class teacher', 'Principal']);
-
+    const { html, landscape } = rosterSheet(students, fields, classFilter, academicStartYear());
     closeStudentExportModal();
-    await openPrintWindow('student-roster-print-sheet', 'printing-student-roster', html, columns.length > 7);
+    await openPrintWindow('student-roster-print-sheet', 'printing-student-roster', html, landscape);
   } catch (error) {
     showToast('Failed to prepare student roster: ' + (error.message || 'Error'), true);
   }
+}
+
+function rosterSheet(students, fields, classFilter, start) {
+  const columns = [];
+  const add = (on, label, value, options = {}) => { if (on) columns.push({ label, value, ...options }); };
+  const text = (group, key) => st => escapeHtml((st[group] && st[group][key]) || '-');
+  add(!fields.roll, '#', (st, i) => i + 1);
+  add(fields.roll, 'Roll', st => `<b>${escapeHtml(st.roll ?? '-')}</b>`);
+  add(fields.photo, 'Photo', st => `<img class="prt-face" src="${escapeHtml(isCustomPhoto(st.photoUrl) ? st.photoUrl : getInitialsAvatar(st.name, '12796f'))}" alt="">`);
+  // The id sits beside the name; alone it gets its own column
+  add(fields.name, 'Student', st => `<b>${escapeHtml(st.name || '-')}</b>${fields.id ? ` <span class="prt-id">#${escapeHtml(st.studentId ?? '')}</span>` : ''}`, { left: true });
+  add(fields.id && !fields.name, 'ID', st => escapeHtml(st.studentId ?? '-'));
+  add(fields.class, 'Class', st => escapeHtml(st.class || '-'));
+  add(fields.stream, 'Stream / Year', st => escapeHtml(st.academicStatus?.stream || st.academicStatus?.degreeYear || '-'));
+  add(fields.dob, 'DOB', st => escapeHtml(printSavedDate(st.personalDetails?.dob) || '-'), { nowrap: true });
+  add(fields.age, 'Age', st => escapeHtml(parseInt(calculateAgeFromDob(st.personalDetails?.dob), 10) || '-'));
+  add(fields.gender, 'Gender', text('personalDetails', 'gender'));
+  add(fields.bloodGroup, 'Blood', text('personalDetails', 'bloodGroup'));
+  add(fields.email, 'Email', text('personalDetails', 'studentEmail'), { left: true });
+  add(fields.father, 'Father', text('familyDetails', 'fatherName'), { left: true });
+  add(fields.mobile, 'Father’s mobile', text('familyDetails', 'fatherMobile'), { left: true, nowrap: true });
+  add(fields.mother, 'Mother', text('familyDetails', 'motherName'), { left: true });
+  add(fields.motherNumber, 'Mother’s mobile', text('familyDetails', 'motherNumber'), { left: true, nowrap: true });
+  add(fields.guardian, 'Guardian', st => escapeHtml(printGuardian(st).name || '-'), { left: true });
+  add(fields.guardianOcc, 'Guardian’s job', text('familyDetails', 'guardianOccupation'), { left: true });
+  add(fields.address, 'Address', text('address', 'fullAddress'), { left: true });
+  add(fields.place, 'Place', text('address', 'place'), { left: true });
+  add(fields.district, 'District', text('address', 'district'), { left: true });
+  add(fields.state, 'State', text('address', 'state'), { left: true });
+  add(fields.pinCode, 'PIN', text('address', 'pinCode'));
+  add(fields.admNo, 'Adm. No.', text('academicStatus', 'admissionNo'));
+  add(fields.admDate, 'Adm. date', st => escapeHtml(printSavedDate(st.academicStatus?.admissionDate) || '-'));
+  add(fields.year, 'Year joined', text('academicStatus', 'yearJoined'));
+  add(fields.rank, 'Rank', text('academicStatus', 'rank'));
+  add(fields.college, 'Previous college', text('academicStatus', 'previousCollege'), { left: true });
+  add(fields.attendance, 'Attendance', st => {
+    const p = st.attendancePercentage;
+    return p === undefined || p === null ? '-' : `<b class="${Math.round(p) < 75 ? 'bad' : ''}">${Math.round(p)}%</b>`;
+  });
+  // A detail nobody in the list has saved would only squeeze the other columns
+  for (let i = columns.length - 1; i >= 0; i--) {
+    if (students.every((st, n) => columns[i].value(st, n) === '-')) columns.splice(i, 1);
+  }
+  add(true, 'Remarks / Sign', () => '', { sign: true });
+
+  const title = classFilter === 'all' ? 'All classes' : classFilter;
+  const cls = c => (c.sign ? 'prt-signcell' : [c.left && 'l', c.nowrap && 'nw'].filter(Boolean).join(' '));
+  const html = printHeader(`Class roster — ${title}`, [`${students.length} student${students.length > 1 ? 's' : ''}`, `Academic year ${academicYearLabel(start)}`])
+    + `<table class="prt-roster${columns.length > 12 ? ' dense' : ''}"><thead><tr>${columns.map(c => `<th class="${cls(c)}">${c.label}</th>`).join('')}</tr></thead>
+      <tbody>${students.map((st, i) => `<tr>${columns.map(c => `<td class="${cls(c)}">${c.value(st, i)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+    + printSignatures(['Class teacher', 'Principal']);
+  return { html, landscape: columns.length > 7 };
 }

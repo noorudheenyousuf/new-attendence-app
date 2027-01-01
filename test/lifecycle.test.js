@@ -185,6 +185,26 @@ test('one finished year is deleted, only after its file was saved', async () => 
   assert.equal(await Student.countDocuments(), students);
 });
 
+test('a year file keeps a deleted student and says which dates it covers', async () => {
+  const { admin } = await fillEverything();
+  await Attendance.deleteMany({});
+  await Attendance.create({ date: '2025-06-02', class: 'Class 9', records: [{ studentId: 2000, status: 'P' }] });
+  await Attendance.create({ date: '2026-03-28', class: 'Class 9', records: [{ studentId: 2000, status: 'A' }] });
+  const student = await Student.findOne({ studentId: 2000 });
+  await admin.as.delete(`/api/students/${student._id}`).expect(200);
+
+  const res = await admin.as.get('/api/backup/year-archive?year=2025-26').expect(200);
+  assert.match(res.headers['content-disposition'], /2025-26_02-Jun-2025_to_28-Mar-2026\.json/);
+  const file = JSON.parse(res.text);
+  assert.deepEqual(file.removedStudents.map(s => s.studentId), [2000]);
+  assert.ok(!file.students.some(s => s.studentId === 2000));
+  const csv = await admin.as.get('/api/backup/year-csv?type=attendance&year=2025-26').expect(200);
+  assert.match(csv.text, /S2000/);
+
+  await admin.as.post('/api/backup/import').send(file).expect(200);
+  assert.equal(await Student.countDocuments({ studentId: 2000 }), 0);
+});
+
 test('the Activity Log page gets every entry, other lists the last 100', async () => {
   const admin = await makeUser('admin', 'Head');
   await ActivityLog.insertMany(Array.from({ length: 130 }, (_, i) => ({ action: `Entry ${i}` })));

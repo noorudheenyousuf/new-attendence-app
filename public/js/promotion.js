@@ -26,13 +26,7 @@
     dirClass: 'all',
     dirSearch: '',
     dirStudents: [],
-    dirMeta: { alumniCount: 0, tcCount: 0, years: [], lastClasses: [] },
-
-    // Offline JSON Archive Viewer state
-    archiveData: null,
-    archiveClassFilter: 'all',
-    archiveStatusFilter: 'active',
-    archiveSearch: ''
+    dirMeta: { alumniCount: 0, tcCount: 0, years: [], lastClasses: [] }
   };
 
   const ICON = {
@@ -291,6 +285,8 @@
             <button type="button" onclick="closePromotionModal('modal-promotion-wizard')" class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 text-[var(--text-sub)] font-bold flex items-center justify-center flex-shrink-0">✕</button>
           </div>
 
+          <div id="promo-save-first" class="hidden mx-3.5 mt-3 p-3 rounded-2xl bg-amber-500/15 text-[var(--text-main)] text-xs font-bold flex items-center justify-between gap-2"></div>
+
           <!-- Body -->
           <div id="promo-wizard-body" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
             <div class="py-12 text-center text-xs text-[var(--text-sub)] font-bold">Loading classes & students...</div>
@@ -308,6 +304,13 @@
     try {
       const res = await API.getPromotionOverview(scope);
       if (!res.success) throw new Error(res.message || 'Failed to load overview');
+      // Saved before promoting, the year's file keeps every student in the class they studied in
+      const year = res.data.currentAcademicYear;
+      const remind = document.getElementById('promo-save-first');
+      if (remind && scope === 'public' && res.data.lastYearBackupYear !== year) {
+        remind.innerHTML = `<span>Save ${esc(year)} before you promote.</span><button type="button" class="px-3 py-2 rounded-xl bg-[#0b6e63] text-white font-black flex-shrink-0" onclick="saveYearFiles('${esc(year)}', this).then(() => this.parentNode.classList.add('hidden'))">Save now</button>`;
+        remind.classList.remove('hidden');
+      }
       PromoState.overview = res.data;
       PromoState.toAcademicYear = res.data.suggestedNextYear;
 
@@ -932,297 +935,6 @@
   }
 
   // ==========================================================================
-  // 6. BUILT-IN OFFLINE JSON ARCHIVE VIEWER (100% Client-Side, Read-Only)
-  // ==========================================================================
-  function openOfflineArchiveViewer() {
-    const root = ensureModalRoot();
-    closeModalById('modal-offline-archive-viewer');
-
-    root.insertAdjacentHTML('beforeend', `
-      <div id="modal-offline-archive-viewer" class="glass dark fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-3">
-        <div class="bg-[var(--card-bg)] w-full max-w-2xl h-[92vh] sm:h-[88vh] rounded-t-3xl sm:rounded-3xl shadow-2xl border border-[var(--border-color)] flex flex-col overflow-hidden">
-          <!-- Amber Read-Only Archive Banner -->
-          <div class="archive-readonly-banner px-4 py-2.5 flex items-center justify-between gap-2 flex-shrink-0">
-            <div class="flex items-center gap-2 min-w-0">
-              ${ICON.folder}
-              <div class="min-w-0">
-                <div class="text-xs font-black truncate" id="archive-viewer-title">Offline JSON Archive Viewer (Read-Only)</div>
-                <div class="text-[11px] opacity-90 truncate" id="archive-viewer-subtitle">Zero Server/DB load — opens directly from your device</div>
-              </div>
-            </div>
-            <button type="button" onclick="closePromotionModal('modal-offline-archive-viewer')" class="w-8 h-8 rounded-full bg-black/15 hover:bg-black/25 font-bold flex items-center justify-center flex-shrink-0">✕</button>
-          </div>
-
-          <div id="archive-viewer-body" class="flex-1 overflow-y-auto p-4 space-y-4">
-            ${PromoState.archiveData ? '' : renderArchiveUploadPromptHtml()}
-          </div>
-        </div>
-      </div>
-    `);
-
-    if (PromoState.archiveData) {
-      renderOfflineArchiveContents();
-    }
-  }
-
-  function renderArchiveUploadPromptHtml() {
-    return `
-      <div class="py-10 px-4 text-center space-y-4">
-        <div class="w-16 h-16 mx-auto rounded-3xl bg-amber-500/15 text-amber-600 dark:text-amber-400 flex items-center justify-center">${ICON.folderLg}</div>
-        <div class="space-y-1">
-          <h4 class="text-sm font-black text-[var(--text-main)]">Open a Past Academic Year Archive</h4>
-          <p class="text-xs text-[var(--text-sub)] max-w-sm mx-auto">
-            Select any <code>REGISTERLY_Archive_*.json</code> file from your computer or library. View attendance %, ranks, and print student profiles without uploading to the database.
-          </p>
-        </div>
-        <label class="touch-btn inline-flex items-center gap-2 px-5 py-3 rounded-2xl bg-[#12796f] hover:bg-[#0c4f4c] text-white font-black text-xs cursor-pointer shadow-md transition">
-          <input type="file" accept=".json" class="hidden" onchange="handleArchiveJsonFileSelected(event)">
-          <span>Choose Archive .JSON File</span>
-        </label>
-      </div>
-    `;
-  }
-
-  function handleArchiveJsonFileSelected(event) {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = function (e) {
-      try {
-        const parsed = JSON.parse(e.target.result);
-        if (!parsed || !Array.isArray(parsed.students)) {
-          throw new Error('Invalid REGISTERLY archive JSON file (missing students list).');
-        }
-        PromoState.archiveData = parsed;
-        PromoState.archiveClassFilter = 'all';
-        PromoState.archiveStatusFilter = 'all';
-        PromoState.archiveSearch = '';
-        PromoState.archiveView = 'students';
-        PromoState.archiveMonth = '';
-        renderOfflineArchiveContents();
-        notify(`Loaded archive: ${parsed.academicYear || file.name}`);
-      } catch (err) {
-        notify(err.message || 'Could not parse JSON archive', true);
-      }
-    };
-    reader.readAsText(file);
-  }
-
-  function renderOfflineArchiveContents() {
-    const data = PromoState.archiveData;
-    const body = document.getElementById('archive-viewer-body');
-    const titleEl = document.getElementById('archive-viewer-title');
-    const subEl = document.getElementById('archive-viewer-subtitle');
-    if (!data || !body) return;
-
-    const yr = data.academicYear || (data.settings && data.settings.currentAcademicYear) || 'Archived Year';
-    if (titleEl) titleEl.textContent = `ARCHIVE VIEW (READ-ONLY) · ${yr}`;
-    if (subEl) subEl.textContent = `${data.schoolName || data.appName || 'REGISTERLY'} · Exported ${data.exportDate ? new Date(data.exportDate).toLocaleDateString() : ''}`;
-
-    const allStudents = data.students || [];
-    const classesList = Array.from(new Set(allStudents.map(s => s.class).filter(Boolean))).sort();
-
-    const filtered = allStudents.filter(s => {
-      if (PromoState.archiveClassFilter !== 'all' && s.class !== PromoState.archiveClassFilter) return false;
-      const life = s.lifecycleStatus || 'active';
-      if (PromoState.archiveStatusFilter !== 'all' && life !== PromoState.archiveStatusFilter) return false;
-      if (PromoState.archiveSearch.trim()) {
-        const q = PromoState.archiveSearch.trim().toLowerCase();
-        const hay = `${s.name || ''} ${s.studentId || ''} ${s.class || ''} ${(s.familyDetails && s.familyDetails.fatherName) || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
-      }
-      return true;
-    });
-
-    const tabs = `<div class="ac-tabs arc-tabs">
-      <button type="button" aria-pressed="${PromoState.archiveView !== 'days'}" onclick="setArchiveFilter('view', 'students')">Students</button>
-      <button type="button" aria-pressed="${PromoState.archiveView === 'days'}" onclick="setArchiveFilter('view', 'days')">Day by day</button></div>`;
-    if (PromoState.archiveView === 'days') {
-      body.innerHTML = tabs + archiveDaysHtml(data);
-      return;
-    }
-
-    body.innerHTML = tabs + `
-      <!-- Summary Stats -->
-      <div class="grid grid-cols-3 gap-2">
-        <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
-          <div class="text-base font-black text-[var(--text-main)]">${allStudents.length}</div>
-          <div class="text-[11px] font-bold text-[var(--text-sub)]">Students</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
-          <div class="text-base font-black text-[var(--text-main)]">${(data.classes || []).length}</div>
-          <div class="text-[11px] font-bold text-[var(--text-sub)]">Classes</div>
-        </div>
-        <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
-          <div class="text-base font-black text-[var(--text-main)]">${(data.attendance || []).length}</div>
-          <div class="text-[11px] font-bold text-[var(--text-sub)]">Att. Sessions</div>
-        </div>
-      </div>
-
-      <!-- Controls -->
-      <div class="flex items-center justify-between gap-2 flex-wrap">
-        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 flex-1 min-w-0">
-          <select onchange="setArchiveFilter('class', this.value)" class="touch-input bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text-main)]">
-            <option value="all" ${PromoState.archiveClassFilter === 'all' ? 'selected' : ''}>All Classes</option>
-            ${classesList.map(c => `<option value="${esc(c)}" ${PromoState.archiveClassFilter === c ? 'selected' : ''}>${esc(c)}</option>`).join('')}
-          </select>
-          <select onchange="setArchiveFilter('status', this.value)" class="touch-input bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-2.5 py-1.5 text-xs font-bold text-[var(--text-main)]">
-            <option value="all" ${PromoState.archiveStatusFilter === 'all' ? 'selected' : ''}>All Status</option>
-            <option value="active" ${PromoState.archiveStatusFilter === 'active' ? 'selected' : ''}>Active</option>
-            <option value="alumni" ${PromoState.archiveStatusFilter === 'alumni' ? 'selected' : ''}>Alumni</option>
-            <option value="tc" ${PromoState.archiveStatusFilter === 'tc' ? 'selected' : ''}>TC / Left</option>
-          </select>
-          <input type="text" value="${esc(PromoState.archiveSearch)}" oninput="setArchiveFilter('search', this.value)" placeholder="Search student..." class="col-span-2 sm:col-span-1 touch-input bg-[var(--bg-page)] border border-[var(--border-color)] rounded-xl px-3 py-1.5 text-xs text-[var(--text-main)]">
-        </div>
-        <label class="touch-btn px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 font-bold text-[11px] cursor-pointer">
-          <input type="file" accept=".json" class="hidden" onchange="handleArchiveJsonFileSelected(event)">
-          Load Another
-        </label>
-      </div>
-
-      <!-- Archived Students List -->
-      <div class="space-y-2">
-        <div class="text-[11px] font-bold text-[var(--text-sub)]">Showing ${filtered.length} of ${allStudents.length} archived students</div>
-        ${filtered.slice(0, 150).map((s, idx) => {
-          const attPct = s.attendancePercentage !== null && s.attendancePercentage !== undefined ? `${s.attendancePercentage}%` : '—';
-          const rank = s.academicStatus && s.academicStatus.rank ? s.academicStatus.rank : '';
-          return `
-            <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-xs font-extrabold text-[var(--text-main)] truncate flex items-center gap-1">
-                  <span class="truncate">${esc(s.name)}</span>
-                  ${rank ? `<span class="inline-flex items-center gap-0.5 text-[11px] text-amber-600 dark:text-amber-400 flex-shrink-0">${ICON.award}${esc(rank)}</span>` : ''}
-                </div>
-                <div class="text-[11px] text-[var(--text-sub)]">
-                  ${esc(s.class)} · Roll #${esc(s.roll)} · ID: ${esc(s.studentId)} · Attendance: <b>${esc(attPct)}</b>
-                </div>
-              </div>
-              <button type="button" onclick="printArchivedStudentByIndex(${idx})" class="touch-btn flex-shrink-0 px-2.5 py-1.5 rounded-xl bg-[var(--card-bg)] border border-[var(--border-color)] text-[11px] font-bold text-[var(--text-main)] hover:bg-[#12796f]/10 inline-flex items-center gap-1">
-                ${ICON.print}<span>Print</span>
-              </button>
-            </div>
-          `;
-        }).join('')}
-      </div>
-    `;
-
-    // Store filtered list for print button
-    PromoState._lastFilteredArchive = filtered;
-  }
-
-  // Every saved session of one month, newest first; tap one to see each student
-  function archiveDaysHtml(data) {
-    const key = (o, id) => `${Boolean(o.isPrivate)}|${String(o.ownerEmail || '').toLowerCase()}|${id}`;
-    const names = new Map((data.students || []).map(s => [key(s, s.studentId), s]));
-    const sessions = data.attendance || [];
-    const months = Array.from(new Set(sessions.map(a => a.date.slice(0, 7)))).sort().reverse();
-    if (!months.length) return '<p class="ac-none">No attendance in this file</p>';
-    const month = months.includes(PromoState.archiveMonth) ? PromoState.archiveMonth : months[0];
-    const monthName = m => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
-    const dayName = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
-    const words = { P: 'Present', A: 'Absent', L: 'Leave' };
-    const rows = sessions.filter(a => a.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)).map(a => {
-      const records = a.records || [];
-      const count = status => records.filter(r => r.status === status).length;
-      const list = records.map(r => {
-        const st = names.get(key(a, r.studentId));
-        return `<li class="${esc(r.status)}"><span>${esc(st ? st.name : `ID ${r.studentId}`)}</span><b>${words[r.status] || esc(r.status)}</b></li>`;
-      }).join('');
-      return `<details class="arc-day"><summary><span><b>${esc(dayName(a.date))} · ${esc(a.class)}</b><small>${esc(a.subject || '')}</small></span><em>P ${count('P')} · A ${count('A')} · L ${count('L')}</em></summary><ul>${list}</ul></details>`;
-    }).join('');
-    return `<select class="arc-month" aria-label="Month" onchange="setArchiveFilter('month', this.value)">${months.map(m => `<option value="${esc(m)}" ${m === month ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select>${rows}`;
-  }
-
-  function printStandaloneStudentProfile(student, archiveYearLabel = '') {
-    if (!student) return;
-    const fam = student.familyDetails || {};
-    const per = student.personalDetails || {};
-    const addr = student.address || {};
-    const acad = student.academicStatus || {};
-    const ex = student.exitInfo || {};
-    const hist = Array.isArray(student.academicHistory) ? student.academicHistory : [];
-    const schoolName = (typeof appSettings !== 'undefined' && appSettings && appSettings.schoolName)
-      ? appSettings.schoolName
-      : 'REGISTERLY Institution';
-
-    const win = window.open('', '_blank', 'width=820,height=900');
-    if (!win) {
-      notify('Please allow pop-ups to print student profile.', true);
-      return;
-    }
-
-    win.document.write(`
-      <!DOCTYPE html>
-      <html>
-      <head>
-        <meta charset="utf-8">
-        <title>Student Profile - ${esc(student.name)}</title>
-        <style>
-          @font-face { font-family: 'Noto Sans Malayalam App'; src: url('/fonts/noto-sans-malayalam.woff2') format('woff2'); font-weight: 100 900; unicode-range: U+0D00-0D7F, U+200C-200D, U+25CC; }
-          body { font-family: 'Noto Sans Malayalam App', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 24px; line-height: 1.5; }
-          .header { border-bottom: 2px solid #12796f; padding-bottom: 12px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
-          .badge { background: #e6f4f1; color: #115e59; padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
-          .grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 20px; margin-bottom: 16px; }
-          .field label { display: block; font-size: 11px; color: #64748b; text-transform: uppercase; font-weight: 700; }
-          .field div { font-size: 13px; font-weight: 600; }
-          h3 { font-size: 13px; text-transform: uppercase; color: #12796f; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; margin: 18px 0 10px; }
-          table { width: 100%; border-collapse: collapse; font-size: 12px; }
-          th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; }
-          th { background: #f8fafc; }
-          @media print { button { display: none; } }
-        </style>
-      </head>
-      <body>
-        <div class="header">
-          <div>
-            <div style="font-size:18px;font-weight:900;color:#12796f;">${esc(schoolName)}</div>
-            <div style="font-size:12px;color:#475569;">Student Academic Record ${archiveYearLabel ? `(${esc(archiveYearLabel)} Archive)` : ''}</div>
-          </div>
-          <span class="badge">${esc((student.lifecycleStatus || 'active').toUpperCase())}</span>
-        </div>
-
-        <div class="grid">
-          <div class="field"><label>Full Name</label><div>${esc(student.name)}</div></div>
-          <div class="field"><label>Student ID</label><div>${esc(student.studentId)}</div></div>
-          <div class="field"><label>Class & Roll</label><div>${esc(ex.lastClass || student.class)} · Roll #${esc(ex.lastRoll || student.roll)}</div></div>
-          <div class="field"><label>Rank / Attendance</label><div>${esc(acad.rank || '—')} ${student.attendancePercentage != null ? `(${student.attendancePercentage}%)` : ''}</div></div>
-          <div class="field"><label>DOB / Gender / Blood</label><div>${esc(per.dob || '—')} · ${esc(per.gender || '—')} · ${esc(per.bloodGroup || '—')}</div></div>
-          <div class="field"><label>Admission No</label><div>${esc(acad.admissionNo || '—')}</div></div>
-          <div class="field"><label>Father Name & Mobile</label><div>${esc(fam.fatherName || '—')} ${fam.fatherMobile ? `(${esc(fam.fatherMobile)})` : ''}</div></div>
-          <div class="field"><label>Mother Name</label><div>${esc(fam.motherName || '—')}</div></div>
-          <div class="field"><label>Address</label><div>${esc([addr.fullAddress, addr.place, addr.district, addr.pinCode].filter(Boolean).join(', ') || '—')}</div></div>
-          ${ex.exitYear ? `<div class="field"><label>Exit Details</label><div>Year: ${esc(ex.exitYear)} ${ex.tcNumber ? `· TC: ${esc(ex.tcNumber)}` : ''} ${ex.reason ? `· ${esc(ex.reason)}` : ''}</div></div>` : ''}
-        </div>
-
-        ${hist.length > 0 ? `
-          <h3>Academic History</h3>
-          <table>
-            <thead><tr><th>Year</th><th>Class</th><th>Roll</th><th>Rank</th><th>Attendance</th><th>Status</th></tr></thead>
-            <tbody>
-              ${hist.map(h => `
-                <tr>
-                  <td>${esc(h.academicYear)}</td>
-                  <td>${esc(h.className)}</td>
-                  <td>#${esc(h.roll)}</td>
-                  <td>${esc(h.rank || '—')}</td>
-                  <td>${h.attendancePercentage != null ? `${h.attendancePercentage}% (${h.attendancePresent}/${h.attendanceSessions})` : '—'}</td>
-                  <td>${esc(h.action)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        ` : ''}
-
-        <div style="margin-top:24px;text-align:right;">
-          <button onclick="window.print()" style="padding:8px 16px;background:#12796f;color:#fff;border:none;border-radius:8px;font-weight:700;cursor:pointer;">Print Profile</button>
-        </div>
-      </body>
-      </html>
-    `);
-    win.document.close();
-  }
-
-  // ==========================================================================
   // 7. GLOBAL HANDLERS EXPOSED TO WINDOW
   // ==========================================================================
   window.closePromotionModal = closeModalById;
@@ -1237,9 +949,6 @@
   window.downloadYearEndJsonArchive = downloadYearEndJsonArchive;
   window.downloadYearCsvPack = downloadYearCsvPack;
   window.downloadAuthenticatedFile = downloadAuthenticatedFile;
-  window.openOfflineArchiveViewer = openOfflineArchiveViewer;
-  window.handleArchiveJsonFileSelected = handleArchiveJsonFileSelected;
-  window.printStandaloneStudentProfile = printStandaloneStudentProfile;
 
   window.setPromotionMode = function (mode) {
     PromoState.mode = mode === 'whole-school' ? 'whole-school' : 'class';
@@ -1325,19 +1034,4 @@
     return PromoState.dirStudents[idx] || null;
   };
 
-  window.setArchiveFilter = function (kind, val) {
-    if (kind === 'class') PromoState.archiveClassFilter = val;
-    else if (kind === 'status') PromoState.archiveStatusFilter = val;
-    else if (kind === 'search') PromoState.archiveSearch = val;
-    else if (kind === 'view') PromoState.archiveView = val;
-    else if (kind === 'month') PromoState.archiveMonth = val;
-    renderOfflineArchiveContents();
-  };
-
-  window.printArchivedStudentByIndex = function (idx) {
-    const list = PromoState._lastFilteredArchive || [];
-    const st = list[idx];
-    const yr = PromoState.archiveData ? PromoState.archiveData.academicYear : '';
-    if (st) printStandaloneStudentProfile(st, yr);
-  };
 })();

@@ -4738,8 +4738,8 @@ async function exportBackupData() {
     const a = document.createElement('a');
     a.style.display = 'none';
     a.href = downloadUrl;
-    const dateStr = formatLocalDate();
-    a.download = `REGISTERLY_backup_${dateStr}.json`;
+    // The server names the file after the dates it covers
+    a.download = (res.headers.get('Content-Disposition') || '').match(/filename="([^"]+)"/)?.[1] || `REGISTERLY_backup_${formatLocalDate()}.json`;
     document.body.appendChild(a);
     a.click();
 
@@ -7883,9 +7883,9 @@ async function executeAttendanceExportCSV() {
   }
 }
 
-async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 'whole', yearVal = 'all', monthVal = 'all-year', report = null } = {}) {
+async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 'whole', yearVal = 'all', monthVal = 'all-year', report = null, preview = false } = {}) {
   try {
-    showToast('Preparing A4 Attendance Sheet...');
+    if (!preview) showToast('Preparing A4 Attendance Sheet...');
     const res = report || await API.getClassReport(classVal, yearVal, monthVal, subjectVal);
     const columns = (report && report.columns) || [];
     const data = (res && res.data) ? res.data : [];
@@ -7980,6 +7980,7 @@ async function generateAndPrintAttendanceSheet({ classVal = 'all', subjectVal = 
       </div>
     `;
 
+    if (preview) return html;
     printContainer.innerHTML = html;
 
     document.body.classList.add('printing-attendance-sheet');
