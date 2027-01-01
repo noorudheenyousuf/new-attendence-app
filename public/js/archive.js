@@ -47,15 +47,29 @@ function readArchive(data) {
   };
 }
 
+// A small sheet chooses what to see; each list or report then opens as a page of its own.
+// Their ids start with "modal-", so the phone's back button closes them one at a time (js/back.js).
+function closeArchiveStudent() {
+  document.getElementById('modal-archive-student')?.remove();
+  if (archivePick) archivePick.student = null;
+}
+
+function closeArchivePage() {
+  closeArchiveStudent();
+  document.getElementById('modal-archive-list')?.remove();
+}
+
 function closeArchiveViewer() {
+  closeArchivePage();
   document.getElementById('modal-archive')?.remove();
   archive = null;
 }
 
 function openOfflineArchiveViewer() {
   closeArchiveViewer();
-  document.body.insertAdjacentHTML('beforeend', `<div id="modal-archive" class="arc-back no-print">
+  document.body.insertAdjacentHTML('beforeend', `<div id="modal-archive" class="fixed inset-0 arc-back no-print" onclick="if (event.target === this) closeArchiveViewer()">
     <div class="arc-sheet" role="dialog" aria-modal="true" aria-label="Saved year file">
+      <i class="arc-grip" aria-hidden="true"></i>
       <header><div><b id="arc-title">Open a saved file</b><small>Read only. Nothing is written to the database.</small></div>
         <button type="button" onclick="closeArchiveViewer()" aria-label="Close">✕</button></header>
       <div id="arc-body"></div>
@@ -63,6 +77,18 @@ function openOfflineArchiveViewer() {
   archivePick = {};
   drawArchive();
 }
+
+// A full page over the sheet; its back arrow comes first so that back.js finds it
+function openArchivePage(id, close, title, subtitle) {
+  document.getElementById(id)?.remove();
+  document.body.insertAdjacentHTML('beforeend', `<div id="${id}" class="fixed inset-0 arc-full no-print" role="dialog" aria-modal="true">
+    <header><button type="button" onclick="${close}()" aria-label="Back">‹</button><div><b>${escapeHtml(title)}</b><small>${escapeHtml(subtitle)}</small></div></header>
+    <div class="arc-scroll"><div class="arc-inner"><div class="arc-filters"></div><div class="arc-result"></div></div></div>
+  </div>`);
+}
+
+// The page on top
+const archiveTop = () => document.getElementById('modal-archive-student') || document.getElementById('modal-archive-list');
 
 function loadArchiveFile(input) {
   const file = input.files && input.files[0];
@@ -90,7 +116,7 @@ function drawArchive() {
     return;
   }
   document.getElementById('arc-title').textContent = `Saved year ${archive.year}`;
-  const button = (kind, scope, label) => `<button type="button" aria-pressed="${archivePick.kind === kind && archivePick.scope === scope}" onclick="chooseArchive('${kind}', '${scope}')">${label}</button>`;
+  const button = (kind, scope, label) => `<button type="button" onclick="chooseArchive('${kind}', '${scope}')">${label}<i aria-hidden="true">›</i></button>`;
   body.innerHTML = `
     <div class="arc-range">${archive.from
       ? `<small>This file has attendance</small><b>${archiveDate(archive.from)} to ${archiveDate(archive.to)}</b>`
@@ -98,49 +124,52 @@ function drawArchive() {
     <div class="arc-menu"><h4>Student data</h4><div>${button('data', 'one', 'Individual')}${button('data', 'class', 'Class')}</div></div>
     <div class="arc-menu"><h4>Attendance</h4><div>${button('att', 'one', 'Individual')}${button('att', 'class', 'Class')}</div>
       <button type="button" class="arc-link" onclick="chooseArchive('days', 'class')">Day by day</button></div>
-    <div id="arc-filters"></div>
-    <div id="arc-result"></div>
     <div class="arc-other">${archiveFileButton('Open another file')}</div>`;
-  if (archivePick.kind) drawArchiveFilters();
 }
 
+const ARCHIVE_TITLES = { data: 'Student data', att: 'Attendance', days: 'Day by day' };
+
 function chooseArchive(kind, scope) {
+  closeArchivePage();
   archivePick = { kind, scope, className: scope === 'class' ? archive.classes[0] || '' : '', subject: 'all', month: 'all', query: '', student: null };
-  drawArchive();
-  document.getElementById('arc-filters').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (kind === 'days') archivePick.month = String(archive.months[archive.months.length - 1] || '');
+  const title = kind === 'days' ? ARCHIVE_TITLES.days : `${ARCHIVE_TITLES[kind]} · ${scope === 'one' ? 'Individual' : 'Class'}`;
+  openArchivePage('modal-archive-list', 'closeArchivePage', title, `Saved year ${archive.year}`);
+  drawArchiveFilters();
 }
 
 function setArchivePick(key, value) {
   archivePick[key] = value;
-  if (key === 'query' || key === 'className') archivePick.student = null;
-  if (key === 'query') return drawArchiveResult();   // the search box keeps the keyboard
-  drawArchiveFilters();
+  drawArchiveResult();   // the controls stay as they are, so the search box keeps the keyboard
 }
 
 function pickArchiveStudent(index) {
+  const student = archive.students[index];
   archivePick.student = index;
-  drawArchiveResult();
+  openArchivePage('modal-archive-student', 'closeArchiveStudent', student.name,
+    `${student.class} · Roll ${student.roll ?? '-'} · ${ARCHIVE_TITLES[archivePick.kind]}`);
+  drawArchiveFilters();
 }
 
-const archiveSelect = (key, label, options) => `<select aria-label="${label}" onchange="setArchivePick('${key}', this.value)">${options.map(([value, text]) =>
-  `<option value="${escapeHtml(value)}" ${String(archivePick[key]) === String(value) ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select>`;
+const archiveSelect = (key, label, options) => `<label class="arc-field"><span>${label}</span><select onchange="setArchivePick('${key}', this.value)">${options.map(([value, text]) =>
+  `<option value="${escapeHtml(value)}" ${String(archivePick[key]) === String(value) ? 'selected' : ''}>${escapeHtml(text)}</option>`).join('')}</select></label>`;
 
 function drawArchiveFilters() {
   const { kind, scope } = archivePick;
+  const onStudent = scope === 'one' && archivePick.student !== null;
   const classes = archive.classes.map(c => [c, c]);
-  let html = archiveSelect('className', 'Class', scope === 'one' ? [['', 'All classes'], ...classes] : classes);
-  if (scope === 'one') html += `<input type="search" placeholder="Search student name or ID" aria-label="Search student" value="${escapeHtml(archivePick.query)}" oninput="setArchivePick('query', this.value)">`;
-  if (kind === 'att') {
+  let html = '';
+  if (!onStudent) html += archiveSelect('className', 'Class', scope === 'one' ? [['', 'All classes'], ...classes] : classes);
+  if (scope === 'one' && !onStudent) html += `<label class="arc-field"><span>Student</span><input type="search" placeholder="Search name or ID" value="${escapeHtml(archivePick.query)}" oninput="setArchivePick('query', this.value)"></label>`;
+  if (kind === 'att' && (scope === 'class' || onStudent)) {
     const subjects = [...new Set(archive.sessions.map(a => a.subject || '').filter(Boolean))].sort();
     html += `<div class="arc-two">${archiveSelect('subject', 'Subject', [['all', 'All subjects'], ...subjects.map(s => [s, s])])}
       ${archiveSelect('month', 'Month', [['all', 'Full year'], ...archive.months.map(m => [String(m), REPORT_MONTHS[m - 1]])])}</div>`;
   }
   if (kind === 'days') html += archiveSelect('month', 'Month', archive.months.map(m => [String(m), REPORT_MONTHS[m - 1]]));
-  if (kind === 'days' && !archive.months.includes(Number(archivePick.month))) {
-    archivePick.month = String(archive.months[archive.months.length - 1] || '');
-    if (archivePick.month) return drawArchiveFilters();
-  }
-  document.getElementById('arc-filters').innerHTML = html;
+  const filters = archiveTop().querySelector('.arc-filters');
+  filters.innerHTML = html;
+  filters.classList.toggle('hidden', !html);
   drawArchiveResult();
 }
 
@@ -198,7 +227,7 @@ const archivePreview = (html, page = '') => `<p class="arc-hint">Swipe sideways 
   <button type="button" class="arc-print" onclick="printArchive()">Print</button>`;
 
 async function drawArchiveResult() {
-  const box = document.getElementById('arc-result');
+  const box = archiveTop()?.querySelector('.arc-result');
   if (!box) return;
   const { kind, scope, className, query } = archivePick;
   const none = text => { box.innerHTML = `<p class="arc-none">${text}</p>`; };
@@ -212,13 +241,14 @@ async function drawArchiveResult() {
       const found = archive.students.map((s, i) => [s, i]).filter(([s]) => (!className || s.class === className)
         && (!q || `${s.name} ${s.studentId}`.toLowerCase().includes(q)));
       box.innerHTML = found.slice(0, 60).map(([s, i]) => `<button type="button" class="arc-who" onclick="pickArchiveStudent(${i})">
+        <i aria-hidden="true">${escapeHtml(String(s.name || '?').charAt(0).toUpperCase())}</i>
         <span><b>${escapeHtml(s.name)}</b><small>${escapeHtml(s.class)} · Roll ${escapeHtml(s.roll ?? '-')} · ID ${escapeHtml(s.studentId)}</small></span>${s.removed ? '<em>Deleted</em>' : ''}</button>`).join('')
         + (found.length > 60 ? `<p class="arc-none">${found.length - 60} more. Type a name.</p>` : '') || '<p class="arc-none">No student found</p>';
       return;
     }
     const sheet = archiveOneSheet(student);
     if (!sheet) return none('No attendance for this student in this period');
-    box.innerHTML = `<button type="button" class="arc-link" onclick="pickArchiveStudent(null)">‹ Choose another student</button>` + archivePreview(sheet);
+    box.innerHTML = archivePreview(sheet);
     return;
   }
 
