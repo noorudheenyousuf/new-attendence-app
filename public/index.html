@@ -24,10 +24,10 @@
   <link rel="stylesheet" href="/css/tailwind.css?v=25">
   <link rel="stylesheet" href="/css/theme.css?v=2">
   <link rel="stylesheet" href="/css/home.css?v=44">
-  <link rel="stylesheet" href="/css/pages.css?v=13">
+  <link rel="stylesheet" href="/css/pages.css?v=14">
   <link rel="stylesheet" href="/css/account.css?v=6">
   <link rel="stylesheet" href="/css/lists.css?v=7">
-  <link rel="stylesheet" href="/css/storage.css?v=6">
+  <link rel="stylesheet" href="/css/storage.css?v=7">
   <link rel="stylesheet" href="/css/student.css?v=1">
   <link rel="stylesheet" href="/css/desktop.css?v=5">
   <script>
@@ -233,6 +233,7 @@
 
       <!-- ================= MAIN CONTENT VIEWPORT ================= -->
       <main class="flex-1 overflow-y-auto p-3 sm:p-4 lg:p-6 bg-[var(--bg-page)] pb-6 transition-colors duration-300">
+      <button type="button" id="pw-bar" onclick="openPersonalWorkspace()"><span>‹ My Workspace</span><small>Only you can see this</small></button>
 
       <!-- 0. HOME / DASHBOARD VIEW (Default opening page, filled by js/home.js) -->
       <section id="view-home">
@@ -3456,258 +3457,6 @@
   <div id="teacher-activity-print-sheet" class="hidden"></div>
 
 
-  <!-- PERSONAL WORKSPACE MODALS -->
-
-  <!-- PW: Add/Edit Private Class -->
-  <div id="pw-modal-class" class="glass dark fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white dark:bg-[#14272d] w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-pink-200 dark:border-pink-800">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-pink-100 dark:bg-pink-900/40 flex items-center justify-center">
-            <svg class="w-4 h-4 text-pink-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-          </div>
-          <h3 id="pw-class-modal-title" class="font-extrabold text-base text-pink-800 dark:text-pink-200">Add Private Class</h3>
-        </div>
-        <button onclick="pwCloseClassModal()" class="w-8 h-8 rounded-full bg-pink-100 dark:bg-pink-900/40 text-pink-500 flex items-center justify-center font-bold text-sm hover:bg-pink-200 transition">✕</button>
-      </div>
-      <form onsubmit="pwSaveClass(event)" class="space-y-3">
-        <input type="hidden" id="pw-input-class-id" value="">
-        <div>
-          <label for="pw-input-class-name" class="block text-xs font-bold text-pink-700 dark:text-pink-300 mb-1">Class Name *</label>
-          <input type="text" id="pw-input-class-name" required placeholder="e.g. My Private Batch A" class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-4 text-sm font-bold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-        <div>
-          <label for="pw-input-class-teacher" class="block text-xs font-bold text-pink-700 dark:text-pink-300 mb-1">Class Teacher</label>
-          <input type="text" id="pw-input-class-teacher" placeholder="Your name or leave blank" class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-4 text-sm font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="pwCloseClassModal()" class="flex-1 py-2.5 rounded-xl border border-pink-300 dark:border-pink-700 text-pink-600 dark:text-pink-300 font-bold text-sm hover:bg-pink-50 transition">Cancel</button>
-          <button type="submit" class="flex-1 py-2.5 pw-gradient-btn rounded-xl font-bold text-sm shadow-md">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- PW: Add/Edit Private Subject -->
-  <div id="pw-modal-subject" class="glass dark fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white dark:bg-[#14272d] w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-pink-200 dark:border-pink-800">
-      <div class="flex items-center justify-between mb-4">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-pink-100 dark:bg-pink-900/40 flex items-center justify-center">
-            <svg class="w-4 h-4 text-pink-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-          </div>
-          <h3 id="pw-subject-modal-title" class="font-extrabold text-base text-pink-800 dark:text-pink-200">Add Private Subject</h3>
-        </div>
-        <button onclick="pwCloseSubjectModal()" class="w-8 h-8 rounded-full bg-pink-100 dark:bg-pink-900/40 text-pink-500 flex items-center justify-center font-bold text-sm hover:bg-pink-200 transition">✕</button>
-      </div>
-      <form onsubmit="pwSaveSubject(event)" class="space-y-3">
-        <input type="hidden" id="pw-input-subject-id" value="">
-        <div>
-          <label for="pw-input-subject-name" class="block text-xs font-bold text-pink-700 dark:text-pink-300 mb-1">Subject Name *</label>
-          <input type="text" id="pw-input-subject-name" required placeholder="e.g. Advanced Math" class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-4 text-sm font-bold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-        <div>
-          <label for="pw-input-subject-code" class="block text-xs font-bold text-pink-700 dark:text-pink-300 mb-1">Subject Code</label>
-          <input type="text" id="pw-input-subject-code" placeholder="e.g. ADV-MTH" class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-4 text-sm font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-        <div>
-          <label for="pw-input-subject-teacher" class="block text-xs font-bold text-pink-700 dark:text-pink-300 mb-1">Subject Teacher</label>
-          <input type="text" id="pw-input-subject-teacher" placeholder="Teacher name" class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-4 text-sm font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-        <div>
-          <label for="pw-subject-class-select" class="block text-xs font-bold text-pink-700 dark:text-pink-300 mb-1">Assign to Class <span class="ml-1 font-normal text-pink-400 text-[11px]">(optional)</span></label>
-          <select id="pw-subject-class-select" class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-4 text-sm font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
-            <option value="">— No class (optional) —</option>
-          </select>
-        </div>
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="pwCloseSubjectModal()" class="flex-1 py-2.5 rounded-xl border border-pink-300 dark:border-pink-700 text-pink-600 dark:text-pink-300 font-bold text-sm hover:bg-pink-50 transition">Cancel</button>
-          <button type="submit" class="flex-1 py-2.5 pw-gradient-btn rounded-xl font-bold text-sm shadow-md">Save</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- PW: Add/Edit Private Student — Full fields matching main student modal -->
-  <div id="pw-modal-student" class="glass dark fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-3 overflow-y-auto hidden">
-    <div class="bg-white dark:bg-[#14272d] w-full max-w-md rounded-3xl p-5 shadow-2xl border border-pink-200 dark:border-pink-800 my-auto max-h-[92vh] overflow-y-auto space-y-3.5">
-
-      <!-- Header -->
-      <div class="flex items-center justify-between border-b border-pink-100 dark:border-pink-900 pb-2.5">
-        <div class="flex items-center gap-2">
-          <div class="w-8 h-8 rounded-xl bg-pink-100 dark:bg-pink-900/40 flex items-center justify-center flex-shrink-0">
-            <svg class="w-4 h-4 text-pink-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
-          </div>
-          <div>
-            <h3 id="pw-student-modal-title" class="font-extrabold text-base text-pink-800 dark:text-pink-200">Add Private Student</h3>
-            <p class="text-[11px] text-pink-400">Private — only visible to you</p>
-          </div>
-        </div>
-        <button onclick="pwCloseStudentModal()" class="w-8 h-8 rounded-full bg-pink-100 dark:bg-pink-900/40 text-pink-500 flex items-center justify-center font-bold text-sm hover:bg-pink-200 transition">✕</button>
-      </div>
-
-      <form onsubmit="pwSaveStudent(event)" class="space-y-3.5">
-        <input type="hidden" id="pw-input-student-db-id" value="">
-
-        <!-- Photo + Student ID row -->
-        <div class="bg-pink-50 dark:bg-pink-950/30 p-3 rounded-2xl border border-pink-200 dark:border-pink-800 flex items-center gap-3">
-          <div class="relative w-16 h-16 rounded-2xl overflow-hidden border-2 border-pink-400 flex-shrink-0 cursor-pointer group shadow-sm"
-               onclick="document.getElementById('pw-student-photo-file').click()" title="Click to upload photo">
-            <img id="pw-preview-photo" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%238fdcc7'%3E%3Cpath d='M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z'/%3E%3C/svg%3E"
-                 class="w-full h-full object-cover">
-            <div class="absolute inset-0 bg-pink-900/40 flex items-center justify-center opacity-80 group-hover:opacity-100 transition text-white">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path><circle cx="12" cy="13" r="4"></circle></svg>
-            </div>
-          </div>
-          <input type="file" id="pw-student-photo-file" accept="image/*" class="hidden" onchange="pwHandlePhotoUpload(event)">
-          <div class="flex-1 min-w-0" id="pw-student-id-row">
-            <div class="flex items-center justify-between mb-1">
-              <label class="block text-[11px] font-bold text-pink-600 dark:text-pink-400 uppercase">Student ID <span class="text-pink-400 font-normal">(editable)</span></label>
-              <button type="button" onclick="document.getElementById('pw-student-photo-file').click()" class="text-[11px] font-bold text-pink-600 hover:underline flex items-center gap-1">
-                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
-                Photo
-              </button>
-            </div>
-            <input type="text" id="pw-input-student-id" placeholder="P-101"
-                   class="touch-input w-full border border-pink-300 dark:border-pink-700 rounded-xl px-3 text-sm font-black text-pink-700 dark:text-pink-300 bg-white dark:bg-pink-950/40 focus:outline-none focus:ring-2 focus:ring-pink-400">
-            <p class="text-[11px] text-pink-400 mt-0.5">Must start with P- • No duplicates</p>
-          </div>
-        </div>
-
-        <!-- Name, Class, Roll -->
-        <div class="grid grid-cols-3 gap-2">
-          <div class="col-span-1">
-            <label for="pw-input-student-name" class="block text-[11px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Name *</label>
-            <input type="text" id="pw-input-student-name" oninput="pwHandleStudentNameInput()" required placeholder="Full Name"
-                   class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-bold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-          </div>
-          <div>
-            <label for="pw-input-student-class" class="block text-[11px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Class *</label>
-            <select id="pw-input-student-class" required onchange="pwHandleStudentClassChange()"
-                    class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-bold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
-              <option value="">— Class —</option>
-            </select>
-          </div>
-          <div>
-            <label for="pw-input-student-roll" class="block text-[11px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Roll No</label>
-            <input type="text" id="pw-input-student-roll" placeholder="1"
-                   class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-bold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-          </div>
-        </div>
-
-        <!-- Dynamic Stream (Plus One / Plus Two) or Degree Year (Undergraduate) -->
-        <div id="pw-wrap-stream" class="hidden">
-          <label for="pw-input-student-stream" class="block text-[11px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Stream <span class="text-pink-500 font-normal">(Plus One / Plus Two)</span></label>
-          <input type="text" id="pw-input-student-stream" list="streams-datalist" placeholder="e.g. Science, Commerce, Humanities"
-                 class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-        <div id="pw-wrap-degreeYear" class="hidden">
-          <label for="pw-input-student-degreeYear" class="block text-[11px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Year <span class="text-pink-500 font-normal">(Degree)</span></label>
-          <select id="pw-input-student-degreeYear"
-                  class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400">
-            <option value="">Select</option>
-            <option value="1st Year">1st Year</option>
-            <option value="2nd Year">2nd Year</option>
-            <option value="3rd Year">3rd Year</option>
-            <option value="4th Year">4th Year</option>
-            <option value="5th Year">5th Year</option>
-          </select>
-        </div>
-
-        <!-- Student Mobile Number -->
-        <div>
-          <label for="pw-input-student-studentPhone" class="block text-[11px] font-bold text-pink-700 dark:text-pink-300 mb-0.5">Student Phone Number</label>
-          <input type="tel" id="pw-input-student-studentPhone" maxlength="10" inputmode="numeric" placeholder="10-digit student mobile (Optional)"
-                 class="touch-input w-full bg-pink-50 dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-        </div>
-
-        <!-- Address Details -->
-        <div class="bg-pink-50 dark:bg-pink-950/30 p-3 rounded-2xl border border-pink-200 dark:border-pink-800 space-y-2 text-xs">
-          <div class="text-[11px] font-black text-pink-600 uppercase tracking-wider">Address Details</div>
-          <div>
-            <label for="pw-input-student-address" class="block text-[11px] font-bold text-pink-500 mb-0.5">Full Address</label>
-            <input type="text" id="pw-input-student-address" placeholder="House Name / Street"
-                   class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-3 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-          </div>
-          <div class="grid grid-cols-3 gap-1.5">
-            <div>
-              <label for="pw-input-student-place" class="block text-[11px] font-bold text-pink-500 mb-0.5">Place</label>
-              <input type="text" id="pw-input-student-place" placeholder="Place"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-            <div>
-              <label for="pw-input-student-district" class="block text-[11px] font-bold text-pink-500 mb-0.5">District</label>
-              <input type="text" id="pw-input-student-district" placeholder="District"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-            <div>
-              <label for="pw-input-student-state" class="block text-[11px] font-bold text-pink-500 mb-0.5">State</label>
-              <input type="text" id="pw-input-student-state" placeholder="State"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-          </div>
-        </div>
-
-        <!-- Family Details -->
-        <div class="bg-pink-50 dark:bg-pink-950/30 p-3 rounded-2xl border border-pink-200 dark:border-pink-800 space-y-2 text-xs">
-          <div class="text-[11px] font-black text-pink-600 uppercase tracking-wider">Family Details</div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label for="pw-input-student-fatherName" class="block text-[11px] font-bold text-pink-500 mb-0.5">Father</label>
-              <input type="text" id="pw-input-student-fatherName" placeholder="Father's Name"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2.5 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-            <div>
-              <label for="pw-input-student-motherName" class="block text-[11px] font-bold text-pink-500 mb-0.5">Mother</label>
-              <input type="text" id="pw-input-student-motherName" placeholder="Mother's Name"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2.5 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-          </div>
-          <div class="grid grid-cols-2 gap-2">
-            <div>
-              <label for="pw-input-student-fatherMobile" class="block text-[11px] font-bold text-pink-500 mb-0.5">Mobile</label>
-              <input type="text" id="pw-input-student-fatherMobile" placeholder="e.g. 9876543210"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2.5 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-            <div>
-              <label for="pw-input-student-fatherWhatsapp" class="block text-[11px] font-bold text-pink-500 mb-0.5">WhatsApp</label>
-              <input type="text" id="pw-input-student-fatherWhatsapp" placeholder="WhatsApp No."
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2.5 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-          </div>
-        </div>
-
-        <!-- Academic Status -->
-        <div class="bg-pink-50 dark:bg-pink-950/30 p-3 rounded-2xl border border-pink-200 dark:border-pink-800 space-y-2 text-xs">
-          <div class="text-[11px] font-black text-pink-600 uppercase tracking-wider">Academic Status</div>
-          <div class="grid grid-cols-3 gap-2">
-            <div>
-              <label for="pw-input-student-yearJoined" class="block text-[11px] font-bold text-pink-500 mb-0.5">Year Joined</label>
-              <input type="text" id="pw-input-student-yearJoined" placeholder="2024"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-            <div>
-              <label for="pw-input-student-rank" class="block text-[11px] font-bold text-pink-500 mb-0.5">Rank</label>
-              <input type="text" id="pw-input-student-rank" placeholder="e.g. A+"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-            <div>
-              <label for="pw-input-student-previousCollege" class="block text-[11px] font-bold text-pink-500 mb-0.5">Prev College</label>
-              <input type="text" id="pw-input-student-previousCollege" placeholder="Institution"
-                     class="touch-input w-full bg-white dark:bg-pink-950/40 border border-pink-200 dark:border-pink-700 rounded-xl px-2 text-xs font-semibold text-pink-800 dark:text-pink-200 focus:outline-none focus:ring-2 focus:ring-pink-400 placeholder-pink-300">
-            </div>
-          </div>
-        </div>
-
-        <!-- Buttons -->
-        <div class="flex gap-2 pt-1">
-          <button type="button" onclick="pwCloseStudentModal()" class="flex-1 py-2.5 rounded-xl border border-pink-300 dark:border-pink-700 text-pink-600 dark:text-pink-300 font-bold text-sm hover:bg-pink-50 transition">Cancel</button>
-          <button type="submit" class="flex-1 py-2.5 pw-gradient-btn rounded-xl font-bold text-sm shadow-md">Enroll</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
   <!-- ================= STEP 1: INITIAL APP LANGUAGE SELECTION MODAL ================= -->
   <div id="modal-first-language-select" class="glass dark fixed inset-0 bg-slate-950/80 backdrop-blur-md z-50 flex items-center justify-center p-4 hidden no-print transition-all duration-300">
     <div class="relative w-full max-w-sm rounded-3xl p-6 shadow-2xl border border-white/20 bg-gradient-to-br from-[#0f5c57] via-[#12796f] to-[#0b3b40] text-white overflow-hidden text-center space-y-4">
@@ -4057,20 +3806,20 @@
 
   <!-- SCRIPTS -->
   <script src="/js/i18n.js?v=15"></script>
-  <script src="/js/api.js?v=10"></script>
-  <script src="/js/app.js?v=56"></script>
+  <script src="/js/api.js?v=11"></script>
+  <script src="/js/app.js?v=57"></script>
   <script src="/js/home.js?v=30"></script>
   <script src="/js/pages.js?v=6"></script>
   <script src="/js/student.js?v=1"></script>
-  <script src="/js/lists.js?v=4"></script>
+  <script src="/js/lists.js?v=5"></script>
   <script src="/js/report.js?v=3"></script>
   <script src="/js/print.js?v=4"></script>
   <script src="/js/teacherlog.js?v=1"></script>
-  <script src="/js/workspace.js?v=9"></script>
+  <script src="/js/workspace.js?v=10"></script>
   <script src="/js/promotion.js?v=8"></script>
   <script src="/js/storage.js?v=5"></script>
   <script src="/js/archive.js?v=4"></script>
   <script src="/js/guide-pdf.js?v=6"></script>
-  <script src="/js/back.js?v=1"></script>
+  <script src="/js/back.js?v=2"></script>
 </body>
 </html>

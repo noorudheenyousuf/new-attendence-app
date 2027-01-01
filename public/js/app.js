@@ -157,8 +157,8 @@ function getTeacherAssignments(teacherName, teacherEmail) {
   const normName = String(teacherName || '').trim().toLowerCase();
   const normEmail = String(teacherEmail || '').trim().toLowerCase();
 
-  const allSubs = [...(subjectsList || []), ...(typeof pwSubjectsList !== 'undefined' && Array.isArray(pwSubjectsList) ? pwSubjectsList : [])];
-  const allClasses = [...(classesList || []), ...(typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList) ? pwClassesList : [])];
+  const allSubs = [...(subjectsList || [])];
+  const allClasses = [...(classesList || [])];
 
   const matchedSubjects = allSubs.filter(s => {
     const sTeacher = String(s.teacher || '').trim().toLowerCase();
@@ -357,8 +357,11 @@ function canViewTeachersTab() {
   return Boolean(appSettings && appSettings.showTeachersTabToAll !== false);
 }
 
+// In My Workspace everything is the person's own, so a teacher's school limits do not apply
+const limitedTeacher = () => Boolean(currentUser && currentUser.role !== 'admin' && !API.workspace);
+
 function canUserEditDelete() {
-  if (currentUser && currentUser.role === 'admin') return true;
+  if (API.workspace || (currentUser && currentUser.role === 'admin')) return true;
   return Boolean(appSettings && appSettings.allowNonAdminEditDelete);
 }
 
@@ -1655,7 +1658,7 @@ async function loadClasses() {
 }
 
 function getTeacherAllowedClasses() {
-  if (!currentUser || currentUser.role === 'admin') {
+  if (!limitedTeacher()) {
     return classesList || [];
   }
   const myAssign = getTeacherAssignments(currentUser.name, currentUser.email);
@@ -1673,7 +1676,7 @@ function getTeacherAllowedClasses() {
 
 function getTeacherAllowedSubjectsForClass(className) {
   const allForClass = getAppropriateSubjectsForClass(className);
-  if (!currentUser || currentUser.role === 'admin') {
+  if (!limitedTeacher()) {
     return { teacherSubs: allForClass, isCT: true };
   }
   const normName = (currentUser.name || '').trim().toLowerCase();
@@ -1700,7 +1703,7 @@ function populateClassDropdowns() {
   const optionsHtml = classesList.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)}</option>`).join('');
 
   if (selClass) {
-    const isTeacher = currentUser && currentUser.role !== 'admin';
+    const isTeacher = limitedTeacher();
     const allowedClasses = isTeacher ? getTeacherAllowedClasses() : classesList;
     const placeholderOpt = `<option value="" disabled selected>Select Class</option>`;
     if (isTeacher && allowedClasses.length === 0) {
@@ -1826,7 +1829,7 @@ async function loadSubjects() {
 
 function getAppropriateSubjectsForClass(className) {
   if (!className) return [];
-  const allSubs = [...(subjectsList || []), ...(typeof pwSubjectsList !== 'undefined' && Array.isArray(pwSubjectsList) ? pwSubjectsList : [])];
+  const allSubs = [...(subjectsList || [])];
   if (allSubs.length === 0) return [];
   const matched = allSubs.filter(s => (s.assignedClasses || []).some(ac => isClassEqual(ac, className)));
   const unique = [];
@@ -1856,7 +1859,7 @@ function updateAttendanceSubjectsDropdown(selectedClass, preferredSubject) {
     ? String(preferredSubject).trim()
     : String(currentSubject || '').trim();
 
-  const isTeacher = currentUser && currentUser.role !== 'admin';
+  const isTeacher = limitedTeacher();
   if (isTeacher) {
     const { teacherSubs, isCT } = getTeacherAllowedSubjectsForClass(selectedClass);
     if (teacherSubs.length > 0) {
@@ -2021,7 +2024,7 @@ async function openSubjectModal() {
   const _addSubSel = document.getElementById('add-sub-class-select');
   if (_addSubSel) {
     _addSubSel.innerHTML = '<option value="">— No class (optional) —</option>'
-      + (classesList || []).filter(function(c) { return !c.isPrivate; })
+      + (classesList || [])
           .map(function(c) { return '<option value="' + escapeHtml(c.name) + '">' + escapeHtml(c.name) + '</option>'; }).join('');
   }
   document.getElementById('modal-add-subject').classList.remove('hidden');
@@ -2071,7 +2074,7 @@ async function openEditSubjectModal(id, name, code, teacher) {
   const _editSubSel = document.getElementById('edit-sub-class-select');
   if (_editSubSel) {
     _editSubSel.innerHTML = '<option value="">— No class —</option>'
-      + (classesList || []).filter(function(c) { return !c.isPrivate; })
+      + (classesList || [])
           .map(function(c) { return '<option value="' + escapeHtml(c.name) + '"' + (c.name === _editCurClass ? ' selected' : '') + '>' + escapeHtml(c.name) + '</option>'; }).join('');
   }
 
@@ -2854,7 +2857,7 @@ function handleStudentNameInput(type) {
 function applyRollInputPermission(inputId) {
   const el = document.getElementById(inputId);
   if (!el) return;
-  const isAdmin = currentUser && currentUser.role === 'admin';
+  const isAdmin = !limitedTeacher();
   if (isAdmin) {
     el.removeAttribute('readonly');
     el.classList.remove('cursor-not-allowed', 'opacity-75');
@@ -2894,7 +2897,7 @@ function handleEditStudentClassChanged() {
   if (!classSelect) return;
   const selClass = classSelect.value || '';
   updateDynamicClassFields('edit', selClass, true);
-  const isAdmin = currentUser && currentUser.role === 'admin';
+  const isAdmin = !limitedTeacher();
   if (!isAdmin) {
     const rollInput = document.getElementById('edit-student-roll');
     if (rollInput && selClass) {
@@ -3377,11 +3380,7 @@ function handleEditProfileFromDetailsModal() {
   if (!currentDetailsStudent) return;
   const st = currentDetailsStudent;
   closeStudentDetailsModal();
-  if (st.isPrivate && typeof pwEditStudent === 'function') {
-    return pwEditStudent(st._id);
-  } else {
-    return openEditStudentModal(st._id || st.studentId);
-  }
+  return openEditStudentModal(st._id || st.studentId);
 }
 
 async function openEditStudentModal(id) {
@@ -3401,9 +3400,6 @@ async function openEditStudentModal(id) {
     }
     if (!student && Array.isArray(cachedAllStudents)) {
       student = cachedAllStudents.find(s => String(s._id) === targetStr || String(s.studentId) === targetStr);
-    }
-    if (!student && typeof pwStudentsList !== 'undefined' && Array.isArray(pwStudentsList)) {
-      student = pwStudentsList.find(s => String(s._id) === targetStr || String(s.studentId) === targetStr);
     }
     // 3. API lookup
     if (!student) {
@@ -3859,9 +3855,6 @@ async function openStudentDetailsModal(studentId) {
   if (!student && typeof currentOutcomersList !== 'undefined' && Array.isArray(currentOutcomersList)) {
     student = currentOutcomersList.find(s => String(s.studentId) === targetId || String(s._id) === targetId);
   }
-  if (!student && typeof pwStudentsList !== 'undefined' && Array.isArray(pwStudentsList)) {
-    student = pwStudentsList.find(s => String(s.studentId) === targetId || String(s._id) === targetId);
-  }
   if (!student) {
     try {
       const res = await API.getStudents('all');
@@ -4031,9 +4024,8 @@ async function openStudentDetailsModal(studentId) {
 
 // Call and WhatsApp of a student without a number: the edit form opens at the phone field
 async function addPhoneFromDetails() {
-  const isPrivate = currentDetailsStudent && currentDetailsStudent.isPrivate;
   await handleEditProfileFromDetailsModal();
-  const input = document.getElementById(isPrivate ? 'pw-input-student-studentPhone' : 'edit-student-studentPhone');
+  const input = document.getElementById('edit-student-studentPhone');
   if (!input) return;
   input.scrollIntoView({ block: 'center' });
   input.focus({ preventScroll: true });
@@ -4042,9 +4034,7 @@ async function addPhoneFromDetails() {
 
 async function deleteStudentFromDetails() {
   const st = currentDetailsStudent;
-  if (!st) return;
-  if (!st.isPrivate) return confirmDeleteStudent(st._id, st.name, st.studentId);
-  if (await pwDeleteStudent(st._id, st.name)) closeStudentDetailsModal();
+  if (st) return confirmDeleteStudent(st._id, st.name, st.studentId);
 }
 
 function closeStudentDetailsModal() {
@@ -4852,7 +4842,7 @@ let checkingAttendanceAccess = false;
 
 async function checkUnassignedTimetableForAttendance() {
   if (!currentUser) return null;
-  if (currentUser.role === 'admin') return null; // Admin has full access to all classes and subjects
+  if (!limitedTeacher()) return null; // Admin, and anyone in their own workspace, has full access
   const myEmail = (currentUser.email || '').trim().toLowerCase();
   const myName = (currentUser.name || '').trim().toLowerCase();
   const isTeacher = currentUser.role !== 'admin';
@@ -5070,6 +5060,7 @@ window.addEventListener('keydown', (e) => {
 
 // ================= TAB NAVIGATION =================
 async function selectTab(tab) {
+  if (API.workspace && !PW_TABS.includes(tab) && !await pwSetMode(false)) return false;
   triggerNavHaptic('medium');
 
   if (tab === 'attendance') {
@@ -7313,7 +7304,7 @@ async function openIndividualAttendanceReportModal() {
   // Populate Class Select (combines public classes and personal workspace classes)
   const classSelect = document.getElementById('att-indiv-class-select');
   if (classSelect) {
-    const combinedClasses = [...(classesList || []), ...((typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList)) ? pwClassesList : [])];
+    const combinedClasses = [...(classesList || [])];
     const seenClasses = new Set();
     const uniqueClasses = [];
     combinedClasses.forEach(c => {
@@ -7350,7 +7341,7 @@ function handleIndivAttendanceClassChanged() {
 
   // Populate Subjects for this class (including workspace subjects)
   if (subSelect) {
-    const combinedSubs = [...(subjectsList || []), ...((typeof pwSubjectsList !== 'undefined' && Array.isArray(pwSubjectsList)) ? pwSubjectsList : [])];
+    const combinedSubs = [...(subjectsList || [])];
     const filteredSubs = combinedSubs.filter(s => {
       const assigned = Array.isArray(s.assignedClasses) ? s.assignedClasses : [];
       return assigned.length === 0 || classListIncludes(assigned, classVal) || isClassEqual(s.class, classVal);
@@ -7362,7 +7353,7 @@ function handleIndivAttendanceClassChanged() {
 
   // Populate Students for this class (including workspace students)
   if (stuSelect) {
-    const combinedStudents = [...(cachedAllStudents || []), ...((typeof pwStudentsList !== 'undefined' && Array.isArray(pwStudentsList)) ? pwStudentsList : [])];
+    const combinedStudents = [...(cachedAllStudents || [])];
     const seenStu = new Set();
     const filteredStudents = [];
     combinedStudents.forEach(s => {
@@ -7427,7 +7418,7 @@ async function openIndividualStudentDataModal() {
 
   const classSelect = document.getElementById('stu-indiv-class-select');
   if (classSelect) {
-    const combinedClasses = [...(classesList || []), ...((typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList)) ? pwClassesList : [])];
+    const combinedClasses = [...(classesList || [])];
     const seenClasses = new Set();
     const uniqueClasses = [];
     combinedClasses.forEach(c => {
@@ -7457,7 +7448,7 @@ function handleIndivStudentDataClassChanged() {
   const classVal = classSelect?.value || '';
   const stuSelect = document.getElementById('stu-indiv-student-select');
   if (stuSelect) {
-    const combinedStudents = [...(cachedAllStudents || []), ...((typeof pwStudentsList !== 'undefined' && Array.isArray(pwStudentsList)) ? pwStudentsList : [])];
+    const combinedStudents = [...(cachedAllStudents || [])];
     const seenStu = new Set();
     const filteredStudents = [];
     combinedStudents.forEach(s => {
@@ -7516,7 +7507,7 @@ async function openStudentExportModal() {
   const classSelect = document.getElementById('export-student-class');
   if (classSelect) {
     const currentVal = classSelect.value || 'all';
-    const combinedClasses = [...(classesList || []), ...((typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList)) ? pwClassesList : [])];
+    const combinedClasses = [...(classesList || [])];
     const seenClasses = new Set();
     const uniqueClasses = [];
     combinedClasses.forEach(c => {
@@ -7750,7 +7741,7 @@ async function openAttendanceExportModal() {
   const classSelect = document.getElementById('export-att-class');
   if (classSelect) {
     const currentVal = classSelect.value || 'all';
-    const combinedClasses = [...(classesList || []), ...((typeof pwClassesList !== 'undefined' && Array.isArray(pwClassesList)) ? pwClassesList : [])];
+    const combinedClasses = [...(classesList || [])];
     const seenClasses = new Set();
     const uniqueClasses = [];
     combinedClasses.forEach(c => {
@@ -7790,7 +7781,7 @@ async function handleExportAttClassChange() {
     try { await loadSubjects(); } catch(_) {}
   }
 
-  let filteredSubjects = [...(subjectsList || []), ...((typeof pwSubjectsList !== 'undefined' && Array.isArray(pwSubjectsList)) ? pwSubjectsList : [])];
+  let filteredSubjects = [...(subjectsList || [])];
   if (classVal !== 'all') {
     const classSubs = filteredSubjects.filter(s => {
       const assigned = Array.isArray(s.assignedClasses) ? s.assignedClasses : [];

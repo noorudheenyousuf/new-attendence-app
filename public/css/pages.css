@@ -463,3 +463,13 @@
 .pwh-recent b { flex-shrink: 0; padding: 3px 9px; border-radius: 10px; background: rgba(18,121,111,.13); color: #12796f; } .dark .pwh-recent b { color: #5fe0bd; }
 .pwh-reset { display: block; width: 100%; margin-top: 12px; padding: 12px; font-size: 12px; font-weight: 800; color: #c62a55; }
 .dark .pwh-reset { color: #fb7185; }
+
+/* Inside My Workspace, the school's pages carry a bar that leads back to it */
+#pw-bar { display: none; }
+#app-shell.pw-mode:not([data-tab="workspace"]) #pw-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 10px; padding: 10px 14px; border-radius: 16px; background: #0b3b40; color: #fff; font-weight: 800; font-size: 13px; }
+#pw-bar small { font-size: 10px; font-weight: 700; color: #5fe0bd; }
+/* The school's timetable and staff records have no place in a private workspace */
+body:has(#app-shell.pw-mode) #modal-print-data-choice :is([onclick*="teacher-activity"], [onclick*="'timetable'"]) { display: none; }
+body:has(#app-shell.pw-mode) :is(#input-class-teacher, #edit-class-teacher, #input-sub-teacher, #edit-sub-teacher), body:has(#app-shell.pw-mode) :is(label[for="input-class-teacher"], label[for="edit-class-teacher"], label[for="input-sub-teacher"], label[for="edit-sub-teacher"]) { display: none; }
+/* The workspace home has its own header */
+@media (max-width: 999px) { #app-shell[data-tab="workspace"] > header, #app-shell[data-tab="workspace"] #app-main-header { display: none; } }

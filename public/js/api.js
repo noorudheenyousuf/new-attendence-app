@@ -2,6 +2,11 @@
 const API = {
   baseUrl: '/api',
 
+  // Inside My Workspace every page reads and writes only the signed-in person's private records
+  workspace: false,
+  scope() { return this.workspace ? 'private' : 'public'; },
+  own(data) { return this.workspace ? { ...data, isPrivate: true } : data; },
+
   getToken() {
     return localStorage.getItem('registerly_token');
   },
@@ -153,7 +158,7 @@ const API = {
 
   // Classes
   async getClasses() {
-    return this.request('/classes');
+    return this.request(`/classes?scope=${this.scope()}`);
   },
 
   async reorderClasses(orderedIds) {
@@ -166,7 +171,7 @@ const API = {
   async addClass(name, classTeacher, assignedSubjects = [], classTeacherEmail = '') {
     return this.request('/classes', {
       method: 'POST',
-      body: JSON.stringify({ name, classTeacher, assignedSubjects, classTeacherEmail })
+      body: JSON.stringify(this.own({ name, classTeacher, assignedSubjects, classTeacherEmail }))
     });
   },
 
@@ -189,7 +194,7 @@ const API = {
 
   // Subjects
   async getSubjects() {
-    return this.request('/subjects');
+    return this.request(`/subjects?scope=${this.scope()}`);
   },
 
   async reorderSubjects(orderedIds) {
@@ -202,7 +207,7 @@ const API = {
   async addSubject(data) {
     return this.request('/subjects', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(this.own(data))
     });
   },
 
@@ -221,20 +226,20 @@ const API = {
 
   // Students
   async getStudents(classFilter = 'all', search = '') {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ scope: this.scope() });
     if (classFilter && classFilter !== 'all') params.append('class', classFilter);
     if (search) params.append('search', search);
     return this.request(`/students?${params.toString()}`);
   },
 
   async getNextStudentId() {
-    return this.request('/students/next-id');
+    return this.request(`/students/next-id?scope=${this.scope()}`);
   },
 
   async addStudent(data) {
     return this.request('/students', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify(this.own(data))
     });
   },
 
@@ -282,11 +287,11 @@ const API = {
   // Attendance
   // Dates in the range that already have attendance for the class and subject
   async getAttendanceDates(from, to, className, subject) {
-    return this.request(`/attendance/dates?${new URLSearchParams({ from, to, class: className || '', subject: subject || '' })}`);
+    return this.request(`/attendance/dates?${new URLSearchParams({ from, to, class: className || '', subject: subject || '', scope: this.scope() })}`);
   },
 
   async getAttendance(date, className, subject) {
-    const params = new URLSearchParams();
+    const params = new URLSearchParams({ scope: this.scope() });
     if (date) params.append('date', date);
     if (className && className !== 'undefined' && className !== 'null') {
       params.append('class', className);
@@ -301,12 +306,12 @@ const API = {
   async saveAttendance(data) {
     return this.request('/attendance', {
       method: 'POST',
-      body: JSON.stringify(data)
+      body: JSON.stringify({ ...data, scope: this.scope() })
     });
   },
 
   async deleteAttendance(params) {
-    const query = new URLSearchParams(params).toString();
+    const query = new URLSearchParams({ ...params, scope: this.scope() }).toString();
     return this.request(`/attendance?${query}`, {
       method: 'DELETE'
     });
@@ -314,19 +319,19 @@ const API = {
 
   // Reports
   async getClassReport(className, year = 'all', period = 'all-year', subject = 'whole') {
-    const params = new URLSearchParams({ class: className, year, period, subject });
+    const params = new URLSearchParams({ class: className, year, period, subject, scope: this.scope() });
     return this.request(`/reports/class?${params.toString()}`);
   },
 
   // Month by month counts for each student of a class; without a year, everything since they joined
   async getReportMonths(className, subject = 'whole', year = '') {
-    const params = new URLSearchParams({ class: className, subject, ...(year ? { year } : {}) });
+    const params = new URLSearchParams({ class: className, subject, scope: this.scope(), ...(year ? { year } : {}) });
     return this.request(`/reports/months?${params.toString()}`);
   },
 
   // isPrivate picks the right student when a private and a public one share an id
   async getStudentLogs(studentId, isPrivate) {
-    const own = isPrivate === undefined ? '' : `?private=${isPrivate ? 1 : 0}`;
+    const own = `?private=${(isPrivate ?? this.workspace) ? 1 : 0}`;
     return this.request(`/reports/student-logs/${studentId}${own}`);
   },
 

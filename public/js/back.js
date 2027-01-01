@@ -25,7 +25,8 @@ const goBackOnePage = (() => {
     if (!currentUser) return null;
     const tab = currentActiveTab;
     if (tab === 'announcements-board' || tab === 'messages') return { key: 'hub', tab };
-    const sub = tab === 'admin' ? activeAdminSubpage : tab === 'workspace' ? pwCurrentSubView : tab === 'student-portal' ? currentStudentPortalTab : '';
+    // A workspace page and the school page of the same name are two different pages
+    const sub = tab === 'admin' ? activeAdminSubpage : tab === 'student-portal' ? currentStudentPortalTab : API.workspace && tab !== 'workspace' ? 'workspace' : '';
     return { key: `${tab}/${sub || ''}`, tab, sub };
   }
 
@@ -50,7 +51,7 @@ const goBackOnePage = (() => {
 
   function readScreen() {
     readWindows();
-    if (!restoring) readPage();
+    if (!restoring && !(typeof pwSwitching !== 'undefined' && pwSwitching)) readPage();
   }
 
   const printListWaits = () => fromPrintList && document.getElementById('modal-print-data-choice').classList.contains('hidden');
@@ -147,14 +148,12 @@ const goBackOnePage = (() => {
       if (currentActiveTab !== 'admin') openAdminPanel();
       showAdminPage(sub);
     } else if (tab === 'workspace') {
-      if (currentActiveTab !== 'workspace') await openPersonalWorkspace();
-      if (sub === 'classes') await pwOpenClasses();
-      else if (sub === 'subjects') await pwOpenSubjects();
-      else if (sub === 'students') await pwOpenStudents();
-      else renderWorkspaceHub();
+      await openPersonalWorkspace();
     } else if (tab === 'student-portal') {
       switchStudentPortalTab(sub);
     } else {
+      if (sub === 'workspace') await pwSetMode(true);
+      else if (API.workspace) await pwSetMode(false);
       await selectTab(tab);
     }
   }

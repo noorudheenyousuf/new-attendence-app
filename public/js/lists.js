@@ -21,7 +21,7 @@ const listQuery = id => (document.getElementById(id)?.value || '').trim().toLowe
 const listCount = (n, one, many) => `<span>${n} ${n === 1 ? one : many}</span>`;
 const listFirst = name => (Array.from(String(name || '').trim())[0] || '?').toUpperCase();
 const listLetter = name => escapeHtml(listFirst(name));
-const listName = item => `${item.isPrivate ? listIcon('lock') : ''}${escapeHtml(item.name)}`;
+const listName = item => escapeHtml(item.name);
 
 function listButtons(editCall, deleteCall, what) {
   if (!canUserEditDelete()) return '';
@@ -184,14 +184,13 @@ function subjectRowHtml(s, i) {
 function renderSubjectsList() {
   const container = document.getElementById('subject-cards-container');
   if (!container) return;
-  const publicClasses = (classesList || []).filter(c => !c.isPrivate && (c.name || '').trim());
+  const publicClasses = (classesList || []).filter(c => (c.name || '').trim());
   const shown = new Set();
 
   let html = publicClasses.map(cls => {
     const name = cls.name.trim();
     const listed = (Array.isArray(cls.assignedSubjects) ? cls.assignedSubjects : []).map(n => String(n || '').trim().toLowerCase()).filter(Boolean);
     const subjects = subjectsList.filter(s => {
-      if (s.isPrivate) return false;
       const classes = Array.isArray(s.assignedClasses) ? s.assignedClasses : [];
       return classes.length ? classes.some(c => isClassEqual(c, name)) : listed.includes(String(s.name || '').trim().toLowerCase());
     });

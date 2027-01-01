@@ -51,12 +51,13 @@ async function isTeacherAssignedToSession(user, classDoc, cleanClass, targetSubj
 
 // A teacher's private class can share its name with a public one. The public class wins whenever the user may take
 // its attendance; otherwise the private one is meant.
-async function resolveSessionClass(user, cleanClass, targetSubject) {
+// A scope of 'private' or 'public' says which is meant.
+async function resolveSessionClass(user, cleanClass, targetSubject, scope) {
   const userEmail = (user.email || '').toLowerCase().trim();
   const name = caseInsensitiveRegex(cleanClass);
   const [publicClass, privateClass] = await Promise.all([
-    Class.findOne({ name, isPrivate: { $ne: true } }),
-    userEmail ? Class.findOne({ name, isPrivate: true, ownerEmail: userEmail }) : null
+    scope === 'private' ? null : Class.findOne({ name, isPrivate: { $ne: true } }),
+    userEmail && scope !== 'public' ? Class.findOne({ name, isPrivate: true, ownerEmail: userEmail }) : null
   ]);
   if (!publicClass || !privateClass) return publicClass || privateClass;
   if (user.role === 'admin' || await isTeacherAssignedToSession(user, publicClass, cleanClass, targetSubject)) return publicClass;
@@ -96,15 +97,15 @@ async function cleanSessionRecords(records, { cleanClass, isPrivate, userEmail, 
 }
 
 // The filter that finds one class and subject's sessions, on the public or the private side
-async function sessionQuery(user, cleanClassName, subject) {
+async function sessionQuery(user, cleanClassName, subject, scope) {
   const targetSubject = (typeof subject === 'string' && subject && subject !== 'undefined' && subject !== 'null') ? subject.trim() : 'all';
   const userEmail = (user && user.email) ? user.email.toLowerCase().trim() : '';
-  const classDoc = await resolveSessionClass(user, cleanClassName, targetSubject);
+  const classDoc = await resolveSessionClass(user, cleanClassName, targetSubject, scope);
   const query = {
     class: caseInsensitiveRegex(cleanClassName),
     subject: caseInsensitiveRegex(targetSubject)
   };
-  if (classDoc && classDoc.isPrivate) {
+  if (scope === 'private' || (classDoc && classDoc.isPrivate)) {
     query.isPrivate = true;
     if (userEmail) query.ownerEmail = userEmail;
   } else {
@@ -117,12 +118,12 @@ async function sessionQuery(user, cleanClassName, subject) {
 // @desc    Dates between from and to that already have attendance for a class and subject
 router.get('/dates', async (req, res) => {
   try {
-    const { from, to, class: className, subject } = req.query;
+    const { from, to, class: className, subject, scope } = req.query;
     const cleanClassName = typeof className === 'string' ? className.trim() : '';
     if (!DATE_ISO_REGEX.test(String(from)) || !DATE_ISO_REGEX.test(String(to)) || !cleanClassName) {
       return res.status(400).json({ success: false, message: 'A class and valid from and to dates are required' });
     }
-    const query = await sessionQuery(req.user, cleanClassName, subject);
+    const query = await sessionQuery(req.user, cleanClassName, subject, scope);
     const dates = await Attendance.distinct('date', { ...query, date: { $gte: String(from), $lte: String(to) } });
     res.json({ success: true, data: dates.sort() });
   } catch (error) {
@@ -168,7 +169,7 @@ router.get('/', async (req, res) => {
       return res.json({ success: true, data: records });
     }
 
-    const query = { date: cleanDate, ...await sessionQuery(req.user, cleanClassName, subject) };
+    const query = { date: cleanDate, ...await sessionQuery(req.user, cleanClassName, subject, scope) };
     const record = await Attendance.findOne(query);
     res.json({ success: true, data: record });
   } catch (error) {
@@ -180,7 +181,7 @@ router.get('/', async (req, res) => {
 // @desc    Save or update attendance session
 router.post('/', authMiddleware, async (req, res) => {
   try {
-    const { date, class: className, subject, records: submittedRecords } = req.body;
+    const { date, class: className, subject, records: submittedRecords, scope } = req.body;
     const cleanDate = typeof date === 'string' ? date.trim() : '';
     if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate) || typeof className !== 'string' || !className.trim() || !Array.isArray(submittedRecords)) {
       return res.status(400).json({ success: false, message: 'Invalid attendance submission payload' });
@@ -193,7 +194,10 @@ router.post('/', authMiddleware, async (req, res) => {
     const markedByEmail = userEmail;
 
     // Check if class is private
-    const classDoc = await resolveSessionClass(req.user, cleanClass, targetSubject);
+    const classDoc = await resolveSessionClass(req.user, cleanClass, targetSubject, scope);
+    if (scope === 'private' && !classDoc) {
+      return res.status(404).json({ success: false, message: `"${cleanClass}" is not a class in your workspace` });
+    }
     const isPrivate = Boolean(classDoc && classDoc.isPrivate);
 
     // Permission check: teachers can only mark attendance for their assigned classes/subjects
@@ -286,7 +290,7 @@ router.post('/', authMiddleware, async (req, res) => {
 // @desc    Delete recorded attendance for date, class, and subject
 router.delete('/', authMiddleware, async (req, res) => {
   try {
-    const { date, class: className, subject } = req.query;
+    const { date, class: className, subject, scope } = req.query;
     const cleanDate = typeof date === 'string' ? date.trim() : '';
     const cleanClass = typeof className === 'string' ? className.trim() : '';
     if (!cleanDate || !DATE_ISO_REGEX.test(cleanDate) || !cleanClass) {
@@ -296,7 +300,10 @@ router.delete('/', authMiddleware, async (req, res) => {
     const targetSubject = (typeof subject === 'string' && subject.trim()) ? subject.trim() : 'all';
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
 
-    const classDoc = await resolveSessionClass(req.user, cleanClass, targetSubject);
+    const classDoc = await resolveSessionClass(req.user, cleanClass, targetSubject, scope);
+    if (scope === 'private' && !classDoc) {
+      return res.status(404).json({ success: false, message: `"${cleanClass}" is not a class in your workspace` });
+    }
     const isPrivate = Boolean(classDoc && classDoc.isPrivate);
 
     if (!isPrivate && req.user && req.user.role !== 'admin') {

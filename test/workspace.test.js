@@ -48,3 +48,29 @@ test('Admin cannot see a teacher\'s private workspace', async () => {
   assert.equal((await teacher.as.get('/api/classes?scope=private').expect(200)).body.data.length, 1);
   assert.equal((await teacher.as.get('/api/subjects').expect(200)).body.data.length, 1);
 });
+
+test('a teacher works in the workspace with the school pages\' requests, kept apart from the school', async () => {
+  const teacher = await makeUser('teacher', 'Asha');
+  const add = (url, body) => teacher.as.post(url).send(body);
+  await Class.create({ name: 'Class 9' });
+
+  const cls = (await add('/api/classes', { name: 'Class 9', isPrivate: true }).expect(201)).body.data;
+  await add('/api/subjects', { name: 'Arabic', assignedClasses: ['Class 9'], isPrivate: true }).expect(201);
+  const st = (await add('/api/students', { name: 'Mine', class: 'Class 9', isPrivate: true }).expect(201)).body.data;
+  await add('/api/attendance', { date: '2026-06-01', class: 'Class 9', subject: 'Arabic', scope: 'private', records: [{ studentId: st.studentId, status: 'A' }] }).expect(200);
+
+  assert.equal((await Attendance.findOne()).isPrivate, true);
+  const names = async scope => (await teacher.as.get(`/api/students?scope=${scope}`).expect(200)).body.data.map(s => s.name);
+  assert.deepEqual([await names('private'), await names('public')], [['Mine'], []]);
+  const taken = async scope => (await teacher.as.get(`/api/attendance?scope=${scope}&date=2026-06-01&class=Class 9&subject=Arabic`).expect(200)).body.data;
+  assert.equal((await taken('private')).records.length, 1);
+  assert.equal(await taken('public'), null);
+  const report = (await teacher.as.get('/api/reports/class?class=Class 9&scope=private').expect(200)).body.data;
+  assert.deepEqual(report.map(r => [r.name, r.absent]), [['Mine', 1]]);
+
+  // A class that only the school has is not taken into the workspace
+  await Class.deleteOne({ _id: cls._id });
+  await add('/api/attendance', { date: '2026-06-02', class: 'Class 9', scope: 'private', records: [] }).expect(404);
+
+  await teacher.as.delete('/api/attendance?scope=private&date=2026-06-01&class=Class 9&subject=Arabic').expect(404);
+});
