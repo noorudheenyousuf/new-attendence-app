@@ -191,7 +191,10 @@ function archiveDays() {
     }).join('') || '<p class="arc-none">No attendance for this class in this month</p>';
 }
 
-const archivePreview = html => `<div class="arc-preview"><div class="prt">${html}</div></div><button type="button" class="arc-print" onclick="printArchive()">Print</button>`;
+// The page keeps the width it has on paper, so a phone slides over it instead of squeezing it
+const archivePreview = (html, page = '') => `<p class="arc-hint">Swipe sideways to see the whole page</p>
+  <div class="arc-preview"><div class="arc-page ${page}">${page === 'plain' ? html : `<div class="prt">${html}</div>`}</div></div>
+  <button type="button" class="arc-print" onclick="printArchive()">Print</button>`;
 
 async function drawArchiveResult() {
   const box = document.getElementById('arc-result');
@@ -221,13 +224,14 @@ async function drawArchiveResult() {
   if (kind === 'data') {
     const students = archive.students.filter(s => s.class === className);
     if (!students.length) return none('No students in this class');
-    box.innerHTML = archivePreview(rosterSheet(students, ROSTER_FIELDS, className, archive.start).html);
+    const { html, landscape } = rosterSheet(students, ROSTER_FIELDS, className, archive.start);
+    box.innerHTML = archivePreview(html, landscape ? 'wide' : '');
     return;
   }
 
   const report = archiveClassReport();
   if (!report.data.length) return none('No attendance for this class in this period');
-  box.innerHTML = archivePreview(await generateAndPrintAttendanceSheet({ classVal: className, subjectVal: archivePick.subject, report, preview: true }));
+  box.innerHTML = archivePreview(await generateAndPrintAttendanceSheet({ classVal: className, subjectVal: archivePick.subject, report, preview: true }), 'plain');
 }
 
 function printArchive() {

@@ -63,36 +63,10 @@
 .arc-none { padding: 22px; text-align: center; font-size: 12px; color: var(--text-sub); }
 .arc-print { width: 100%; margin-top: 10px; min-height: 48px; border-radius: 15px; background: #0b6e63; color: #fff; font-size: 14px; font-weight: 800; }
 .arc-other { text-align: center; }
-/* The printed sheet, shown on the screen: one column, wide tables slide sideways */
-.arc-preview { overflow-x: auto; padding: 8px; border-radius: 18px; background: #fff; }
-.arc-preview .prt-head, .arc-preview .prt-who { flex-wrap: wrap; }
-.arc-preview .prt-kv { grid-template-columns: 1fr; }
-.arc-preview .prt-boxes { grid-template-columns: 1fr 1fr; }
-.arc-preview :is(.prt-sign, .prt-foot, .prt-lines), .arc-preview .prt-lines + * { display: none; }
-.arc-preview h3:has(+ .prt-lines) { display: none; }
-.arc-preview .prt-roster { min-width: 640px; }
-.arc-preview .prt > div[style] { min-width: 640px; }
-.arc-preview .prt-bar { width: 40px; }
-.arc-preview :is(.prt th, .prt td) { padding-left: 3px; padding-right: 3px; }
-.arc-day { margin-bottom: 6px; border: 1px solid var(--border-color); border-radius: 14px; background: var(--bg-page); color: var(--text-main); }
-.arc-day summary { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 12px; cursor: pointer; }
-.arc-day summary b { display: block; font-size: 12px; } .arc-day summary small { display: block; font-size: 11px; color: var(--text-sub); }
-.arc-day summary em { font-style: normal; font-size: 11px; font-weight: 700; white-space: nowrap; }
-.arc-day ul { padding: 0 12px 10px; font-size: 12px; }
-.arc-day li { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-top: 1px solid var(--border-color); }
-.arc-day li.A b { color: #dc4c3c; } .arc-day li.L b { color: #c97a10; }
-
-/* Students: selecting many */
-.pick-top, .pick-dock { display: none; }
-.picking .pick-top { display: flex; align-items: center; gap: 11px; margin-bottom: 10px; padding: 11px 14px; border-radius: 18px; background: var(--card-bg); color: var(--text-main); font-size: 13px; }
-.pick-top input { width: 20px; height: 20px; accent-color: #12796f; }
-.pick-top button { margin-left: auto; font-size: 12px; font-weight: 700; color: var(--text-sub); }
-.picking .pick-dock { display: flex; position: sticky; bottom: 12px; z-index: 5; align-items: center; justify-content: space-between; margin: 12px 14px 0; padding: 10px 10px 10px 16px; border-radius: 20px; background: #0b3b40; color: #fff; font-size: 13px; font-weight: 700; box-shadow: 0 10px 24px rgba(11,59,64,.3); }
-.pick-dock button { min-height: 40px; padding: 0 20px; border-radius: 13px; background: #dc2626; color: #fff; font-weight: 800; }
-.pick-dock button:disabled { opacity: .45; }
-#student-directory-cards :is(.ls-row, .ls-card) { -webkit-touch-callout: none; }
-#view-students.picking .ls-row > button:not(.ls-person) { visibility: hidden; }
-#view-students.picking :is(.ls-row, .ls-card) .ls-name b::before, #view-students.picking .ls-tile .ls-open b::before { content: '○'; margin-right: 6px; color: var(--text-sub); }
-#view-students.picking .picked .ls-name b::before, #view-students.picking .ls-tile.picked .ls-open b::before { content: '✓'; color: #12a58a; }
-#student-directory-cards .picked { background: rgba(18,165,138,.16); box-shadow: inset 0 0 0 2px #12a58a; }
-#student-directory-cards .ls-row.picked { margin-inline: -8px; padding-inline: 8px; border-radius: 14px; }
+/* The printed sheet, shown on the screen at its paper size (A4 inside the print margins) */
+.arc-hint { margin-bottom: 6px; text-align: center; font-size: 11px; color: var(--text-sub); }
+.arc-preview { overflow: auto; overscroll-behavior-x: contain; border-radius: 14px; background: #fff; }
+.arc-page { width: 718px; margin: 0 auto; padding: 16px; box-sizing: content-box; color: #0f2327; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+.arc-page.wide { width: 1047px; }
+@media (min-width: 760px) { .arc-hint { display: none; } }
+@media (min-width: 1000px) { #modal-archive .arc-sheet { max-width: 1120px; } }
