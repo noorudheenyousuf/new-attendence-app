@@ -4465,9 +4465,9 @@ const ADMIN_SECTION_META = {
   teachers: ['Teachers & Roles', 'Accounts and admins'],
   academic: ['Year & Promotion', 'Academic year, alumni'],
   announcements: ['Notices & Events', 'Publish and edit'],
-  backup: ['Backup & Data', 'Backup, restore, clear'],
+  backup: ['Backup & Data', 'Past years, backup, restore'],
   storage: ['Storage', 'MongoDB database'],
-  years: ['Data by year', 'Only attendance records are deleted'],
+  years: ['Past Years', 'Only attendance records are deleted'],
   activity: ['Activity Log', 'Kept for one year']
 };
 
@@ -4499,7 +4499,7 @@ function backToAdminHub() {
 function handleAdminBackClick() {
   if (goBackOnePage()) return;
   if (activeAdminSubpage === 'years') {
-    openAdminSection('storage');
+    openAdminSection('backup');
   } else if (activeAdminSubpage) {
     backToAdminHub();
   } else {

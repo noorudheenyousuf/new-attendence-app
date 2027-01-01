@@ -1,4 +1,4 @@
-// Admin Panel: the Storage page and the Data by year page
+// Admin Panel: the Storage page, and the Past Years page opened from Backup & Data
 
 const STORAGE_COLORS = { index: '#0b3b40', logs: '#168a7a', attendance: '#5fe0bd', students: '#f3c56b', other: '#b9cfcc' };
 
@@ -19,7 +19,7 @@ async function loadStoragePage() {
   }
 }
 
-function renderStorage({ used, limit, parts, years }) {
+function renderStorage({ used, limit, parts }) {
   const free = Math.max(0, limit - used);
   const freePct = (free / limit) * 100;
   const [health, tone] = freePct > 30 ? ['Healthy', 'ok'] : freePct > 10 ? ['Getting full', 'warn'] : ['Almost full', 'bad'];
@@ -45,14 +45,15 @@ function renderStorage({ used, limit, parts, years }) {
     <div class="st-card">${parts.map(p => `
       <div class="st-liq"><p>${p.label}${p.count === undefined ? '' : ` · ${p.count}`}<span>${byteText(p.bytes)}</span></p><div><i style="width:${share(p)}%"></i></div></div>`).join('')}
       <small class="st-note">Bars compare the parts of the used space.</small>
-    </div>
-    <div class="ac-group"><button type="button" class="ac-li" onclick="openAdminSection('years')"><span class="ac-ic" style="--h:160"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Data by year</b><small>${years.length === 1 ? '1 year' : `${years.length} years`} · save a year, then delete it</small></span></button></div>`;
+    </div>`;
 }
 
 const dayText = iso => printSavedDate(iso);
 
 function renderYears({ years }) {
-  document.getElementById('admin-subpage-years').innerHTML = years.map(y => {
+  document.getElementById('admin-subpage-years').innerHTML = `
+    <div class="st-card st-info st-open"><p><b>Saved a year before?</b> Open its .json file to see and print the old records.</p>
+      <button type="button" class="ac-btn soft" onclick="openOfflineArchiveViewer()">Open a saved file</button></div>` + years.map(y => {
     const label = y.current ? 'Running year' : y.kept ? 'Last year is kept' : !y.sessions ? 'Nothing to delete' : y.canDelete ? 'Delete' : 'Delete (save first)';
     return `<div class="st-card st-year">
       <h3>${y.year}${y.current ? '<em>Now</em>' : ''}</h3>
@@ -68,8 +69,7 @@ function renderYears({ years }) {
     </div>`;
   }).join('') + `
     <h4>What is saved</h4>
-    <div class="st-card st-info"><p><b>Excel file:</b> each student's totals and percentage.</p><p><b>Full file (JSON):</b> every day's Present, Absent and Leave, with student, class and subject names.</p>
-      <button type="button" class="ac-btn soft" onclick="openOfflineArchiveViewer()">Open a saved file</button></div>
+    <div class="st-card st-info"><p><b>Excel file:</b> each student's totals and percentage.</p><p><b>Full file (JSON):</b> every day's Present, Absent and Leave, with student, class and subject names.</p></div>
     <h4>Never deleted here</h4>
     <div class="st-card st-info"><p>Students, classes, subjects and teachers. Private workspace attendance also stays. The running year and the one before it cannot be deleted.</p></div>`;
 }
