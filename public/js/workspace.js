@@ -72,134 +72,106 @@ async function loadPrivateData() {
 }
 
 // ---- Render Hub (main workspace screen) ----
+let pwPickedClass = '';
+
+const pwIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
+const pwCount = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const pwRow = (action, icon, title, sub) => `<button type="button" class="pwh-row" onclick="${action}"><span>${pwIcon(icon)}</span><div><b>${title}</b><small>${sub}</small></div><i aria-hidden="true">›</i></button>`;
+
+function pwPickClass(button) {
+  pwPickedClass = button.dataset.name;
+  button.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
+}
+
 function renderWorkspaceHub() {
   pwCurrentSubView = 'hub';
   const container = document.getElementById('view-workspace');
   if (!container) return;
 
-  const userName = currentUser ? currentUser.name.split(' ')[0] : 'Teacher';
+  const classes = pwClassesList.length;
+  const subjects = pwSubjectsList.length;
+  const students = pwStudentsList.length;
+  if (!pwClassesList.some(c => c.name === pwPickedClass)) pwPickedClass = classes ? pwClassesList[0].name : '';
+
+  // Until a class and a student exist there is nothing to mark, so show how to start
+  let top;
+  if (classes && students) {
+    const day = new Date().toLocaleDateString('en-GB', { weekday: 'long' });
+    top = `<div class="pwh-card pwh-go"><div><small>Today · ${day}</small><b>Take attendance</b></div>
+      <div class="pwh-chips">${pwClassesList.map(c => `<button type="button" data-name="${escapeHtml(c.name)}" aria-pressed="${c.name === pwPickedClass}" onclick="pwPickClass(this)">${escapeHtml(c.name)}</button>`).join('')}</div>
+      <button type="button" class="pwh-start" onclick="pwOpenAttendance()">Start ›</button></div>`;
+  } else {
+    const steps = [
+      [classes, 'Add a class', 'For example: Evening Tuition', 'pwOpenClasses()'],
+      [subjects, 'Add a subject', 'What you teach in it', 'pwOpenSubjects()'],
+      [students, 'Add students', 'Then take attendance', 'pwOpenStudents()']
+    ];
+    const next = steps.findIndex(step => !step[0]);
+    top = `<div class="pwh-card pwh-steps"><h3>Start in 3 steps</h3>${steps.map(([done, title, sub, action], n) => `
+      <div class="pwh-step ${done || n === next ? '' : 'later'}"><span>${done ? '✓' : n + 1}</span><div><b>${title}</b><small>${sub}</small></div>
+        ${n === next ? `<button type="button" onclick="${action}">Add</button>` : ''}</div>`).join('')}</div>`;
+  }
+
   container.innerHTML = `
-    <div class="pw-animate-enter flex flex-col min-h-full" style="min-height:calc(100dvh - 120px)">
-
-      <!-- Pink Header -->
-      <div class="px-4 pt-4 pb-3">
-        <div class="flex items-center gap-2 mb-0.5">
-          <svg class="w-4 h-4 text-pink-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
-          <span class="text-[11px] font-black uppercase tracking-widest text-pink-500">Personal Workspace</span>
+    <div class="pwh pw-animate-enter">
+      <header>
+        <div class="pwh-title"><button type="button" onclick="closePersonalWorkspace()" aria-label="Exit Personal Workspace">‹</button>
+          <div><h2>My Workspace</h2><small>${lockSVG('12')} Only you can see this</small></div></div>
+        <div class="pwh-stats"><div><b>${classes}</b>Classes</div><div><b>${subjects}</b>Subjects</div><div><b>${students}</b>Students</div></div>
+      </header>
+      <div class="pwh-body">
+        ${top}
+        <h4>Manage</h4>
+        <div class="pwh-card">
+          ${pwRow('pwOpenClasses()', 'M3 10l9-7 9 7v10H5zM9 20v-7h6v7', 'Classes', pwCount(classes, 'class', 'classes'))}
+          ${pwRow('pwOpenSubjects()', 'M5 4h14v16H7a2 2 0 0 1-2-2zM9 4v16', 'Subjects', pwCount(subjects, 'subject', 'subjects'))}
+          ${pwRow('pwOpenStudents()', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-7 13-7 13 0M17 5a3.5 3.5 0 0 1 0 6M18 15c2 1 3.5 2.5 3.5 5', 'Students', pwCount(students, 'student', 'students'))}
         </div>
-        <h2 class="text-lg font-black text-pink-800 dark:text-pink-200 leading-tight">Add your own classes,<br>subjects, students</h2>
-        <p class="text-[11px] text-pink-500 dark:text-pink-400 mt-0.5">Your private corner — only visible to you</p>
-      </div>
-
-      <!-- Stats Row -->
-      <div class="grid grid-cols-3 gap-2 px-4 mb-3">
-        <div class="bg-white/70 dark:bg-pink-950/40 rounded-2xl p-2.5 border border-pink-200 dark:border-pink-800 text-center">
-          <div class="text-xl font-black text-pink-700 dark:text-pink-300">${pwClassesList.length}</div>
-          <div class="text-[11px] font-bold text-pink-500">Classes</div>
+        <h4>Reports and data</h4>
+        <div class="pwh-card">
+          ${pwRow('pwOpenReports()', 'M7 9V4h10v5M7 17H4v-7h16v7h-3M8 14h8v6H8z', 'Print Report', 'Attendance and student data')}
+          ${pwRow('pwDownloadMyData()', 'M12 4v11M7 10l5 5 5-5M5 20h14', 'Download my data', 'Keep a copy of this workspace')}
         </div>
-        <div class="bg-white/70 dark:bg-pink-950/40 rounded-2xl p-2.5 border border-pink-200 dark:border-pink-800 text-center">
-          <div class="text-xl font-black text-pink-700 dark:text-pink-300">${pwSubjectsList.length}</div>
-          <div class="text-[11px] font-bold text-pink-500">Subjects</div>
-        </div>
-        <div class="bg-white/70 dark:bg-pink-950/40 rounded-2xl p-2.5 border border-pink-200 dark:border-pink-800 text-center">
-          <div class="text-xl font-black text-pink-700 dark:text-pink-300">${pwStudentsList.length}</div>
-          <div class="text-[11px] font-bold text-pink-500">Students</div>
-        </div>
-      </div>
-
-      <!-- Action Buttons: Class + Subject (50/50 row), Students (full row) -->
-      <div class="px-4 space-y-2.5">
-        <!-- Row 1: Class + Subject -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Class Button -->
-          <button type="button" onclick="pwOpenClasses()" class="touch-btn flex flex-col items-center justify-center gap-2 py-5 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-12 h-12 rounded-xl tone-teal flex items-center justify-center group-hover:scale-105 transition shadow-md">
-              <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>
-            </div>
-            <div>
-              <div class="text-sm font-black text-pink-800 dark:text-pink-200">Class</div>
-              <div class="text-[11px] text-pink-500">${pwClassesList.length} added</div>
-            </div>
-          </button>
-
-          <!-- Subject Button -->
-          <button type="button" onclick="pwOpenSubjects()" class="touch-btn flex flex-col items-center justify-center gap-2 py-5 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-12 h-12 rounded-xl tone-teal flex items-center justify-center group-hover:scale-105 transition shadow-md">
-              <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
-            </div>
-            <div>
-              <div class="text-sm font-black text-pink-800 dark:text-pink-200">Subject</div>
-              <div class="text-[11px] text-pink-500">${pwSubjectsList.length} added</div>
-            </div>
-          </button>
-        </div>
-
-        <!-- Row 2: Students (full width) -->
-        <button type="button" onclick="pwOpenStudents()" class="touch-btn w-full flex items-center justify-between gap-3 px-5 py-4 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-98 transition group shadow-sm">
-          <div class="flex items-center gap-4">
-            <div class="w-12 h-12 rounded-xl tone-teal flex items-center justify-center group-hover:scale-105 transition shadow-md flex-shrink-0">
-              <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
-            </div>
-            <div class="text-left">
-              <div class="text-sm font-black text-pink-800 dark:text-pink-200">Students</div>
-              <div class="text-[11px] text-pink-500">${pwStudentsList.length} private students enrolled</div>
-            </div>
-          </div>
-          <svg class="w-5 h-5 text-pink-400 group-hover:translate-x-0.5 transition flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="9 18 15 12 9 6"></polyline></svg>
-        </button>
-
-        <!-- Row 3: Attendance Taking & Print Reports (50/50 row) -->
-        <div class="grid grid-cols-2 gap-2.5">
-          <!-- Take Attendance Button -->
-          <button type="button" onclick="pwOpenAttendance()" class="touch-btn flex flex-col items-center justify-center gap-2 py-4 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center group-hover:scale-105 transition shadow-md">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </div>
-            <div>
-              <div class="text-sm font-black text-pink-800 dark:text-pink-200">Attendance</div>
-              <div class="text-[11px] text-pink-500">Take & Record</div>
-            </div>
-          </button>
-
-          <!-- Reports Button -->
-          <button type="button" onclick="pwOpenReports()" class="touch-btn flex flex-col items-center justify-center gap-2 py-4 rounded-2xl bg-white/80 dark:bg-pink-950/30 border-2 border-pink-200 dark:border-pink-800 hover:bg-pink-50 dark:hover:bg-pink-950/60 active:scale-95 transition group shadow-sm">
-            <div class="w-11 h-11 rounded-xl bg-gradient-to-br tone-blue flex items-center justify-center group-hover:scale-105 transition shadow-md">
-              <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><line x1="16" y1="13" x2="8" y2="13"></line><line x1="16" y1="17" x2="8" y2="17"></line><line x1="10" y1="9" x2="8" y2="9"></line></svg>
-            </div>
-            <div>
-              <div class="text-sm font-black text-pink-800 dark:text-pink-200">Print Report</div>
-              <div class="text-[11px] text-pink-500">Records & Data</div>
-            </div>
-          </button>
-        </div>
-      </div>
-
-      <!-- Illustration / Greeting -->
-      <div class="flex-1 flex flex-col items-center justify-center px-6 py-6 text-center gap-3 mt-2">
-        <svg width="80" height="80" viewBox="0 0 80 80" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="40" cy="40" r="40" fill="#d8f0e9"/>
-          <rect x="20" y="30" width="40" height="28" rx="5" fill="#8fdcc7" stroke="#12796f" stroke-width="1.5"/>
-          <path d="M28 30V26a12 12 0 0 1 24 0v4" stroke="#12796f" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="40" cy="40" r="4" fill="#12796f"/>
-          <line x1="40" y1="44" x2="40" y2="50" stroke="#12796f" stroke-width="2" stroke-linecap="round"/>
-        </svg>
-        <div>
-          <p class="text-sm font-black text-pink-700 dark:text-pink-300 inline-flex items-center gap-1.5"><span>Hey ${escapeHtml(userName)}!</span><svg class="w-4 h-4 text-pink-500 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.912 5.813a2 2 0 0 0 1.275 1.275L21 12l-5.813 1.912a2 2 0 0 0-1.275 1.275L12 21l-1.912-5.813a2 2 0 0 0-1.275-1.275L3 12l5.813-1.912a2 2 0 0 0 1.275-1.275L12 3z"></path></svg></p>
-          <p class="text-[11px] text-pink-500 dark:text-pink-400 mt-1 leading-relaxed">This is your private corner.<br>Your data stays safe, always.</p>
-        </div>
-      </div>
-
-      <!-- Exit Button (100% width) -->
-      <div class="px-4 pb-4">
-        <button type="button" onclick="closePersonalWorkspace()" class="touch-btn w-full flex items-center justify-center gap-2 py-3 rounded-2xl border-2 border-pink-300 dark:border-pink-700 bg-white/60 dark:bg-pink-950/20 text-pink-700 dark:text-pink-300 font-bold text-sm hover:bg-pink-50 active:scale-98 transition">
-          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
-          Exit Personal Workspace
-        </button>
-        <button type="button" onclick="pwResetWorkspace()" class="touch-btn w-full mt-3 py-3 rounded-2xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-bold text-sm">
-          Reset my workspace
-        </button>
+        <div id="pw-recent"></div>
+        <button type="button" class="pwh-reset" onclick="pwResetWorkspace()">Reset my workspace</button>
       </div>
     </div>`;
+  pwLoadRecent();
+}
+
+// The last few days that were marked
+async function pwLoadRecent() {
+  let sessions = [];
+  try {
+    sessions = (await API.getWorkspaceData()).data.attendance;
+  } catch (error) {
+    return;
+  }
+  const box = document.getElementById('pw-recent');
+  if (!box || !sessions.length) return;
+  box.innerHTML = `<h4>Recent attendance</h4><div class="pwh-card pwh-recent">${[...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(a => {
+    const records = a.records || [];
+    const day = new Date(`${a.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return `<p><span>${day} · ${escapeHtml(a.class)}${a.subject ? ` · ${escapeHtml(a.subject)}` : ''}</span><b>${records.filter(r => r.status === 'P').length} / ${records.length}</b></p>`;
+  }).join('')}</div>`;
+}
+
+// ---- Keep a copy, or start again ----
+function pwSaveFile(data) {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+  link.download = `REGISTERLY_My_Workspace_${formatLocalDate()}.json`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+}
+
+async function pwDownloadMyData() {
+  try {
+    pwSaveFile((await API.getWorkspaceData()).data);
+    showToast('Your workspace was downloaded');
+  } catch (error) {
+    showToast(error.message, true);
+  }
 }
 
 // Deletes everything in this person's workspace, after saving a copy of it to a file
@@ -208,11 +180,7 @@ async function pwResetWorkspace() {
     const { data } = await API.getWorkspaceData();
     const counts = `${data.classes.length} classes, ${data.subjects.length} subjects, ${data.students.length} students, ${data.attendance.length} attendance sessions`;
     if (!Object.values(data).some(list => list.length)) return showToast('Your workspace is already empty');
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    link.download = `REGISTERLY_My_Workspace_${formatLocalDate()}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    pwSaveFile(data);
     const ok = await confirmByTyping({
       title: 'Reset Workspace', badge: 'Personal Workspace',
       message: `Your workspace has ${counts}. All of it will be deleted. School data is not touched. A copy was just downloaded; check that you have it.`,
@@ -237,12 +205,11 @@ async function pwOpenAttendance() {
     showToast('Please add at least one private class first', true);
     return;
   }
-  const firstClass = pwClassesList[0].name;
+  const className = pwPickedClass || pwClassesList[0].name;
   const subs = (pwSubjectsList || []).filter(s =>
-    (s.assignedClasses || []).some(ac => isClassEqual(ac, firstClass)) || isClassEqual(s.class, firstClass)
+    (s.assignedClasses || []).some(ac => isClassEqual(ac, className)) || isClassEqual(s.class, className)
   );
-  const firstSub = subs.length > 0 ? subs[0].name : '';
-  await jumpToTakeAttendance(firstClass, firstSub);
+  await jumpToTakeAttendance(className, subs.length > 0 ? subs[0].name : '');
 }
 
 function pwOpenReports() {
