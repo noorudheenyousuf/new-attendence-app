@@ -4465,7 +4465,7 @@ const ADMIN_SECTION_META = {
   teachers: ['Teachers & Roles', 'Accounts and admins'],
   academic: ['Year & Promotion', 'Academic year, alumni'],
   announcements: ['Notices & Events', 'Publish and edit'],
-  backup: ['Backup & Data', 'Full backup, restore, reset'],
+  backup: ['Backup & Data', 'Backup, restore, clear'],
   storage: ['Storage', 'MongoDB database'],
   years: ['Data by year', 'Only attendance records are deleted'],
   activity: ['Activity Log', 'Kept for one year']
@@ -4712,6 +4712,31 @@ async function confirmByTyping({ title, message, word }) {
 }
 
 // ================= BACKUP (ADMIN ONLY) =================
+async function handleClearDataPrompt() {
+  // A full backup is downloaded first, so the records can be restored
+  const backup = await exportBackupData();
+  if (!backup) return;
+  const dates = backup.attendance.filter(a => !a.isPrivate).map(a => a.date).sort();
+  if (!dates.length) return showToast('There is no attendance to clear');
+  const ok = await confirmByTyping({
+    title: 'Clear Attendance',
+    message: `Attendance from ${printSavedDate(dates[0])} to ${printSavedDate(dates[dates.length - 1])} (${dates.length} sessions) will be deleted. Students, teachers, classes and subjects stay. A full backup was just downloaded; check that you have it.`,
+    word: 'CLEAR'
+  });
+  if (!ok) return;
+  triggerNavHaptic('delete');
+  try {
+    const res = await API.clearData();
+    attendanceDirty = false;
+    showToast(res.message);
+    await loadAttendanceRoster();
+    await loadReport();
+    await loadHomeDashboard();
+  } catch (error) {
+    showToast(error.message, true);
+  }
+}
+
 async function exportBackupData() {
   try {
     showToast('Admin: Preparing backup export...');
@@ -4749,6 +4774,7 @@ async function exportBackupData() {
     }, 200);
 
     showToast('Admin: Database backup downloaded successfully!');
+    return data;
   } catch (error) {
     console.error('[Backup Export Error]', error);
     showToast(error.message || 'Failed to export backup', true);

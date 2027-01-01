@@ -234,6 +234,15 @@ test('the Activity Log page gets every entry, other lists the last 100', async (
   assert.equal((await admin.as.get('/api/logs?all=1').expect(200)).body.data.length, 130);
 });
 
+test('Clear Attendance removes attendance only', async () => {
+  const { admin } = await fillEverything();
+  await Attendance.create({ date: '2026-06-02', class: 'Class 9', records: [] });
+  const students = await Student.countDocuments();
+  await admin.as.post('/api/admin/clear-data').expect(200);
+  assert.equal(await Attendance.countDocuments({ isPrivate: { $ne: true } }), 0);
+  assert.equal(await Student.countDocuments(), students);
+});
+
 test('reset clears all school data and keeps only admins', async () => {
   const { admin } = await fillEverything();
   await admin.as.post('/api/admin/reset-app').expect(200);

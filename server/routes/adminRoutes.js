@@ -347,6 +347,29 @@ router.delete('/teachers/:id', async (req, res) => {
   }
 });
 
+// @route   POST /api/admin/clear-data
+// @desc    Delete all attendance; students, teachers, classes, subjects and private workspace attendance stay
+router.post('/clear-data', async (req, res) => {
+  try {
+    const { deletedCount } = await Attendance.deleteMany({ isPrivate: { $ne: true } });
+    await AppSettings.updateOne({}, { yearBackups: [] });
+
+    await ActivityLog.create({
+      action: 'Attendance Records Cleared',
+      details: `${deletedCount} attendance sessions deleted by Admin (students, teachers, classes and subjects kept)`,
+      performedBy: req.user.name,
+      performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
+      role: 'admin',
+      entityType: 'attendance',
+      canUndo: false
+    });
+
+    res.json({ success: true, message: `${deletedCount} attendance sessions cleared` });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // @route   PUT /api/admin/toggle-student-print-access
 // @desc    Toggle student details print/export button access
 router.put('/toggle-student-print-access', async (req, res) => {

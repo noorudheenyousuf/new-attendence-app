@@ -416,6 +416,10 @@ const API = {
     return this.request(`/backup/years/${encodeURIComponent(year)}`, { method: 'PUT', body: JSON.stringify({ from, to }) });
   },
 
+  async clearData() {
+    return this.request('/admin/clear-data', { method: 'POST' });
+  },
+
   async resetApp() {
     return this.request('/admin/reset-app', {
       method: 'POST'
