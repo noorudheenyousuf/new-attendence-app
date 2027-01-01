@@ -86,9 +86,7 @@ router.get('/', authMiddleware, async (req, res) => {
         let totalAllTimeSessions = 0;
 
         if (orConditions.length > 0) {
-          const visibilityFilter = isAdminViewer
-            ? {}
-            : (viewerEmail
+          const visibilityFilter = (viewerEmail
                 ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: viewerEmail }] }
                 : { isPrivate: { $ne: true } });
 
@@ -202,9 +200,7 @@ router.get('/:id/logs', authMiddleware, async (req, res) => {
     if (orConditions.length > 0) {
       const isAdminViewer = Boolean(req.user && req.user.role === 'admin');
       const viewerEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-      const visibilityFilter = isAdminViewer
-        ? {}
-        : (viewerEmail
+      const visibilityFilter = (viewerEmail
             ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: viewerEmail }] }
             : { isPrivate: { $ne: true } });
       const logQuery = Object.keys(visibilityFilter).length > 0

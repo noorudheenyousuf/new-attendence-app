@@ -23,23 +23,18 @@ async function canModifyPublicResource(user) {
 router.get('/', optionalAuth, async (req, res) => {
   try {
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-    const isAdmin = Boolean(req.user && req.user.role === 'admin');
     const { scope } = req.query;
 
     let query = {};
     if (scope === 'private') {
       if (!userEmail) return res.json({ success: true, data: [] });
-      query = isAdmin ? { isPrivate: true } : { isPrivate: true, ownerEmail: userEmail };
+      query = { isPrivate: true, ownerEmail: userEmail };
     } else if (scope === 'public') {
       query = { isPrivate: { $ne: true } };
     } else {
-      if (isAdmin) {
-        query = {}; // Admins see all classes
-      } else {
-        query = userEmail
-          ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
-          : { isPrivate: { $ne: true } };
-      }
+      query = userEmail
+        ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
+        : { isPrivate: { $ne: true } };
     }
 
     // Visitors and students only need names; staff details stay with staff
@@ -64,13 +59,10 @@ router.put('/reorder', authMiddleware, async (req, res) => {
     if (!Array.isArray(orderedIds)) {
       return res.status(400).json({ success: false, message: 'orderedIds array required' });
     }
-    const isAdmin = Boolean(req.user && req.user.role === 'admin');
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
     const canModifyPublic = await canModifyPublicResource(req.user);
 
-    const allowedUpdateFilter = isAdmin
-      ? {}
-      : (canModifyPublic
+    const allowedUpdateFilter = (canModifyPublic
           ? (userEmail ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] } : { isPrivate: { $ne: true } })
           : (userEmail ? { isPrivate: true, ownerEmail: userEmail } : { _id: null }));
 
@@ -79,9 +71,7 @@ router.put('/reorder', authMiddleware, async (req, res) => {
       .map((id, index) => Class.findOneAndUpdate({ _id: id, ...allowedUpdateFilter }, { order: index }));
     await Promise.all(updatePromises);
 
-    const visibilityQuery = isAdmin
-      ? {}
-      : (userEmail
+    const visibilityQuery = (userEmail
           ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
           : { isPrivate: { $ne: true } });
     const classes = await Class.find(visibilityQuery).sort({ order: 1, createdAt: 1 });
@@ -227,8 +217,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
     }
 
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-    const isAdmin = req.user && req.user.role === 'admin';
-    if (oldClass.isPrivate && !isAdmin && oldClass.ownerEmail !== userEmail) {
+    if (oldClass.isPrivate && oldClass.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private class' });
     }
     if (!oldClass.isPrivate && !(await canModifyPublicResource(req.user))) {
@@ -370,8 +359,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     }
 
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-    const isAdmin = req.user && req.user.role === 'admin';
-    if (cls.isPrivate && !isAdmin && cls.ownerEmail !== userEmail) {
+    if (cls.isPrivate && cls.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private class' });
     }
     if (!cls.isPrivate && !(await canModifyPublicResource(req.user))) {

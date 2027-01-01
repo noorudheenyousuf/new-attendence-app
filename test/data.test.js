@@ -283,8 +283,8 @@ test('monthly report follows the students into their earlier classes', async () 
   assert.deepEqual(perMonth, { '2025-11BS1': [0, 1, 0], '2026-06BS2': [1, 0, 1] });
   assert.deepEqual(sum((await get(teacher, '&year=2025'))[0]), ['2025-11,BS1,0,1,0']);
   assert.deepEqual(sum((await get(teacher, '&subject=quran'))[0]), ['2026-06,BS2,0,0,1']);
-  const twin = (await get(admin, '')).find(r => r.name === 'Private twin');
-  assert.deepEqual(sum(twin), ['2026-06,BS2,0,1,0']);
+  // Another teacher's private workspace is not the Admin's to read
+  assert.equal((await get(admin, '')).find(r => r.name === 'Private twin'), undefined);
   await teacher.as.get('/api/reports/months').expect(400);
   await teacher.as.get('/api/reports/months?class=BS2&year=20x6').expect(400);
   await request(app).get('/api/reports/months?class=BS2').expect(401);

@@ -29,3 +29,22 @@ test('resetting a workspace deletes only one\'s own private records, and the sav
   assert.equal(await Student.countDocuments(own), 1);
   assert.equal(await Attendance.countDocuments(own), 1);
 });
+
+test('Admin cannot see a teacher\'s private workspace', async () => {
+  const admin = await makeUser('admin', 'Head');
+  const teacher = await makeUser('teacher', 'Asha');
+  const own = { isPrivate: true, ownerEmail: teacher.user.email.toLowerCase() };
+  const cls = await Class.create({ name: 'Tuition', ...own });
+  await require('../server/models/Subject').create({ name: 'Arabic', ...own });
+  await Student.create({ studentId: 'P-1', name: 'Mine', class: 'Tuition', roll: 1, ...own });
+  await Attendance.create({ date: '2026-06-01', class: 'Tuition', records: [], ...own });
+  await require('../server/models/ActivityLog').create({ action: 'Private Class Added: Tuition', performedBy: 'Asha', performedByEmail: own.ownerEmail, ...own });
+
+  for (const url of ['/api/classes', '/api/classes?scope=private', '/api/subjects', '/api/subjects?scope=private', '/api/students', '/api/attendance?date=2026-06-01', '/api/logs']) {
+    const { data } = (await admin.as.get(url).expect(200)).body;
+    assert.deepEqual(data.filter(d => d.isPrivate), [], url);
+  }
+  await admin.as.delete(`/api/classes/${cls._id}`).expect(403);
+  assert.equal((await teacher.as.get('/api/classes?scope=private').expect(200)).body.data.length, 1);
+  assert.equal((await teacher.as.get('/api/subjects').expect(200)).body.data.length, 1);
+});

@@ -107,7 +107,7 @@ async function sessionQuery(user, cleanClassName, subject) {
   if (classDoc && classDoc.isPrivate) {
     query.isPrivate = true;
     if (userEmail) query.ownerEmail = userEmail;
-  } else if (classDoc || user?.role !== 'admin') {
+  } else {
     query.isPrivate = { $ne: true };
   }
   return query;
@@ -157,7 +157,7 @@ router.get('/', async (req, res) => {
         // Exclude other users' private attendance records!
         if (!userEmail) {
           query.isPrivate = { $ne: true };
-        } else if (req.user?.role !== 'admin') {
+        } else {
           query.$or = [
             { isPrivate: { $ne: true } },
             { isPrivate: true, ownerEmail: userEmail }

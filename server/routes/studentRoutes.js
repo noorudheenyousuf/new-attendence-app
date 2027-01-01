@@ -871,8 +871,7 @@ router.get('/:id/app-access', authMiddleware, async (req, res) => {
     }
     if (student.isPrivate) {
       const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-      const isAdmin = Boolean(req.user && req.user.role === 'admin');
-      if (!isAdmin && (student.ownerEmail || '').toLowerCase().trim() !== userEmail) {
+      if ((student.ownerEmail || '').toLowerCase().trim() !== userEmail) {
         return res.status(403).json({ success: false, message: 'Access denied to this private student record' });
       }
     }
@@ -1070,8 +1069,7 @@ router.get('/:id', authMiddleware, staffMiddleware, async (req, res) => {
     // Prevent cross-teacher IDOR on private workspace students
     if (student.isPrivate) {
       const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-      const isAdmin = req.user && req.user.role === 'admin';
-      if (!isAdmin && (student.ownerEmail || '').toLowerCase().trim() !== userEmail) {
+      if ((student.ownerEmail || '').toLowerCase().trim() !== userEmail) {
         return res.status(403).json({ success: false, message: 'Access denied to this private student record' });
       }
     }
@@ -1287,7 +1285,7 @@ router.put('/:id', authMiddleware, async (req, res) => {
 
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
     const isAdmin = req.user && req.user.role === 'admin';
-    if (oldStudent.isPrivate && !isAdmin && oldStudent.ownerEmail !== userEmail) {
+    if (oldStudent.isPrivate && oldStudent.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private student' });
     }
     if (!oldStudent.isPrivate && !(await canModifyPublicStudent(req.user))) {
@@ -1694,8 +1692,7 @@ router.delete('/:id', authMiddleware, async (req, res) => {
     }
 
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-    const isAdmin = req.user && req.user.role === 'admin';
-    if (student.isPrivate && !isAdmin && student.ownerEmail !== userEmail) {
+    if (student.isPrivate && student.ownerEmail !== userEmail) {
       return res.status(403).json({ success: false, message: 'Access denied to this private student' });
     }
     if (!student.isPrivate && !(await canModifyPublicStudent(req.user))) {

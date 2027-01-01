@@ -12,14 +12,9 @@ router.use(authMiddleware, staffMiddleware);
 
 // Keeps every private workspace apart: a filter for the students and attendance this user may read, or null for none
 function reportScope(req) {
-  const isAdmin = Boolean(req.user && req.user.role === 'admin');
   const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
-  if (req.query.scope === 'private') {
-    if (!userEmail && !isAdmin) return null;
-    return isAdmin && !userEmail ? { isPrivate: true } : { isPrivate: true, ownerEmail: userEmail };
-  }
+  if (req.query.scope === 'private') return userEmail ? { isPrivate: true, ownerEmail: userEmail } : null;
   if (req.query.scope === 'public') return { isPrivate: { $ne: true } };
-  if (isAdmin) return {};
   return userEmail
     ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
     : { isPrivate: { $ne: true } };
@@ -214,14 +209,11 @@ router.get('/student-logs/:studentId', authMiddleware, async (req, res) => {
     const rawParam = String(req.params.studentId || '').trim();
     const numId = Number(rawParam);
     const idCandidates = !isNaN(numId) ? [rawParam, numId] : [rawParam];
-    const isAdmin = Boolean(req.user && req.user.role === 'admin');
     const userEmail = (req.user && req.user.email) ? req.user.email.toLowerCase().trim() : '';
 
-    const visibilityFilter = isAdmin
-      ? {}
-      : (userEmail
-          ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
-          : { isPrivate: { $ne: true } });
+    const visibilityFilter = userEmail
+      ? { $or: [{ isPrivate: { $ne: true } }, { isPrivate: true, ownerEmail: userEmail }] }
+      : { isPrivate: { $ne: true } };
 
     const student = await Student.findOne({
       studentId: { $in: idCandidates },

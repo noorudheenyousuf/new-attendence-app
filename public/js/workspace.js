@@ -75,9 +75,14 @@ async function loadPrivateData() {
 let pwPickedClass = '';
 
 const pwIcon = path => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${path}"/></svg>`;
-const pwCount = (n, one, many) => `${n} ${n === 1 ? one : many}`;
-const pwRow = (action, icon, title, sub) => `<button type="button" class="pwh-row" onclick="${action}"><span>${pwIcon(icon)}</span><div><b>${title}</b><small>${sub}</small></div><i aria-hidden="true">›</i></button>`;
-
+const PW_ICONS = {
+  classes: 'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
+  subjects: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',
+  students: 'M9 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4.500a4 4 0 0 1 0 7.500M18 15c3 .6 4 3 4 6',
+  attendance: 'M7 4H5v17h14V4h-2M9 4V3h6v3H9zM9 13l2 2 4-4',
+  print: 'M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z',
+  download: 'M12 3v13M7 11l5 5 5-5M5 21h14'
+};
 function pwPickClass(button) {
   pwPickedClass = button.dataset.name;
   button.parentNode.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b === button));
@@ -94,12 +99,13 @@ function renderWorkspaceHub() {
   if (!pwClassesList.some(c => c.name === pwPickedClass)) pwPickedClass = classes ? pwClassesList[0].name : '';
 
   // Until a class and a student exist there is nothing to mark, so show how to start
+  const ready = classes && students;
   let top;
-  if (classes && students) {
-    const day = new Date().toLocaleDateString('en-GB', { weekday: 'long' });
-    top = `<div class="pwh-card pwh-go"><div><small>Today · ${day}</small><b>Take attendance</b></div>
+  if (ready) {
+    const day = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
+    top = `<div class="pwh-card pwh-go"><div><b>Take attendance</b><small>${day}</small></div>
       <div class="pwh-chips">${pwClassesList.map(c => `<button type="button" data-name="${escapeHtml(c.name)}" aria-pressed="${c.name === pwPickedClass}" onclick="pwPickClass(this)">${escapeHtml(c.name)}</button>`).join('')}</div>
-      <button type="button" class="pwh-start" onclick="pwOpenAttendance()">Start ›</button></div>`;
+      <button type="button" class="pwh-start" onclick="pwOpenAttendance()">${pwIcon(PW_ICONS.attendance)} Start</button></div>`;
   } else {
     const steps = [
       [classes, 'Add a class', 'For example: Evening Tuition', 'pwOpenClasses()'],
@@ -112,25 +118,28 @@ function renderWorkspaceHub() {
         ${n === next ? `<button type="button" onclick="${action}">Add</button>` : ''}</div>`).join('')}</div>`;
   }
 
+  const tile = (key, label, count, action) => `<button type="button" class="pwh-tile ${key}" onclick="${action}"><i>${pwIcon(PW_ICONS[key])}</i><strong>${count}</strong><small>${label}</small></button>`;
+  const short = (icon, label, action) => `<button type="button" class="pwh-card" onclick="${action}"><i>${pwIcon(PW_ICONS[icon])}</i>${label}</button>`;
+  const photo = escapeHtml((currentUser && currentUser.avatarUrl) || DEFAULT_AVATAR);
+
   container.innerHTML = `
     <div class="pwh pw-animate-enter">
       <header>
-        <div class="pwh-title"><button type="button" onclick="closePersonalWorkspace()" aria-label="Exit Personal Workspace">‹</button>
-          <div><h2>My Workspace</h2><small>${lockSVG('12')} Only you can see this</small></div></div>
-        <div class="pwh-stats"><div><b>${classes}</b>Classes</div><div><b>${subjects}</b>Subjects</div><div><b>${students}</b>Students</div></div>
+        <button type="button" onclick="closePersonalWorkspace()" aria-label="Exit Personal Workspace">‹</button>
+        <div><h2>My Workspace</h2><small>${lockSVG('12')} Only you can see this</small></div>
+        <img src="${photo}" alt="">
       </header>
       <div class="pwh-body">
         ${top}
         <h4>Manage</h4>
-        <div class="pwh-card">
-          ${pwRow('pwOpenClasses()', 'M3 10l9-7 9 7v10H5zM9 20v-7h6v7', 'Classes', pwCount(classes, 'class', 'classes'))}
-          ${pwRow('pwOpenSubjects()', 'M5 4h14v16H7a2 2 0 0 1-2-2zM9 4v16', 'Subjects', pwCount(subjects, 'subject', 'subjects'))}
-          ${pwRow('pwOpenStudents()', 'M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20c0-7 13-7 13 0M17 5a3.5 3.5 0 0 1 0 6M18 15c2 1 3.5 2.5 3.5 5', 'Students', pwCount(students, 'student', 'students'))}
+        <div class="pwh-tiles">
+          ${tile('classes', 'Classes', classes, 'pwOpenClasses()')}
+          ${tile('subjects', 'Subjects', subjects, 'pwOpenSubjects()')}
+          ${tile('students', 'Students', students, 'pwOpenStudents()')}
         </div>
-        <h4>Reports and data</h4>
-        <div class="pwh-card">
-          ${pwRow('pwOpenReports()', 'M7 9V4h10v5M7 17H4v-7h16v7h-3M8 14h8v6H8z', 'Print Report', 'Attendance and student data')}
-          ${pwRow('pwDownloadMyData()', 'M12 4v11M7 10l5 5 5-5M5 20h14', 'Download my data', 'Keep a copy of this workspace')}
+        <div class="pwh-two">
+          ${short('print', 'Print report', 'pwOpenReports()')}
+          ${short('download', 'Download data', 'pwDownloadMyData()')}
         </div>
         <div id="pw-recent"></div>
         <button type="button" class="pwh-reset" onclick="pwResetWorkspace()">Reset my workspace</button>

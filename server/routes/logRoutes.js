@@ -23,14 +23,16 @@ const isUndoable = (log) => Boolean(log.canUndo && (log.previousState || CREATIO
 // @route   GET /api/logs
 // @desc    Get activity logs
 //   - Teachers: only their own non-private actions
-//   - Admin: all logs including private ones
+//   - Admin: all logs, except what others did in their private workspaces
 //   Snapshots hold full student details, so they never leave the server
 router.get('/', authMiddleware, async (req, res) => {
   try {
     const isAdmin = req.user && req.user.role === 'admin';
     let query = {};
-    if (!isAdmin) {
-      const email = (req.user.email || '').toLowerCase().trim();
+    const email = (req.user.email || '').toLowerCase().trim();
+    if (isAdmin) {
+      query = { $or: [{ isPrivate: { $ne: true } }, ...(email ? [{ ownerEmail: email }, { performedByEmail: email }] : [])] };
+    } else {
       query = {
         isPrivate: { $ne: true },
         $or: [
@@ -64,9 +66,9 @@ router.post('/:id/undo', authMiddleware, async (req, res) => {
       return res.status(404).json({ success: false, message: 'Log entry not found' });
     }
 
-    // Private workspace log: only owner or admin can undo
+    // Private workspace log: only its owner can undo
     if (log.isPrivate) {
-      if (!isAdmin && log.ownerEmail !== userEmail) {
+      if (!userEmail || (log.ownerEmail || log.performedByEmail) !== userEmail) {
         return res.status(403).json({ success: false, message: 'Access denied: This private log does not belong to you' });
       }
     } else {
