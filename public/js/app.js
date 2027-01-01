@@ -4466,7 +4466,7 @@ const ADMIN_SECTION_META = {
   academic: ['Year & Promotion', 'Academic year, alumni'],
   announcements: ['Notices & Events', 'Publish and edit'],
   backup: ['Backup & Data', 'Past years, backup, restore'],
-  storage: ['Storage', 'MongoDB database'],
+  storage: ['Storage', 'Database and photos'],
   years: ['Past Years', 'Only attendance records are deleted'],
   activity: ['Activity Log', 'Kept for one year']
 };
@@ -4703,8 +4703,8 @@ async function saveTeacherName(id, name) {
 }
 
 // For actions that cannot be undone: a word has to be typed first
-async function confirmByTyping({ title, message, word }) {
-  const typed = await showCustomPrompt({ title, badge: 'Admin Panel', message: `${tPhrase(message)}\n\n${tPhrase('Type this word to confirm:')} ${word}`, placeholder: word, confirmText: title });
+async function confirmByTyping({ title, message, word, badge = 'Admin Panel' }) {
+  const typed = await showCustomPrompt({ title, badge, message: `${tPhrase(message)}\n\n${tPhrase('Type this word to confirm:')} ${word}`, placeholder: word, confirmText: title });
   if (typed === null || typed === undefined || typed === false) return false;
   if (String(typed).trim().toUpperCase() === word) return true;
   showToast(`${tPhrase('Nothing was changed. The word did not match:')} ${word}`, true);

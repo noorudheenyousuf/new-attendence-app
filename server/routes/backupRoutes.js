@@ -24,6 +24,7 @@ const { ensureClassSubjects } = require('../utils/subjectSync');
 const { todayIso } = require('../utils/dateHelper');
 const { yearLabel, yearStartOf, startOfLabel, yearRange, yearPeriod, shiftDay } = require('../utils/academicYear');
 const { isIsoDate } = require('../utils/dateHelper');
+const { isCloudinaryConfigured, photoUsage } = require('../services/uploadService');
 
 // A free Atlas cluster holds 512 MB of data and indexes together
 const STORAGE_LIMIT_MB = Number(process.env.STORAGE_LIMIT_MB) || 512;
@@ -499,6 +500,32 @@ router.get('/storage', async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   GET /api/backup/photos
+// @desc    How much of the photo store (Cloudinary) is used
+router.get('/photos', async (req, res) => {
+  if (!isCloudinaryConfigured()) return res.json({ success: true, data: { configured: false } });
+  try {
+    const usage = await photoUsage();
+    const part = name => ({ amount: Number(usage[name]?.usage) || 0, credits: Number(usage[name]?.credits_usage) || 0 });
+    res.json({
+      success: true,
+      data: {
+        configured: true,
+        plan: usage.plan || '',
+        photos: Number(usage.resources) || 0,
+        storage: part('storage'),
+        bandwidth: part('bandwidth'),
+        transformations: part('transformations'),
+        used: Number(usage.credits?.usage) || 0,
+        limit: Number(usage.credits?.limit) || 0
+      }
+    });
+  } catch (error) {
+    console.error('[Photo Usage]', error.error?.message || error.message);
+    res.status(502).json({ success: false, message: 'Could not read the photo storage. Try again later.' });
   }
 });
 

@@ -13,6 +13,7 @@ async function loadStoragePage() {
     storageData = (await API.getStorage()).data;
     renderStorage(storageData);
     renderYears(storageData);
+    loadPhotoUsage();
   } catch (error) {
     storageData = null;
     boxes.forEach(b => { b.innerHTML = `<p class="ac-note">${escapeHtml(error.message)}</p>`; });
@@ -45,7 +46,51 @@ function renderStorage({ used, limit, parts }) {
     <div class="st-card">${parts.map(p => `
       <div class="st-liq"><p>${p.label}${p.count === undefined ? '' : ` · ${p.count}`}<span>${byteText(p.bytes)}</span></p><div><i style="width:${share(p)}%"></i></div></div>`).join('')}
       <small class="st-note">Bars compare the parts of the used space.</small>
-    </div>`;
+    </div>
+    <h4>Photos (Cloudinary)</h4>
+    <div id="st-photos"><p class="ac-note">Loading...</p></div>`;
+}
+
+const PHOTO_PARTS = [['storage', 'Photos kept', '#12796f'], ['bandwidth', 'Photos viewed', '#5fe0bd'], ['transformations', 'Resizing', '#f3c56b']];
+
+// Asked for separately: the photo store is another service and may be slow or unreachable
+async function loadPhotoUsage() {
+  let data;
+  try {
+    data = (await API.getPhotoUsage()).data;
+  } catch (error) {
+    data = { error: error.message };
+  }
+  const box = document.getElementById('st-photos');
+  if (box) box.innerHTML = photoCards(data);
+}
+
+function photoCards(data) {
+  if (data.error) return `<div class="st-card st-info"><p>${escapeHtml(data.error)}</p></div>`;
+  if (!data.configured) return '<div class="st-card st-info"><p>Cloudinary is not connected. Photos are kept on the server.</p></div>';
+  const number = n => Number(n.toFixed(2)).toLocaleString('en-GB');
+  const size = bytes => (bytes >= 1073741824 ? `${(bytes / 1073741824).toFixed(2)} GB` : byteText(bytes));
+  const amount = { storage: size(data.storage.amount), bandwidth: size(data.bandwidth.amount), transformations: number(data.transformations.amount) };
+  // Without a limit (some plans) only the amounts are shown
+  const freePct = data.limit ? Math.max(0, 100 - (data.used / data.limit) * 100) : null;
+  const [health, tone] = freePct === null || freePct > 30 ? ['Healthy', 'ok'] : freePct > 10 ? ['Getting full', 'warn'] : ['Almost full', 'bad'];
+  const whole = data.limit || PHOTO_PARTS.reduce((sum, [key]) => sum + data[key].credits, 0) || 1;
+  let at = 0;
+  const slices = PHOTO_PARTS.map(([key, , color]) => {
+    const from = at;
+    at = Math.min(100, at + (data[key].credits / whole) * 100);
+    return `${color} ${from}% ${at}%`;
+  }).join(', ');
+
+  return `${freePct === null ? '' : `<div class="st-card st-score">
+      <div class="st-ring ${tone}" style="--free:${freePct}%"><div><b>${freePct >= 99.95 ? '100' : freePct.toFixed(1)}%</b><small>free</small></div></div>
+      <div><h3>${data.photos} photos</h3><p><b>${number(data.used)}</b> of ${number(data.limit)} credits used${data.plan ? `<br>${escapeHtml(data.plan)} plan` : ''}</p><span class="st-health ${tone}">${health}</span></div>
+    </div>`}
+    <div class="st-card st-pie">
+      <div class="st-donut" style="background:conic-gradient(${slices}, var(--border-color) ${at}% 100%)" role="img" aria-label="What uses the photo credits"></div>
+      <ul>${PHOTO_PARTS.map(([key, label, color]) => `<li><i style="background:${color}"></i>${label}<b>${amount[key]}</b></li>`).join('')}</ul>
+    </div>
+    <div class="st-card st-info"><p>One credit is 1 GB of photos kept, 1 GB of photos viewed or 1,000 resizes.${freePct === null ? ` ${data.photos} photos in all.` : ''}</p></div>`;
 }
 
 const dayText = iso => printSavedDate(iso);

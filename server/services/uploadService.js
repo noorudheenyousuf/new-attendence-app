@@ -124,7 +124,13 @@ async function uploadImage(fileBuffer, folder = 'students', originalExt = '.jpg'
   return `/uploads/${sanitizedFolder}/${filename}`;
 }
 
+// What the photo store (Cloudinary) is using now
+function photoUsage() {
+  return cloudinary.api.usage({ timeout: 10000 });
+}
+
 module.exports = {
+  photoUsage,
   isCloudinaryConfigured,
   detectVerifiedImageExt,
   uploadImage

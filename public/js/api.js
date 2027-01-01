@@ -791,6 +791,18 @@ const API = {
     });
   },
 
+  async getPhotoUsage() {
+    return this.request('/backup/photos');
+  },
+
+  async getWorkspaceData() {
+    return this.request('/workspace');
+  },
+
+  async resetWorkspace() {
+    return this.request('/workspace', { method: 'DELETE' });
+  },
+
   async getStorage() {
     return this.request('/backup/storage');
   },

@@ -207,6 +207,7 @@ app.use('/api/attendance', require('./routes/attendanceRoutes'));
 app.use('/api/reports', require('./routes/reportRoutes'));
 app.use('/api/admin', require('./routes/adminRoutes'));
 app.use('/api/backup', require('./routes/backupRoutes'));
+app.use('/api/workspace', require('./routes/workspaceRoutes'));
 app.use('/api/logs', require('./routes/logRoutes'));
 app.use('/api/messages', require('./routes/messageRoutes'));
 app.use('/api/timetable', require('./routes/timetableRoutes'));

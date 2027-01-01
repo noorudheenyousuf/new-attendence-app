@@ -195,8 +195,37 @@ function renderWorkspaceHub() {
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="15 18 9 12 15 6"></polyline></svg>
           Exit Personal Workspace
         </button>
+        <button type="button" onclick="pwResetWorkspace()" class="touch-btn w-full mt-3 py-3 rounded-2xl border border-rose-300 dark:border-rose-800 text-rose-600 dark:text-rose-400 font-bold text-sm">
+          Reset my workspace
+        </button>
       </div>
     </div>`;
+}
+
+// Deletes everything in this person's workspace, after saving a copy of it to a file
+async function pwResetWorkspace() {
+  try {
+    const { data } = await API.getWorkspaceData();
+    const counts = `${data.classes.length} classes, ${data.subjects.length} subjects, ${data.students.length} students, ${data.attendance.length} attendance sessions`;
+    if (!Object.values(data).some(list => list.length)) return showToast('Your workspace is already empty');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    link.download = `REGISTERLY_My_Workspace_${formatLocalDate()}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    const ok = await confirmByTyping({
+      title: 'Reset Workspace', badge: 'Personal Workspace',
+      message: `Your workspace has ${counts}. All of it will be deleted. School data is not touched. A copy was just downloaded; check that you have it.`,
+      word: 'RESET'
+    });
+    if (!ok) return;
+    const res = await API.resetWorkspace();
+    await loadPrivateData();
+    renderWorkspaceHub();
+    showToast(res.message);
+  } catch (error) {
+    showToast(error.message, true);
+  }
 }
 
 // ================================================================
