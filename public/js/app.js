@@ -6441,8 +6441,7 @@ async function openTimetableModal() {
   const canAdd = !timetableReadOnly && (isMe || Boolean(currentUser && currentUser.role === 'admin'));
   document.getElementById('btn-add-timetable-slot').classList.toggle('hidden', !canAdd);
 
-  const today = TIMETABLE_WEEK[(new Date().getDay() + 1) % 7];
-  currentTimetableDay = today === 'Friday' ? 'Saturday' : today;
+  currentTimetableDay = TIMETABLE_WEEK[(new Date().getDay() + 1) % 7];
   currentTimetableClass = '';
   timetableSlots = [];
   selectTab('timetable'); // loads the slots too
@@ -6461,12 +6460,6 @@ function timetableSlotDays(slot) {
   const names = days.map(d => String(d).trim().toLowerCase()).filter(Boolean);
   if (names.includes('all days') || names.includes('all')) return TIMETABLE_WEEK;
   return TIMETABLE_WEEK.filter(d => names.includes(d.toLowerCase()));
-}
-
-// Friday is a holiday: it has a place only when a class was given to it by name
-function timetableWeek() {
-  const friday = timetableSlots.some(s => timetableSlotDays(s).length < 7 && timetableSlotDays(s).includes('Friday'));
-  return friday ? TIMETABLE_WEEK : TIMETABLE_WEEK.slice(0, 6);
 }
 
 function timetableClock(min) {
@@ -6513,15 +6506,11 @@ function drawTimetable() {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const todayIndex = (now.getDay() + 1) % 7;
   const today = TIMETABLE_WEEK[todayIndex];
-  const week = timetableWeek();
-  if (currentTimetableDay !== 'all' && !week.includes(currentTimetableDay)) currentTimetableDay = week[0];
   if (currentTimetableClass && !timetableClassNames().includes(currentTimetableClass)) currentTimetableClass = '';
   const allDays = currentTimetableDay === 'all';
 
-  // On a Friday without classes the coming week is shown
-  const firstDay = week.includes(today) ? -todayIndex : 1;
-  document.getElementById('timetable-days').innerHTML = week.map((day, i) => {
-    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() + firstDay + i);
+  document.getElementById('timetable-days').innerHTML = TIMETABLE_WEEK.map((day, i) => {
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate() - todayIndex + i);
     return `<button type="button" onclick="selectTimetableDay('${day}')" aria-pressed="${day === currentTimetableDay}" class="${day === today ? 'today' : ''}"><span>${day.slice(0, 3)}</span><b>${date.getDate()}</b><i></i></button>`;
   }).join('') + `<button type="button" onclick="selectTimetableDay('all')" aria-pressed="${allDays}"><span>All</span><b><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/></svg></b><i></i></button>`;
 
@@ -6534,7 +6523,7 @@ function drawTimetable() {
     .sort((a, b) => (a.range ? a.range.startMin : 9999) - (b.range ? b.range.startMin : 9999));
 
   // The class going on now, or the next one today
-  const todays = slots.filter(x => x.range && x.days.includes(today) && week.includes(today));
+  const todays = slots.filter(x => x.range && x.days.includes(today));
   const current = todays.find(x => nowMin >= x.range.startMin && nowMin < x.range.endMin);
   const next = todays.find(x => x.range.startMin > nowMin);
   const focus = current || next;
@@ -6555,7 +6544,7 @@ function drawTimetable() {
       <span class="tt-time">${range ? `${timetableClock(range.startMin)}<small>${timetableClock(range.endMin)}</small>` : escapeHtml(slot.timeSlot || '')}</span>
       <i></i>
       <span class="tt-what"><b>${escapeHtml(slot.subject || '')}</b><small><span>${escapeHtml(slot.class || '')}</span>${live ? ' · <span>● Now</span>' : range ? ` · <span>${range.endMin - range.startMin} min</span>` : ''}${slot.room ? ` · <span>${escapeHtml(slot.room)}</span>` : ''}</small>
-      ${allDays ? `<span class="tt-dots" aria-label="${days.map(d => d.slice(0, 3)).join(', ')}">${week.map(d => `<i class="${days.includes(d) ? 'on' : ''}">${d[0]}</i>`).join('')}</span>` : ''}</span>
+      ${allDays ? `<span class="tt-dots" aria-label="${days.map(d => d.slice(0, 3)).join(', ')}">${TIMETABLE_WEEK.map(d => `<i class="${days.includes(d) ? 'on' : ''}">${d[0]}</i>`).join('')}</span>` : ''}</span>
       ${editable ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>' : ''}
     </${tag}>`;
   };
@@ -6926,7 +6915,7 @@ function printTimetableSchedule() {
     }
   }
   const teacherDisplay = teacherProfileName || targetEmail || 'Weekly Schedule';
-  const daysOfWeek = timetableWeek();
+  const daysOfWeek = TIMETABLE_WEEK;
 
   // Group slots by day
   const slotsByDay = {};
