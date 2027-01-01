@@ -412,10 +412,8 @@ const API = {
     });
   },
 
-  async clearData() {
-    return this.request('/admin/clear-data', {
-      method: 'POST'
-    });
+  async saveYearDates(year, from, to) {
+    return this.request(`/backup/years/${encodeURIComponent(year)}`, { method: 'PUT', body: JSON.stringify({ from, to }) });
   },
 
   async resetApp() {

@@ -120,7 +120,6 @@
   // ==========================================================================
   async function syncAdminPromotionCard() {
     const yearInput = document.getElementById('admin-input-academic-year');
-    const backupStatusEl = document.getElementById('admin-year-backup-status');
     const recentContainer = document.getElementById('admin-recent-promotion-batches');
 
     const yr = getCurrentAcademicYearLabel();
@@ -138,15 +137,6 @@
       const dashYr = document.getElementById('dashboard-academic-year');
       if (dashYr) dashYr.textContent = res.data.currentAcademicYear;
 
-      // Backup status & Safe Cleanup Gate
-      const hasBackup = Boolean(res.data.lastYearBackupAt);
-      const logsCount = document.getElementById('admin-year-logs-count');
-      if (logsCount) logsCount.textContent = `· ${res.data.attendanceCount} attendance logs`;
-      if (backupStatusEl) {
-        backupStatusEl.textContent = hasBackup
-          ? `Downloaded · ${new Date(res.data.lastYearBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
-          : 'Download this first';
-      }
       // Directory counts badge
       const dirBadge = document.getElementById('admin-directory-counts-badge');
       if (dirBadge && res.data.directoryCounts) {
@@ -308,7 +298,7 @@
       const year = res.data.currentAcademicYear;
       const remind = document.getElementById('promo-save-first');
       if (remind && scope === 'public' && res.data.lastYearBackupYear !== year) {
-        remind.innerHTML = `<span>Save ${esc(year)} before you promote.</span><button type="button" class="px-3 py-2 rounded-xl bg-[#0b6e63] text-white font-black flex-shrink-0" onclick="saveYearFiles('${esc(year)}', this).then(() => this.parentNode.classList.add('hidden'))">Save now</button>`;
+        remind.innerHTML = `<span>Save ${esc(year)} before you promote.</span><button type="button" class="px-3 py-2 rounded-xl bg-[#0b6e63] text-white font-black flex-shrink-0" onclick="saveYearFiles('${esc(year)}', this).then(done => done && this.parentNode.classList.add('hidden'))">Save now</button>`;
         remind.classList.remove('hidden');
       }
       PromoState.overview = res.data;
@@ -638,6 +628,12 @@
   }
 
   async function executePromotionNow() {
+    // The year that is ending is saved to a file before anyone moves up
+    const leaving = PromoState.overview && PromoState.overview.currentAcademicYear;
+    if (PromoState.scope === 'public' && leaving && !(await isYearSaved(leaving)) && !(await saveYearFiles(leaving))) {
+      notify(`Save ${leaving} first, then promote.`, true);
+      return;
+    }
     const btn = document.getElementById('btn-confirm-execute-promo');
     if (btn) {
       btn.disabled = true;
@@ -914,16 +910,6 @@
     }
   }
 
-  async function downloadYearEndJsonArchive() {
-    notify('Preparing Full Year JSON Archive...');
-    const yr = getCurrentAcademicYearLabel();
-    const filename = await downloadAuthenticatedFile(`/backup/year-archive?year=${encodeURIComponent(yr)}`, `REGISTERLY_Archive_${yr}.json`);
-    if (filename) {
-      notify(`Downloaded ${filename}`);
-      await syncAdminPromotionCard();
-    }
-  }
-
   async function downloadYearCsvPack(type) {
     const labels = { students: 'Students', attendance: 'Attendance Summary', alumni: 'Alumni & TC' };
     notify(`Exporting ${labels[type] || type} CSV (Excel UTF-8)...`);
@@ -946,7 +932,6 @@
   window.reorderCurrentClassRollsByRank = reorderCurrentClassRollsByRank;
   window.openAlumniDirectoryModal = openAlumniDirectoryModal;
   window.handleReadmitStudent = handleReadmitStudent;
-  window.downloadYearEndJsonArchive = downloadYearEndJsonArchive;
   window.downloadYearCsvPack = downloadYearCsvPack;
   window.downloadAuthenticatedFile = downloadAuthenticatedFile;
 

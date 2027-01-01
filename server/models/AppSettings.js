@@ -49,6 +49,11 @@ const appSettingsSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
+  // The last day of each school year the Admin has changed (otherwise 31 May)
+  yearEnds: {
+    type: [{ _id: false, start: Number, end: String }],
+    default: []
+  },
   // When each year's attendance file was last downloaded
   yearBackups: {
     type: [{ _id: false, year: String, at: Date }],

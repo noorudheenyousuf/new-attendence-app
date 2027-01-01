@@ -26,8 +26,15 @@
 .st-year h3 em { margin-left: 7px; padding: 2px 9px; border-radius: 99px; font-style: normal; font-size: 10px; background: rgba(18,121,111,.14); color: #12796f; }
 .dark .st-year h3 em { color: #5fe0bd; }
 .st-year p { font-size: 12px; color: var(--text-sub); }
-.st-year > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; }
+.st-year .st-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 11px; }
 .st-year button { min-height: 42px; border-radius: 13px; font-size: 12px; font-weight: 800; }
+.st-year p.st-dates { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 4px 0; color: var(--text-main); }
+.st-dates button, .st-year .st-dates button { min-height: 30px; padding: 0 10px; border-radius: 9px; background: rgba(18,121,111,.12); font-size: 11px; }
+.st-form { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 6px 0 10px; }
+.st-form.hidden { display: none; }
+.st-form label { font-size: 11px; color: var(--text-sub); }
+.st-form input { display: block; width: 100%; min-width: 0; margin-top: 3px; padding: 9px; border-radius: 11px; border: 1px solid var(--border-color); background: var(--bg-page); color: var(--text-main); font-size: 12px; }
+.st-year .st-form button { grid-column: 1 / -1; background: #0b6e63; color: #fff; }
 .st-year .go { background: #0b6e63; color: #fff; }
 .st-year .no { background: #fee2e2; color: #b91c1c; }
 .st-year button:disabled { background: rgba(127,150,147,.16); color: var(--text-sub); }

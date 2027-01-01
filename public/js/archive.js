@@ -38,11 +38,12 @@ function readArchive(data) {
     .filter(s => !sessions.length || s.logs.length || s.past)
     .sort((a, b) => String(a.class).localeCompare(String(b.class), undefined, { numeric: true }) || (Number(a.roll) || 0) - (Number(b.roll) || 0));
   const dates = sessions.map(a => a.date).sort();
+  const period = data.period || yearWindow(start, (data.settings && data.settings.yearEnds) || []);
   return {
-    year, start, students, sessions,
+    year, start, period, students, sessions,
     from: dates[0] || '', to: dates[dates.length - 1] || '',
     classes: [...new Set([...students.map(s => s.class), ...sessions.map(a => a.class)].filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true })),
-    months: PRINT_MONTHS.filter(m => dates.some(d => Number(d.slice(5, 7)) === m))
+    months: [...new Set(dates.map(d => Number(d.slice(5, 7))))]
   };
 }
 
@@ -176,7 +177,7 @@ const ROSTER_FIELDS = { roll: true, photo: true, name: true, id: true, dob: true
 function archiveOneSheet(student) {
   if (archivePick.kind === 'data') return studentSheetHtml(student, archive.start);
   const { month, subject } = archivePick;
-  return attendanceSheetHtml(student, student.logs, { start: archive.start, chosen: month, subject });
+  return attendanceSheetHtml(student, student.logs, { start: archive.start, chosen: month, subject, period: archive.period });
 }
 
 function archiveDays() {

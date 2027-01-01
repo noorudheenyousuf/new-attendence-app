@@ -4465,7 +4465,7 @@ const ADMIN_SECTION_META = {
   teachers: ['Teachers & Roles', 'Accounts and admins'],
   academic: ['Year & Promotion', 'Academic year, alumni'],
   announcements: ['Notices & Events', 'Publish and edit'],
-  backup: ['Backup & Data', 'Export, restore, reset'],
+  backup: ['Backup & Data', 'Full backup, restore, reset'],
   storage: ['Storage', 'MongoDB database'],
   years: ['Data by year', 'Only attendance records are deleted'],
   activity: ['Activity Log', 'Kept for one year']
@@ -4762,7 +4762,7 @@ async function importBackupData(event) {
   try {
     const text = await file.text();
     const data = JSON.parse(text);
-    if (!(await confirmByTyping({ title: 'Restore Backup', message: 'Current data will be replaced by the backup file.', word: 'RESTORE' }))) return;
+    if (!(await confirmByTyping({ title: 'Restore Backup', message: 'The records in the file are added or updated. Nothing is deleted.', word: 'RESTORE' }))) return;
     const res = await API.importBackup(data);
     if (res.success) {
       showToast('Admin: Database successfully restored from backup!');
@@ -4776,7 +4776,7 @@ async function importBackupData(event) {
       await renderStudentsDirectory();
     }
   } catch (error) {
-    showToast('Invalid backup file or restore failed', true);
+    showToast(error.status ? error.message : 'Invalid backup file or restore failed', true);
   } finally {
     if (event.target) event.target.value = '';
   }
@@ -4785,26 +4785,6 @@ async function importBackupData(event) {
 // ================= DATA CONTROLS (ADMIN ONLY) =================
 // USER DIRECTIVE:
 // "clear data for only clear data of attendence of whole class, not teachers, students, class ,subjects,details"
-async function handleClearDataPrompt() {
-  if (!(await confirmByTyping({ title: 'Clear Attendance', message: 'All attendance records will be deleted. Export a backup first.', word: 'CLEAR' }))) return;
-  triggerNavHaptic('delete');
-
-  try {
-    const res = await API.clearData();
-    if (res.success) {
-      attendanceDirty = false;
-      showToast('All attendance records have been cleared!');
-      await loadAttendanceRoster();
-      await loadReport();
-      await loadActivityLogs();
-      _applyTeachersTabVisibility();
-      await loadHomeDashboard();
-      selectTab('home');
-    }
-  } catch (error) {
-    showToast(error.message, true);
-  }
-}
 
 // USER DIRECTIVE:
 // "reset button for clear all app data...like new"

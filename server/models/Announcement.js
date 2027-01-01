@@ -40,4 +40,7 @@ const announcementSchema = new mongoose.Schema({
   }
 });
 
+// Removed by MongoDB one year after it was written
+announcementSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
+
 module.exports = mongoose.model('Announcement', announcementSchema);

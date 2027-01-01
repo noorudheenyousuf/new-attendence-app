@@ -347,28 +347,6 @@ router.delete('/teachers/:id', async (req, res) => {
   }
 });
 
-// @route   POST /api/admin/clear-data
-// @desc    USER DIRECTIVE: Clear ONLY whole class attendance data (keeps teachers, students, class, subjects, details intact)
-router.post('/clear-data', async (req, res) => {
-  try {
-    await Attendance.deleteMany({});
-
-    await ActivityLog.create({
-      action: 'Attendance Records Cleared',
-      details: 'All class attendance records cleared by Admin (students, classes, subjects preserved)',
-      performedBy: req.user.name,
-      performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
-      role: 'admin',
-      entityType: 'attendance',
-      canUndo: false
-    });
-
-    res.json({ success: true, message: 'All class attendance records have been cleared. Students, classes, and subjects remain intact.' });
-  } catch (error) {
-    res.status(500).json({ success: false, message: error.message });
-  }
-});
-
 // @route   PUT /api/admin/toggle-student-print-access
 // @desc    Toggle student details print/export button access
 router.put('/toggle-student-print-access', async (req, res) => {
@@ -432,6 +410,7 @@ router.post('/reset-app', async (req, res) => {
       settings.lastYearBackupAt = null;
       settings.lastYearBackupYear = '';
       settings.yearBackups = [];
+      settings.yearEnds = [];
       settings.allowNonAdminEditDelete = false;
       settings.showTeachersTabToAll = true;
       settings.allowStudentDetailsPrint = true;

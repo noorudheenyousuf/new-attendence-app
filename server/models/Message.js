@@ -42,4 +42,7 @@ const messageSchema = new mongoose.Schema({
   }
 });
 
+// Removed by MongoDB one year after it was written
+messageSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
+
 module.exports = mongoose.model('Message', messageSchema);

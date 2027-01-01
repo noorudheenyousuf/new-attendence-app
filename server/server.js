@@ -5,6 +5,7 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const connectDB = require('./config/db');
+const { removeOldEvents } = require('./utils/retention');
 const seedInitialData = require('./utils/seed');
 
 const app = express();
@@ -261,6 +262,11 @@ if (require.main === module) {
   connectDB()
     .then(seedInitialData)
     .then(ensureClassSubjects)
+    .then(() => {
+      const tidy = () => removeOldEvents().catch(error => console.error('[Old Events]', error.message));
+      setInterval(tidy, 24 * 60 * 60 * 1000).unref();
+      return tidy();
+    })
     .catch(error => console.error('[Startup Error]', error));
   app.listen(PORT, () => {
     console.log(`[REGISTERLY] Server running on http://localhost:${PORT}`);

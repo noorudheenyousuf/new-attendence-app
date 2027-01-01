@@ -2,7 +2,20 @@
 // One student's attendance report, one student's profile record and the class roster.
 // Uses the globals of app.js (students, settings, toasts) and report.js (counting).
 
-const PRINT_MONTHS = [6, 7, 8, 9, 10, 11, 12, 1, 2, 3, 4, 5]; // The academic year runs June to May
+// The first and last day of a school year: June to May, unless the Admin chose other dates
+function yearWindow(start, ends = (appSettings && appSettings.yearEnds) || []) {
+  const end = year => (ends.find(e => e.start === year) || {}).end || `${year + 1}-05-31`;
+  return { from: new Date(Date.parse(`${end(start - 1)}T00:00:00Z`) + 86400000).toISOString().slice(0, 10), to: end(start) };
+}
+
+// Every month a year touches, in order
+function monthsBetween({ from, to }) {
+  const months = [];
+  for (let y = Number(from.slice(0, 4)), m = Number(from.slice(5, 7)); `${y}-${String(m).padStart(2, '0')}` <= to.slice(0, 7); m === 12 ? (y++, m = 1) : m++) {
+    months.push({ key: `${y}-${String(m).padStart(2, '0')}`, month: m, name: REPORT_MONTHS[m - 1] });
+  }
+  return months;
+}
 
 const printDate = (date = new Date()) => date.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
 
@@ -123,13 +136,11 @@ async function executeIndividualAttendancePrint() {
 }
 
 // The sheet of one student's attendance, or null when the period has none
-function attendanceSheetHtml(student, logs, { start, chosen = 'all', subject = 'all' }) {
-  const months = PRINT_MONTHS
-    .filter(m => chosen === 'all' || m === Number(chosen))
-    .map(m => ({ key: `${m >= 6 ? start : start + 1}-${String(m).padStart(2, '0')}`, name: REPORT_MONTHS[m - 1] }));
+function attendanceSheetHtml(student, logs, { start, chosen = 'all', subject = 'all', period: span = yearWindow(start) }) {
+  const months = monthsBetween(span).filter(m => chosen === 'all' || m.month === Number(chosen));
   const keys = new Set(months.map(m => m.key));
   const wanted = subject.trim().toLowerCase();
-  const sessions = logs.filter(l => keys.has(String(l.date).slice(0, 7)) && (subject === 'all' || String(l.subject).trim().toLowerCase() === wanted));
+  const sessions = logs.filter(l => l.date >= span.from && l.date <= span.to && keys.has(String(l.date).slice(0, 7)) && (subject === 'all' || String(l.subject).trim().toLowerCase() === wanted));
   if (!sessions.length) return null;
 
   const count = list => {

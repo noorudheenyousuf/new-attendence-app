@@ -49,13 +49,21 @@ function renderStorage({ used, limit, parts, years }) {
     <div class="ac-group"><button type="button" class="ac-li" onclick="openAdminSection('years')"><span class="ac-ic" style="--h:160"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span><b>Data by year</b><small>${years.length === 1 ? '1 year' : `${years.length} years`} · save a year, then delete it</small></span></button></div>`;
 }
 
+const dayText = iso => printSavedDate(iso);
+
 function renderYears({ years }) {
   document.getElementById('admin-subpage-years').innerHTML = years.map(y => {
-    const label = y.current ? 'Running year' : !y.sessions ? 'Nothing to delete' : y.canDelete ? 'Delete' : 'Delete (save first)';
+    const label = y.current ? 'Running year' : y.kept ? 'Last year is kept' : !y.sessions ? 'Nothing to delete' : y.canDelete ? 'Delete' : 'Delete (save first)';
     return `<div class="st-card st-year">
       <h3>${y.year}${y.current ? '<em>Now</em>' : ''}</h3>
+      <p class="st-dates"><b>${dayText(y.from)} to ${dayText(y.to)}</b><button type="button" onclick="this.parentNode.nextElementSibling.classList.toggle('hidden')">Change dates</button></p>
+      <form class="st-form hidden" onsubmit="saveYearDates(event, '${y.year}')">
+        <label>First day<input type="date" name="from" value="${y.from}" required></label>
+        <label>Last day<input type="date" name="to" value="${y.to}" required></label>
+        <button type="submit">Save dates</button>
+      </form>
       <p>${y.sessions} attendance sessions · ${byteText(y.bytes)}${y.savedAt ? ` · saved ${new Date(y.savedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}` : ''}</p>
-      <div><button type="button" class="go" onclick="saveYearFiles('${y.year}', this)">Save this year</button>
+      <div class="st-acts"><button type="button" class="go" onclick="saveYearFiles('${y.year}', this)">Save this year</button>
       <button type="button" class="no" onclick="deleteYear('${y.year}')" ${y.canDelete ? '' : 'disabled'}>${label}</button></div>
     </div>`;
   }).join('') + `
@@ -63,22 +71,61 @@ function renderYears({ years }) {
     <div class="st-card st-info"><p><b>Excel file:</b> each student's totals and percentage.</p><p><b>Full file (JSON):</b> every day's Present, Absent and Leave, with student, class and subject names.</p>
       <button type="button" class="ac-btn soft" onclick="openOfflineArchiveViewer()">Open a saved file</button></div>
     <h4>Never deleted here</h4>
-    <div class="st-card st-info"><p>Students, classes, subjects and teachers. Private workspace attendance also stays.</p></div>`;
+    <div class="st-card st-info"><p>Students, classes, subjects and teachers. Private workspace attendance also stays. The running year and the one before it cannot be deleted.</p></div>`;
 }
 
-async function saveYearFiles(year, button) {
-  button.disabled = true;
-  const full = await downloadAuthenticatedFile(`/backup/year-archive?year=${encodeURIComponent(year)}`, `REGISTERLY_Archive_${year}.json`);
-  if (full) {
-    const excel = await downloadAuthenticatedFile(`/backup/year-csv?type=attendance&year=${encodeURIComponent(year)}`, `REGISTERLY_Attendance_${year}.csv`);
-    if (excel) showToast(`Saved ${year}: 2 files downloaded`);
+async function saveYearDates(event, year) {
+  event.preventDefault();
+  const { from, to } = event.target.elements;
+  const ok = await showCustomConfirm({
+    title: `${year} dates`, badge: 'Admin Panel',
+    message: `${year} will run from ${dayText(from.value)} to ${dayText(to.value)}. The years beside it start and end next to these days.`
+  });
+  if (!ok) return;
+  try {
+    const res = await API.saveYearDates(year, from.value, to.value);
+    appSettings.yearEnds = res.data.yearEnds;
+    showToast(res.message);
+    await loadStoragePage();
+  } catch (error) {
+    showToast(error.message, true);
   }
-  button.disabled = false;
-  await loadStoragePage();
+}
+
+async function storageYear(year) {
+  try {
+    storageData = (await API.getStorage()).data;
+  } catch (error) {
+    showToast(error.message, true);
+    return null;
+  }
+  return storageData.years.find(y => y.year === year) || null;
+}
+
+const isYearSaved = async year => Boolean((await storageYear(year))?.savedAt);
+
+// Returns true once both files are downloaded
+async function saveYearFiles(year, button) {
+  const y = await storageYear(year);
+  if (!y) return false;
+  const ok = await showCustomConfirm({
+    title: `Save ${year}`, badge: 'Storage',
+    message: `Attendance from ${dayText(y.from)} to ${dayText(y.to)} (${y.sessions} sessions) will be saved as 2 files.`
+  });
+  if (!ok) return false;
+  if (button) button.disabled = true;
+  const full = await downloadAuthenticatedFile(`/backup/year-archive?year=${encodeURIComponent(year)}`, `REGISTERLY_Archive_${year}.json`);
+  const excel = full && await downloadAuthenticatedFile(`/backup/year-csv?type=attendance&year=${encodeURIComponent(year)}`, `REGISTERLY_Attendance_${year}.csv`);
+  if (excel) showToast(`Saved ${year}: 2 files downloaded`);
+  if (button) button.disabled = false;
+  if (document.getElementById('admin-subpage-years').offsetParent) await loadStoragePage();
+  return Boolean(excel);
 }
 
 async function deleteYear(year) {
-  const ok = await confirmByTyping({ title: `Delete ${year}`, message: `The attendance of ${year} will be deleted and cannot be brought back in the app. Check that the saved file opens first.`, word: 'DELETE' });
+  const y = await storageYear(year);
+  if (!y) return;
+  const ok = await confirmByTyping({ title: `Delete ${year}`, message: `Attendance from ${dayText(y.from)} to ${dayText(y.to)} (${y.sessions} sessions) will be deleted and cannot be brought back in the app. Check that the saved file opens first.`, word: 'DELETE' });
   if (!ok) return;
   try {
     const res = await API.cleanupYearAttendance({ year });

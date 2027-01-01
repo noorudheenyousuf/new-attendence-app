@@ -68,4 +68,7 @@ const leaveRequestSchema = new mongoose.Schema({
 
 leaveRequestSchema.index({ studentId: 1, class: 1, status: 1 });
 
+// Removed by MongoDB one year after it was written
+leaveRequestSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
+
 module.exports = mongoose.model('LeaveRequest', leaveRequestSchema);

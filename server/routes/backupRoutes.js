@@ -22,7 +22,8 @@ const adminMiddleware = require('../middleware/admin');
 const { restoreBackup } = require('../utils/backupRestore');
 const { ensureClassSubjects } = require('../utils/subjectSync');
 const { todayIso } = require('../utils/dateHelper');
-const { yearLabel, yearStartOf, startOfLabel, yearRange } = require('../utils/academicYear');
+const { yearLabel, yearStartOf, startOfLabel, yearRange, yearPeriod, shiftDay } = require('../utils/academicYear');
+const { isIsoDate } = require('../utils/dateHelper');
 
 // A free Atlas cluster holds 512 MB of data and indexes together
 const STORAGE_LIMIT_MB = Number(process.env.STORAGE_LIMIT_MB) || 512;
@@ -161,6 +162,9 @@ router.get('/export', async (req, res) => {
 // @desc    Admin import / restore database from JSON file (preserves private workspace data)
 router.post('/import', async (req, res) => {
   try {
+    if (req.body && req.body.archiveType) {
+      return res.status(400).json({ success: false, message: 'This is a year file. Open it from Storage. Restore needs a Full Backup file.' });
+    }
     const { classes, subjects, students, teachers, attendance } = req.body || {};
     await restoreBackup(req.body || {}, req.user._id);
     // The restored records may not be in the year files downloaded before
@@ -208,7 +212,7 @@ router.get('/year-archive', async (req, res) => {
       Subject.find().lean(),
       Student.find().sort({ class: 1, roll: 1 }).lean(),
       User.find().select('-password').lean(),
-      Attendance.find({ date: yearRange(start) }).sort({ date: 1 }).lean(),
+      Attendance.find({ date: yearRange(start, settings.yearEnds) }).sort({ date: 1 }).lean(),
       Enrollment.find({ academicYear }).lean(),
       PromotionBatch.find().sort({ createdAt: -1 }).limit(20).lean()
     ]);
@@ -248,6 +252,7 @@ router.get('/year-archive', async (req, res) => {
       archiveType: 'REGISTERLY_YEAR_ARCHIVE',
       version: '3.0',
       academicYear,
+      period: yearPeriod(start, settings.yearEnds),
       appName: settings.appName || 'REGISTERLY',
       schoolName: settings.schoolName || '',
       exportDate: new Date().toISOString(),
@@ -336,7 +341,7 @@ router.get('/year-csv', async (req, res) => {
       return res.send(csv);
     }
 
-    const attendance = await Attendance.find({ isPrivate: { $ne: true }, ...(start === null ? {} : { date: yearRange(start) }) }, 'records date').lean();
+    const attendance = await Attendance.find({ isPrivate: { $ne: true }, ...(start === null ? {} : { date: yearRange(start, settings && settings.yearEnds) }) }, 'records date').lean();
     const statsMap = new Map();
     for (const att of attendance) {
       if (!Array.isArray(att.records)) continue;
@@ -430,7 +435,7 @@ router.get('/storage', async (req, res) => {
       AppSettings.findOne().lean(),
       Attendance.aggregate([{
         $group: {
-          _id: { $substrCP: ['$date', 0, 7] },
+          _id: '$date',
           sessions: { $sum: 1 },
           bytes: { $sum: { $bsonSize: '$$ROOT' } },
           changed: { $max: '$updatedAt' },
@@ -453,13 +458,15 @@ router.get('/storage', async (req, res) => {
     const used = stats.dataSize + stats.indexSize;
     const rest = Math.max(0, used - main.reduce((sum, part) => sum + part.bytes, 0));
 
+    const ends = (settings && settings.yearEnds) || [];
     const current = (settings && settings.currentAcademicYear) || '2026-27';
-    const currentStart = startOfLabel(current) ?? yearStartOf(todayIso());
+    const currentStart = startOfLabel(current) ?? yearStartOf(todayIso(), ends);
     const saved = new Map(((settings && settings.yearBackups) || []).map(b => [b.year, b.at]));
-    const years = new Map([[currentStart, { sessions: 0, bytes: 0, open: 0, changed: null }]]);
+    const empty = () => ({ sessions: 0, bytes: 0, open: 0, changed: null });
+    const years = new Map([[currentStart, empty()], [currentStart - 1, empty()]]);
     for (const m of months) {
-      const start = yearStartOf(`${m._id}-01`);
-      const y = years.get(start) || { sessions: 0, bytes: 0, open: 0, changed: null };
+      const start = yearStartOf(m._id, ends);
+      const y = years.get(start) || empty();
       y.sessions += m.sessions;
       y.bytes += m.bytes;
       y.open += m.open;
@@ -478,15 +485,53 @@ router.get('/storage', async (req, res) => {
           const savedAt = saved.get(year) || null;
           return {
             year,
+            ...yearPeriod(start, ends),
             sessions: y.sessions,
             bytes: y.bytes,
             current: start >= currentStart,
+            // The running year and the one before it always stay in the app
+            kept: start >= currentStart - 1,
             savedAt,
-            canDelete: start < currentStart && y.open > 0 && Boolean(savedAt) && !(y.changed > savedAt)
+            canDelete: start < currentStart - 1 && y.open > 0 && Boolean(savedAt) && !(y.changed > savedAt)
           };
         })
       }
     });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
+// @route   PUT /api/backup/years/:year
+// @desc    Choose the first and last day of a school year; its neighbours move with it
+router.put('/years/:year', async (req, res) => {
+  try {
+    const start = startOfLabel(req.params.year);
+    const { from, to } = req.body || {};
+    if (start === null || !isIsoDate(from) || !isIsoDate(to)) {
+      return res.status(400).json({ success: false, message: 'Choose both dates' });
+    }
+    if (Number(from.slice(0, 4)) !== start || Number(to.slice(0, 4)) !== start + 1) {
+      return res.status(400).json({ success: false, message: `${req.params.year} must start in ${start} and end in ${start + 1}` });
+    }
+    const settings = (await AppSettings.findOne()) || new AppSettings();
+    const changed = [{ start: start - 1, end: shiftDay(from, -1) }, { start, end: to }];
+    settings.yearEnds = [...settings.yearEnds.filter(e => e.start !== start - 1 && e.start !== start), ...changed];
+    // Files saved with the old dates no longer hold exactly these years
+    const moved = [start - 1, start, start + 1].map(yearLabel);
+    settings.yearBackups = settings.yearBackups.filter(b => !moved.includes(b.year));
+    await settings.save();
+
+    await ActivityLog.create({
+      action: `School Year Dates Changed (${req.params.year})`,
+      details: `${from} to ${to}`,
+      performedBy: (req.user && req.user.name) ? req.user.name : 'Admin',
+      performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
+      role: 'admin',
+      entityType: 'settings',
+      canUndo: false
+    });
+    res.json({ success: true, message: `${req.params.year}: dates saved`, data: settings });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });
   }
@@ -501,9 +546,10 @@ router.post('/cleanup-year', async (req, res) => {
     if (start === null) return res.status(400).json({ success: false, message: 'Choose the year to delete' });
 
     const settings = await AppSettings.findOne().lean();
-    const currentStart = startOfLabel(settings && settings.currentAcademicYear) ?? yearStartOf(todayIso());
-    if (start >= currentStart) {
-      return res.status(400).json({ success: false, message: 'The running year cannot be deleted' });
+    const ends = (settings && settings.yearEnds) || [];
+    const currentStart = startOfLabel(settings && settings.currentAcademicYear) ?? yearStartOf(todayIso(), ends);
+    if (start >= currentStart - 1) {
+      return res.status(400).json({ success: false, message: 'The running year and the one before it are kept in the app' });
     }
     const backup = ((settings && settings.yearBackups) || []).find(b => b.year === year);
     if (!backup) {
@@ -512,7 +558,7 @@ router.post('/cleanup-year', async (req, res) => {
 
     // Private workspace records stay, and so does anything changed after the file was made
     const result = await Attendance.deleteMany({
-      date: yearRange(start),
+      date: yearRange(start, ends),
       isPrivate: { $ne: true },
       $or: [{ updatedAt: { $lte: backup.at } }, { updatedAt: { $exists: false } }]
     });
