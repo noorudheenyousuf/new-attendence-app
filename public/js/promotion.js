@@ -127,7 +127,6 @@
   async function syncAdminPromotionCard() {
     const yearInput = document.getElementById('admin-input-academic-year');
     const backupStatusEl = document.getElementById('admin-year-backup-status');
-    const cleanupBtn = document.getElementById('btn-safe-cleanup-year');
     const recentContainer = document.getElementById('admin-recent-promotion-batches');
 
     const yr = getCurrentAcademicYearLabel();
@@ -154,10 +153,6 @@
           ? `Downloaded · ${new Date(res.data.lastYearBackupAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}`
           : 'Download this first';
       }
-      const purgeStatus = document.getElementById('admin-year-purge-status');
-      if (purgeStatus) purgeStatus.textContent = hasBackup ? 'Ready' : 'Locked until archived';
-      if (cleanupBtn) cleanupBtn.disabled = !hasBackup;
-
       // Directory counts badge
       const dirBadge = document.getElementById('admin-directory-counts-badge');
       if (dirBadge && res.data.directoryCounts) {
@@ -921,7 +916,7 @@
     const yr = getCurrentAcademicYearLabel();
     const filename = await downloadAuthenticatedFile(`/backup/year-archive?year=${encodeURIComponent(yr)}`, `REGISTERLY_Archive_${yr}.json`);
     if (filename) {
-      notify(`Downloaded ${filename}! Safe Cleanup is now unlocked.`);
+      notify(`Downloaded ${filename}`);
       await syncAdminPromotionCard();
     }
   }
@@ -933,21 +928,6 @@
     const filename = await downloadAuthenticatedFile(`/backup/year-csv?type=${encodeURIComponent(type)}`, `REGISTERLY_${type}_${yr}.csv`);
     if (filename) {
       notify(`Downloaded ${filename}`);
-    }
-  }
-
-  async function triggerSafeYearCleanup() {
-    const ok = await confirmByTyping({ title: 'Purge old logs', message: 'Old attendance logs will be deleted. Check that your archive file opens first.', word: 'PURGE' });
-    if (!ok) return;
-
-    try {
-      const res = await API.cleanupYearAttendance({});
-      if (res.success) {
-        notify(res.message || 'Safe cleanup completed!');
-        await syncAdminPromotionCard();
-      }
-    } catch (err) {
-      notify(err.message || 'Cleanup failed', true);
     }
   }
 
@@ -1017,6 +997,8 @@
         PromoState.archiveClassFilter = 'all';
         PromoState.archiveStatusFilter = 'all';
         PromoState.archiveSearch = '';
+        PromoState.archiveView = 'students';
+        PromoState.archiveMonth = '';
         renderOfflineArchiveContents();
         notify(`Loaded archive: ${parsed.academicYear || file.name}`);
       } catch (err) {
@@ -1052,7 +1034,15 @@
       return true;
     });
 
-    body.innerHTML = `
+    const tabs = `<div class="ac-tabs arc-tabs">
+      <button type="button" aria-pressed="${PromoState.archiveView !== 'days'}" onclick="setArchiveFilter('view', 'students')">Students</button>
+      <button type="button" aria-pressed="${PromoState.archiveView === 'days'}" onclick="setArchiveFilter('view', 'days')">Day by day</button></div>`;
+    if (PromoState.archiveView === 'days') {
+      body.innerHTML = tabs + archiveDaysHtml(data);
+      return;
+    }
+
+    body.innerHTML = tabs + `
       <!-- Summary Stats -->
       <div class="grid grid-cols-3 gap-2">
         <div class="p-3 rounded-2xl bg-[var(--bg-page)] border border-[var(--border-color)] text-center">
@@ -1118,6 +1108,29 @@
 
     // Store filtered list for print button
     PromoState._lastFilteredArchive = filtered;
+  }
+
+  // Every saved session of one month, newest first; tap one to see each student
+  function archiveDaysHtml(data) {
+    const key = (o, id) => `${Boolean(o.isPrivate)}|${String(o.ownerEmail || '').toLowerCase()}|${id}`;
+    const names = new Map((data.students || []).map(s => [key(s, s.studentId), s]));
+    const sessions = data.attendance || [];
+    const months = Array.from(new Set(sessions.map(a => a.date.slice(0, 7)))).sort().reverse();
+    if (!months.length) return '<p class="ac-none">No attendance in this file</p>';
+    const month = months.includes(PromoState.archiveMonth) ? PromoState.archiveMonth : months[0];
+    const monthName = m => new Date(`${m}-01T00:00:00`).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' });
+    const dayName = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+    const words = { P: 'Present', A: 'Absent', L: 'Leave' };
+    const rows = sessions.filter(a => a.date.startsWith(month)).sort((a, b) => b.date.localeCompare(a.date)).map(a => {
+      const records = a.records || [];
+      const count = status => records.filter(r => r.status === status).length;
+      const list = records.map(r => {
+        const st = names.get(key(a, r.studentId));
+        return `<li class="${esc(r.status)}"><span>${esc(st ? st.name : `ID ${r.studentId}`)}</span><b>${words[r.status] || esc(r.status)}</b></li>`;
+      }).join('');
+      return `<details class="arc-day"><summary><span><b>${esc(dayName(a.date))} · ${esc(a.class)}</b><small>${esc(a.subject || '')}</small></span><em>P ${count('P')} · A ${count('A')} · L ${count('L')}</em></summary><ul>${list}</ul></details>`;
+    }).join('');
+    return `<select class="arc-month" aria-label="Month" onchange="setArchiveFilter('month', this.value)">${months.map(m => `<option value="${esc(m)}" ${m === month ? 'selected' : ''}>${esc(monthName(m))}</option>`).join('')}</select>${rows}`;
   }
 
   function printStandaloneStudentProfile(student, archiveYearLabel = '') {
@@ -1223,7 +1236,7 @@
   window.handleReadmitStudent = handleReadmitStudent;
   window.downloadYearEndJsonArchive = downloadYearEndJsonArchive;
   window.downloadYearCsvPack = downloadYearCsvPack;
-  window.triggerSafeYearCleanup = triggerSafeYearCleanup;
+  window.downloadAuthenticatedFile = downloadAuthenticatedFile;
   window.openOfflineArchiveViewer = openOfflineArchiveViewer;
   window.handleArchiveJsonFileSelected = handleArchiveJsonFileSelected;
   window.printStandaloneStudentProfile = printStandaloneStudentProfile;
@@ -1316,6 +1329,8 @@
     if (kind === 'class') PromoState.archiveClassFilter = val;
     else if (kind === 'status') PromoState.archiveStatusFilter = val;
     else if (kind === 'search') PromoState.archiveSearch = val;
+    else if (kind === 'view') PromoState.archiveView = val;
+    else if (kind === 'month') PromoState.archiveMonth = val;
     renderOfflineArchiveContents();
   };
 

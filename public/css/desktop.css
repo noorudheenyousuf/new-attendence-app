@@ -109,7 +109,6 @@
   .desk #view-admin .pg-top { height: 31px; }
   .desk .ac-hub:not(.hidden) { gap: 16px; }
   .desk .ac-hub button { justify-content: center; min-height: 146px; padding: 18px; }
-  .desk #admin-hub-activity-log h4 { margin-top: 24px; }
   .desk .admin-subpage { max-width: 720px; margin: 0 auto; padding-top: 56px; }
   .desk #admin-subpage-backup > h4:first-child { margin-top: 0; color: var(--text-sub); }
 

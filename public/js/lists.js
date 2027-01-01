@@ -227,8 +227,8 @@ function openStudentCard(id) {
 }
 
 function studentRowHtml(st) {
-  if (listWide.matches) return listTile({ open: `openStudentCard('${escapeQuotes(String(st._id))}')`, art: studentPhoto(st), name: listName(st), sub: `ID ${escapeHtml(String(st.studentId))}`, foot: `Roll ${escapeHtml(String(st.roll ?? ''))}` });
-  return `<div class="ls-row" id="student-card-${escapeHtml(String(st.studentId))}">
+  if (listWide.matches) return listTile({ open: `openStudentCard('${escapeQuotes(String(st._id))}')`, id: st._id, art: studentPhoto(st), name: listName(st), sub: `ID ${escapeHtml(String(st.studentId))}`, foot: `Roll ${escapeHtml(String(st.roll ?? ''))}` });
+  return `<div class="ls-row" id="student-card-${escapeHtml(String(st.studentId))}" data-id="${escapeHtml(String(st._id))}">
     <button type="button" class="ls-person" onclick="openStudentDetailsModal('${escapeQuotes(String(st.studentId))}')" title="Click to view full student details">${studentPhoto(st)}<span class="ls-name"><b>${listName(st)}</b><span>Roll ${escapeHtml(String(st.roll ?? ''))} · ID ${escapeHtml(String(st.studentId))}</span></span></button>
     ${listButtons(studentEditCall(st), studentDeleteCall(st), 'Student')}</div>`;
 }
@@ -270,6 +270,7 @@ async function renderStudentsDirectory() {
 
     if (!students.length) {
       container.innerHTML = listNone('No students found.');
+      paintStudentPicks();
       return;
     }
     const box = list => `<div class="${listBox()}">${list.map(studentRowHtml).join('')}</div>`;
@@ -277,6 +278,7 @@ async function renderStudentsDirectory() {
     // Classes page. One chosen class is shown without a heading.
     if (filterClass !== 'all') {
       container.innerHTML = box(students);
+      paintStudentPicks();
       return;
     }
     const group = (title, list) => list.length ? `<section class="ls-group"><div class="ls-gh"><b>${escapeHtml(title)}</b><span>${list.length}</span></div>${box(list)}</section>` : '';
@@ -287,6 +289,7 @@ async function renderStudentsDirectory() {
       return group(cls.name, list);
     });
     container.innerHTML = groups.join('') + group('OTHER / UNASSIGNED', students.filter(s => !shown.has(s)));
+    paintStudentPicks();
   } catch (error) {
     console.log('[Students Directory Load]', error);
   }
@@ -573,3 +576,112 @@ initListSort('teachers-cards-container', 'teacher-search-input', async (...move)
     showToast('Failed to save teacher order', true);
   }
 });
+
+// ---------------- Students: hold one to select many, then delete them together ----------------
+
+const studentPicks = new Set();
+let pickingStudents = false, deletingStudents = false;
+
+const studentCards = () => [...document.querySelectorAll('#student-directory-cards [data-id]')];
+
+function paintStudentPicks() {
+  const cards = studentCards();
+  const ids = cards.map(c => c.dataset.id);
+  // Only students on the screen stay selected, so a search cannot hide what is about to be deleted
+  [...studentPicks].forEach(id => { if (!ids.includes(id)) studentPicks.delete(id); });
+  cards.forEach(c => c.classList.toggle('picked', studentPicks.has(c.dataset.id)));
+  document.getElementById('view-students').classList.toggle('picking', pickingStudents);
+  document.getElementById('pick-all').checked = cards.length > 0 && studentPicks.size === cards.length;
+  document.getElementById('pick-all-label').textContent = `Select all ${cards.length}`;
+  document.getElementById('pick-count').textContent = `${studentPicks.size} selected`;
+  document.getElementById('pick-delete').disabled = deletingStudents || !studentPicks.size;
+}
+
+function endStudentPicking() {
+  pickingStudents = false;
+  studentPicks.clear();
+  paintStudentPicks();
+}
+
+async function deletePickedStudents() {
+  const ids = [...studentPicks];
+  if (deletingStudents || !ids.length) return;
+  const names = listStudents.filter(s => studentPicks.has(String(s._id))).map(s => s.name);
+  const ok = await showCustomConfirm({
+    title: `Delete ${ids.length} ${ids.length === 1 ? 'student' : 'students'}`,
+    badge: 'Students',
+    message: `${names.slice(0, 5).join(', ')}${names.length > 5 ? ` and ${names.length - 5} more` : ''}.`,
+    isDanger: true
+  });
+  if (!ok) return;
+  triggerNavHaptic('delete');
+  deletingStudents = true;
+  paintStudentPicks();
+  let done = 0, failure = '';
+  for (const id of ids) {
+    try {
+      await API.deleteStudent(id);
+      done++;
+      document.getElementById('pick-count').textContent = `Deleting ${done} of ${ids.length}`;
+    } catch (error) {
+      failure = error.message;
+      break;
+    }
+  }
+  deletingStudents = false;
+  endStudentPicking();
+  showToast(failure ? `${done} of ${ids.length} deleted. ${failure}` : `${done} ${done === 1 ? 'student' : 'students'} deleted.`, Boolean(failure));
+  await renderStudentsDirectory();
+  await loadAttendanceRoster();
+  await loadReport();
+}
+
+(function initStudentPicking() {
+  const view = document.getElementById('view-students');
+  const box = document.getElementById('student-directory-cards');
+  box.insertAdjacentHTML('beforebegin', `<label class="pick-top"><input type="checkbox" id="pick-all"><b id="pick-all-label"></b><button type="button" id="pick-cancel">Cancel</button></label>`);
+  view.insertAdjacentHTML('beforeend', `<div class="pick-dock"><span id="pick-count" aria-live="polite"></span><button type="button" id="pick-delete">Delete</button></div>`);
+  let timer = 0, x = 0, y = 0, held = false;
+  const cancel = () => clearTimeout(timer);
+  const toggle = id => {
+    if (deletingStudents) return;
+    studentPicks.has(id) ? studentPicks.delete(id) : studentPicks.add(id);
+    paintStudentPicks();
+  };
+
+  box.addEventListener('pointerdown', e => {
+    const card = e.target.closest('[data-id]');
+    held = false;
+    if (!card || pickingStudents || e.button || !canUserEditDelete() || e.target.closest('.ls-row > button:not(.ls-person)')) return;
+    x = e.clientX; y = e.clientY;
+    timer = setTimeout(() => {
+      held = true;
+      pickingStudents = true;
+      triggerNavHaptic('medium');
+      toggle(card.dataset.id);
+    }, 500);
+  });
+  box.addEventListener('pointermove', e => { if (Math.abs(e.clientX - x) > 8 || Math.abs(e.clientY - y) > 8) cancel(); });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(type => box.addEventListener(type, cancel));
+  box.addEventListener('contextmenu', e => { if (canUserEditDelete()) e.preventDefault(); });
+  // While selecting, a tap on a student only ticks or unticks
+  box.addEventListener('click', e => {
+    if (!pickingStudents && !held) return;
+    e.preventDefault();
+    e.stopPropagation();
+    if (held) { held = false; return; }   // the click that ends the hold itself
+    const card = e.target.closest('[data-id]');
+    if (card) toggle(card.dataset.id);
+  }, true);
+
+  document.getElementById('pick-all').addEventListener('change', e => {
+    studentPicks.clear();
+    if (e.target.checked) studentCards().forEach(c => studentPicks.add(c.dataset.id));
+    paintStudentPicks();
+  });
+  document.getElementById('pick-cancel').addEventListener('click', () => { if (!deletingStudents) endStudentPicking(); });
+  document.getElementById('pick-delete').addEventListener('click', deletePickedStudents);
+  // Leaving the page ends the selection
+  new MutationObserver(() => { if (pickingStudents && !deletingStudents && view.classList.contains('hidden')) endStudentPicking(); })
+    .observe(view, { attributes: true, attributeFilter: ['class'] });
+})();

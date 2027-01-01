@@ -4341,9 +4341,9 @@ function renderActivityLogsList() {
     count.textContent = total >= 100 ? '100+' : total;   // the server sends the last 100
   }
 
-  const listHtml = list => {
+  const listHtml = (list, all) => {
     if (!list.length) return '<p class="ac-none">No activity yet</p>';
-    const rows = (activityLogsExpanded ? list : list.slice(0, 3)).map(log => {
+    const rows = (all || activityLogsExpanded ? list : list.slice(0, 3)).map(log => {
       const text = activityLogText(log);
       const removed = /delete|remove|reject/i.test(log.action || '');
       return `
@@ -4354,13 +4354,13 @@ function renderActivityLogsList() {
         <button type="button" class="ac-undo" onclick="undoLog('${log._id}')" title="Undo" aria-label="Undo"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>` : '')}
       </div>`;
     }).join('');
-    return rows + (list.length > 3 ? `<button type="button" class="ac-more" onclick="toggleActivityLogsExpanded()">${activityLogsExpanded ? 'Show less' : 'Show more'}</button>` : '');
+    return rows + (!all && list.length > 3 ? `<button type="button" class="ac-more" onclick="toggleActivityLogsExpanded()">${activityLogsExpanded ? 'Show less' : 'Show more'}</button>` : '');
   };
 
   const profileList = document.getElementById('activity-logs-container');
   const adminList = document.getElementById('admin-activity-logs-container');
   if (profileList) profileList.innerHTML = listHtml(isAdmin && currentActivityLogFilter !== 'mine' ? logs : mineLogs);
-  if (adminList) adminList.innerHTML = listHtml(logs);
+  if (adminList) adminList.innerHTML = listHtml(logs, true);
 }
 
 async function loadActivityLogs() {
@@ -4460,14 +4460,16 @@ const ADMIN_SECTION_META = {
   teachers: ['Teachers & Roles', 'Accounts and admins'],
   academic: ['Year & Promotion', 'Academic year, alumni'],
   announcements: ['Notices & Events', 'Publish and edit'],
-  backup: ['Backup & Data', 'Export, restore, reset']
+  backup: ['Backup & Data', 'Export, restore, reset'],
+  storage: ['Storage', 'MongoDB database'],
+  years: ['Data by year', 'Only attendance records are deleted'],
+  activity: ['Activity Log', 'Kept for one year']
 };
 
 // Without a section, the first page of the admin panel is shown
 function showAdminPage(sectionKey) {
   activeAdminSubpage = sectionKey || null;
   document.getElementById('admin-hub-grid').classList.toggle('hidden', Boolean(sectionKey));
-  document.getElementById('admin-hub-activity-log').classList.toggle('hidden', Boolean(sectionKey));
   document.getElementById('admin-header-pill').classList.toggle('hidden', Boolean(sectionKey));
   document.querySelectorAll('.admin-subpage').forEach(el => {
     el.classList.toggle('hidden', el.id !== `admin-subpage-${sectionKey}`);
@@ -4481,6 +4483,8 @@ function showAdminPage(sectionKey) {
 
 function openAdminSection(sectionKey) {
   showAdminPage(sectionKey);
+  if (sectionKey === 'storage' || sectionKey === 'years') loadStoragePage();
+  if (sectionKey === 'activity') loadActivityLogs();
 }
 
 function backToAdminHub() {
@@ -4489,7 +4493,9 @@ function backToAdminHub() {
 
 function handleAdminBackClick() {
   if (goBackOnePage()) return;
-  if (activeAdminSubpage) {
+  if (activeAdminSubpage === 'years') {
+    openAdminSection('storage');
+  } else if (activeAdminSubpage) {
     backToAdminHub();
   } else {
     closeAdminPanel();

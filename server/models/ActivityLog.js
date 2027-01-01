@@ -68,5 +68,7 @@ const activityLogSchema = new mongoose.Schema({
 });
 
 activityLogSchema.index({ createdAt: -1 });
+// MongoDB removes an entry by itself one year after it was written
+activityLogSchema.index({ createdAt: 1 }, { expireAfterSeconds: 365 * 24 * 60 * 60 });
 
 module.exports = mongoose.model('ActivityLog', activityLogSchema);

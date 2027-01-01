@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { sanitizeMongoObject } = require('../utils/caseHelper');
 const Class = require('../models/Class');
@@ -21,6 +22,10 @@ const adminMiddleware = require('../middleware/admin');
 const { restoreBackup } = require('../utils/backupRestore');
 const { ensureClassSubjects } = require('../utils/subjectSync');
 const { todayIso } = require('../utils/dateHelper');
+const { yearLabel, yearStartOf, startOfLabel, yearRange } = require('../utils/academicYear');
+
+// A free Atlas cluster holds 512 MB of data and indexes together
+const STORAGE_LIMIT_MB = Number(process.env.STORAGE_LIMIT_MB) || 512;
 
 function csvEscape(val) {
   if (val === null || val === undefined) return '';
@@ -131,6 +136,8 @@ router.post('/import', async (req, res) => {
   try {
     const { classes, subjects, students, teachers, attendance } = req.body || {};
     await restoreBackup(req.body || {}, req.user._id);
+    // The restored records may not be in the year files downloaded before
+    await AppSettings.updateMany({}, { $set: { yearBackups: [], lastYearBackupAt: null, lastYearBackupYear: '' } });
     await ensureClassSubjects();
 
     const privateStudentsCount = Array.isArray(students) ? students.filter(s => s.isPrivate).length : 0;
@@ -165,6 +172,8 @@ router.get('/year-archive', async (req, res) => {
     const academicYear = (req.query.year && String(req.query.year).trim())
       || settings.currentAcademicYear
       || '2026-27';
+    const start = startOfLabel(academicYear);
+    if (start === null) return res.status(400).json({ success: false, message: 'Year must look like 2026-27' });
 
     const archivedAt = new Date();
     const [classes, subjects, students, teachers, attendance, enrollments, promotionBatches] = await Promise.all([
@@ -172,7 +181,7 @@ router.get('/year-archive', async (req, res) => {
       Subject.find().lean(),
       Student.find().sort({ class: 1, roll: 1 }).lean(),
       User.find().select('-password').lean(),
-      Attendance.find().sort({ date: 1 }).lean(),
+      Attendance.find({ date: yearRange(start) }).sort({ date: 1 }).lean(),
       Enrollment.find({ academicYear }).lean(),
       PromotionBatch.find().sort({ createdAt: -1 }).limit(20).lean()
     ]);
@@ -236,6 +245,7 @@ router.get('/year-archive', async (req, res) => {
 
     settings.lastYearBackupAt = archivedAt;
     settings.lastYearBackupYear = academicYear;
+    settings.yearBackups = [...settings.yearBackups.filter(b => b.year !== academicYear), { year: academicYear, at: archivedAt }];
     await settings.save();
 
     await ActivityLog.create({
@@ -263,7 +273,8 @@ router.get('/year-csv', async (req, res) => {
   try {
     const type = String(req.query.type || 'students').toLowerCase();
     const settings = await AppSettings.findOne().lean();
-    const academicYear = (settings && settings.currentAcademicYear) ? settings.currentAcademicYear : '2026-27';
+    const academicYear = String(req.query.year || (settings && settings.currentAcademicYear) || '2026-27').trim();
+    const start = startOfLabel(academicYear);
     const safeYear = academicYear.replace(/[^a-zA-Z0-9_-]/g, '-');
 
     const students = await Student.find({ isPrivate: { $ne: true }, registrationStatus: { $ne: 'pending' } })
@@ -296,7 +307,7 @@ router.get('/year-csv', async (req, res) => {
       return res.send(csv);
     }
 
-    const attendance = await Attendance.find({ isPrivate: { $ne: true } }, 'records').lean();
+    const attendance = await Attendance.find({ isPrivate: { $ne: true }, ...(start === null ? {} : { date: yearRange(start) }) }, 'records').lean();
     const statsMap = new Map();
     for (const att of attendance) {
       if (!Array.isArray(att.records)) continue;
@@ -318,9 +329,11 @@ router.get('/year-csv', async (req, res) => {
         'Academic Year', 'Student ID', 'Class', 'Roll No', 'Name', 'Rank',
         'Total Sessions', 'Present', 'Absent', 'Leave', 'Attendance %'
       ];
-      const rows = activeStudents.map(s => {
+      // Students who left later still belong to the year they attended
+      const rows = students.filter(s => statsMap.has(String(s.studentId))).map(s => {
         const st = statsMap.get(String(s.studentId)) || { sessions: 0, present: 0, absent: 0, leave: 0 };
-        const pct = st.sessions > 0 ? `${((st.present / st.sessions) * 100).toFixed(1)}%` : '0.0%';
+        const percent = attendancePercent(st.present, st.absent);
+        const pct = percent === null ? '' : `${percent}%`;
         return [
           academicYear,
           s.studentId,
@@ -376,35 +389,107 @@ router.get('/year-csv', async (req, res) => {
   }
 });
 
+// @route   GET /api/backup/storage
+// @desc    How much of the database is used, by what, and the attendance of each school year
+router.get('/storage', async (req, res) => {
+  try {
+    const db = mongoose.connection.db;
+    const [stats, collections, settings, months] = await Promise.all([
+      db.command({ dbStats: 1 }),
+      db.listCollections({}, { nameOnly: true }).toArray(),
+      AppSettings.findOne().lean(),
+      Attendance.aggregate([{
+        $group: {
+          _id: { $substrCP: ['$date', 0, 7] },
+          sessions: { $sum: 1 },
+          bytes: { $sum: { $bsonSize: '$$ROOT' } },
+          changed: { $max: '$updatedAt' },
+          open: { $sum: { $cond: [{ $eq: ['$isPrivate', true] }, 0, 1] } }
+        }
+      }])
+    ]);
+
+    const sizes = await Promise.all(collections.filter(c => !c.name.startsWith('system.')).map(async ({ name }) => {
+      const [info] = await db.collection(name).aggregate([{ $collStats: { storageStats: {} } }]).toArray();
+      return { name, bytes: info.storageStats.size, count: info.storageStats.count };
+    }));
+    const of = name => sizes.find(c => c.name === name) || { bytes: 0, count: 0 };
+    const main = [
+      { key: 'index', label: 'Search index', bytes: stats.indexSize },
+      { key: 'logs', label: 'Activity log', ...of(ActivityLog.collection.name) },
+      { key: 'attendance', label: 'Attendance', ...of(Attendance.collection.name) },
+      { key: 'students', label: 'Students', ...of(Student.collection.name) }
+    ];
+    const used = stats.dataSize + stats.indexSize;
+    const rest = Math.max(0, used - main.reduce((sum, part) => sum + part.bytes, 0));
+
+    const current = (settings && settings.currentAcademicYear) || '2026-27';
+    const currentStart = startOfLabel(current) ?? yearStartOf(todayIso());
+    const saved = new Map(((settings && settings.yearBackups) || []).map(b => [b.year, b.at]));
+    const years = new Map([[currentStart, { sessions: 0, bytes: 0, open: 0, changed: null }]]);
+    for (const m of months) {
+      const start = yearStartOf(`${m._id}-01`);
+      const y = years.get(start) || { sessions: 0, bytes: 0, open: 0, changed: null };
+      y.sessions += m.sessions;
+      y.bytes += m.bytes;
+      y.open += m.open;
+      if (m.changed > y.changed) y.changed = m.changed;
+      years.set(start, y);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        used,
+        limit: STORAGE_LIMIT_MB * 1024 * 1024,
+        parts: [...main.map(({ key, label, bytes, count }) => ({ key, label, bytes, count })), { key: 'other', label: 'Classes, subjects, other', bytes: rest }],
+        years: [...years].sort((a, b) => b[0] - a[0]).map(([start, y]) => {
+          const year = yearLabel(start);
+          const savedAt = saved.get(year) || null;
+          return {
+            year,
+            sessions: y.sessions,
+            bytes: y.bytes,
+            current: start >= currentStart,
+            savedAt,
+            canDelete: start < currentStart && y.open > 0 && Boolean(savedAt) && !(y.changed > savedAt)
+          };
+        })
+      }
+    });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+});
+
 // @route   POST /api/backup/cleanup-year
-// @desc    Safe Cleanup Gate: purge old Attendance logs ONLY after Year-End JSON Archive has been downloaded
+// @desc    Delete the attendance of one finished school year, after its file was downloaded
 router.post('/cleanup-year', async (req, res) => {
   try {
-    const settings = await AppSettings.findOne();
-    if (!settings || !settings.lastYearBackupAt) {
-      return res.status(400).json({
-        success: false,
-        message: 'Safe Cleanup Locked: Please download the Full Year JSON Archive first before purging attendance logs.'
-      });
+    const year = String((req.body || {}).year || '').trim();
+    const start = startOfLabel(year);
+    if (start === null) return res.status(400).json({ success: false, message: 'Choose the year to delete' });
+
+    const settings = await AppSettings.findOne().lean();
+    const currentStart = startOfLabel(settings && settings.currentAcademicYear) ?? yearStartOf(todayIso());
+    if (start >= currentStart) {
+      return res.status(400).json({ success: false, message: 'The running year cannot be deleted' });
+    }
+    const backup = ((settings && settings.yearBackups) || []).find(b => b.year === year);
+    if (!backup) {
+      return res.status(400).json({ success: false, message: `Save ${year} first, then delete it` });
     }
 
-    const { beforeDate, includePrivate = false } = req.body || {};
-    // Sessions saved after the archive are not in it, so they always stay
-    const filter = {
-      $or: [{ updatedAt: { $lte: settings.lastYearBackupAt } }, { updatedAt: { $exists: false } }]
-    };
-    if (!includePrivate) {
-      filter.isPrivate = { $ne: true };
-    }
-    if (beforeDate && String(beforeDate).trim()) {
-      filter.date = { $lte: String(beforeDate).trim() };
-    }
-
-    const result = await Attendance.deleteMany(filter);
+    // Private workspace records stay, and so does anything changed after the file was made
+    const result = await Attendance.deleteMany({
+      date: yearRange(start),
+      isPrivate: { $ne: true },
+      $or: [{ updatedAt: { $lte: backup.at } }, { updatedAt: { $exists: false } }]
+    });
 
     await ActivityLog.create({
-      action: 'Year-End Safe Cleanup Completed',
-      details: `Purged ${result.deletedCount} attendance session records to free database space (Backup verified: ${settings.lastYearBackupYear || settings.currentAcademicYear})`,
+      action: `Attendance Deleted (${year})`,
+      details: `${result.deletedCount} attendance sessions of ${year} deleted after its file was saved`,
       performedBy: (req.user && req.user.name) ? req.user.name : 'Admin',
       performedByEmail: req.user ? (req.user.email || '').toLowerCase() : '',
       role: (req.user && req.user.role) ? req.user.role : 'admin',
@@ -414,10 +499,8 @@ router.post('/cleanup-year', async (req, res) => {
 
     res.json({
       success: true,
-      message: `Safe Cleanup complete! Removed ${result.deletedCount} attendance records. Students, classes, Alumni & TC directory remain intact.`,
-      data: {
-        deletedCount: result.deletedCount
-      }
+      message: `Deleted ${result.deletedCount} attendance sessions of ${year}. Students, classes and subjects are unchanged.`,
+      data: { deletedCount: result.deletedCount }
     });
   } catch (error) {
     res.status(500).json({ success: false, message: error.message });

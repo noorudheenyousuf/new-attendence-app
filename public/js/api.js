@@ -789,6 +789,10 @@ const API = {
     });
   },
 
+  async getStorage() {
+    return this.request('/backup/storage');
+  },
+
   async cleanupYearAttendance(payload = {}) {
     return this.request('/backup/cleanup-year', {
       method: 'POST',

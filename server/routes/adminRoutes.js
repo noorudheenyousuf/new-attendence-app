@@ -431,6 +431,7 @@ router.post('/reset-app', async (req, res) => {
       settings.appLogo = '/icons/mamba-logo.png';
       settings.lastYearBackupAt = null;
       settings.lastYearBackupYear = '';
+      settings.yearBackups = [];
       settings.allowNonAdminEditDelete = false;
       settings.showTeachersTabToAll = true;
       settings.allowStudentDetailsPrint = true;

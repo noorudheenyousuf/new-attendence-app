@@ -49,6 +49,11 @@ const appSettingsSchema = new mongoose.Schema({
     default: '',
     trim: true
   },
+  // When each year's attendance file was last downloaded
+  yearBackups: {
+    type: [{ _id: false, year: String, at: Date }],
+    default: []
+  },
   updatedAt: {
     type: Date,
     default: Date.now

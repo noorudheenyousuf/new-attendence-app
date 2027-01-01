@@ -158,13 +158,30 @@ test('a damaged backup is refused and changes nothing', async () => {
   await admin.as.post('/api/backup/import').send({ students: 'x' }).expect(400);
 });
 
-test('year cleanup keeps attendance recorded after the archive', async () => {
+test('one finished year is deleted, only after its file was saved', async () => {
   const { admin } = await fillEverything();
-  await admin.as.get('/api/backup/year-archive').expect(200);
+  await Attendance.deleteMany({});
+  const add = date => Attendance.create({ date, class: 'Class 9', records: [{ studentId: 2000, status: 'P' }] });
+  await add('2025-06-01');
+  await add('2026-05-31');
+  await add('2026-06-01');
+  const students = await Student.countDocuments();
+  const remove = year => admin.as.post('/api/backup/cleanup-year').send({ year });
+
+  await remove('2025-26').expect(400);   // not saved yet
+  const file = JSON.parse((await admin.as.get('/api/backup/year-archive?year=2025-26').expect(200)).text);
+  assert.deepEqual(file.attendance.map(a => a.date), ['2025-06-01', '2026-05-31']);
+  await remove('2026-27').expect(400);   // the running year
   await new Promise(r => setTimeout(r, 20));
-  await Attendance.create({ date: '2026-01-06', class: 'Class 9', records: [] });
-  await admin.as.post('/api/backup/cleanup-year').send({}).expect(200);
-  assert.deepEqual((await Attendance.find()).map(a => a.date), ['2026-01-06']);
+  await add('2025-07-01');               // recorded after the file
+
+  const before = (await admin.as.get('/api/backup/storage').expect(200)).body.data;
+  assert.deepEqual(before.years.map(y => [y.year, y.sessions, y.canDelete]), [['2026-27', 1, false], ['2025-26', 3, false]]);
+  assert.ok(before.used > 0 && before.parts.length === 5);
+
+  await remove('2025-26').expect(200);
+  assert.deepEqual((await Attendance.find().sort({ date: 1 })).map(a => a.date), ['2025-07-01', '2026-06-01']);
+  assert.equal(await Student.countDocuments(), students);
 });
 
 test('reset clears all school data and keeps only admins', async () => {
