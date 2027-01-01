@@ -433,8 +433,8 @@ const API = {
   },
 
   // Logs
-  async getLogs() {
-    return this.request('/logs');
+  async getLogs(all) {
+    return this.request(all ? '/logs?all=1' : '/logs');
   },
 
   async undoLog(logId) {

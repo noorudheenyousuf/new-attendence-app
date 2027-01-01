@@ -4248,6 +4248,7 @@ async function confirmDeleteStudent(id, name, studentId) {
 // "add in logs of attendence .....present,absent,late"
 // "remove undo from activity logs of non admin accounts"
 let cachedActivityLogs = [];
+let yearActivityLogs = null;   // the whole year, for the Activity Log page
 let currentActivityLogFilter = 'all';
 
 let activityLogsExpanded = false;
@@ -4360,7 +4361,7 @@ function renderActivityLogsList() {
   const profileList = document.getElementById('activity-logs-container');
   const adminList = document.getElementById('admin-activity-logs-container');
   if (profileList) profileList.innerHTML = listHtml(isAdmin && currentActivityLogFilter !== 'mine' ? logs : mineLogs);
-  if (adminList) adminList.innerHTML = listHtml(logs, true);
+  if (adminList) adminList.innerHTML = yearActivityLogs ? listHtml(yearActivityLogs, true) : '<p class="ac-none">Loading...</p>';
 }
 
 async function loadActivityLogs() {
@@ -4380,6 +4381,10 @@ async function loadActivityLogs() {
       }
       renderActivityLogsList();
       updateProfileDashboardKPIs();
+    }
+    if (activeAdminSubpage === 'activity') {
+      yearActivityLogs = (await API.getLogs(true)).data;
+      renderActivityLogsList();
     }
   } catch (error) {
     console.log('[Logs Load]', error);
@@ -4422,7 +4427,7 @@ function isAttendanceMarkedByCurrentUser(att, user) {
 }
 
 async function undoLog(logId) {
-  const targetLog = (cachedActivityLogs || []).find(l => String(l._id) === String(logId));
+  const targetLog = [...(yearActivityLogs || []), ...(cachedActivityLogs || [])].find(l => String(l._id) === String(logId));
   const actionName = targetLog ? targetLog.action : 'Action';
   const confirmed = typeof showCustomConfirm === 'function'
     ? await showCustomConfirm({

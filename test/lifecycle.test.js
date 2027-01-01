@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const mongoose = require('mongoose');
 const { useDatabase, makeUser } = require('./helpers');
 const Student = require('../server/models/Student');
+const ActivityLog = require('../server/models/ActivityLog');
 const Class = require('../server/models/Class');
 const Subject = require('../server/models/Subject');
 const User = require('../server/models/User');
@@ -182,6 +183,13 @@ test('one finished year is deleted, only after its file was saved', async () => 
   await remove('2025-26').expect(200);
   assert.deepEqual((await Attendance.find().sort({ date: 1 })).map(a => a.date), ['2025-07-01', '2026-06-01']);
   assert.equal(await Student.countDocuments(), students);
+});
+
+test('the Activity Log page gets every entry, other lists the last 100', async () => {
+  const admin = await makeUser('admin', 'Head');
+  await ActivityLog.insertMany(Array.from({ length: 130 }, (_, i) => ({ action: `Entry ${i}` })));
+  assert.equal((await admin.as.get('/api/logs').expect(200)).body.data.length, 100);
+  assert.equal((await admin.as.get('/api/logs?all=1').expect(200)).body.data.length, 130);
 });
 
 test('reset clears all school data and keeps only admins', async () => {

@@ -39,7 +39,8 @@ router.get('/', authMiddleware, async (req, res) => {
         ]
       };
     }
-    const logs = await ActivityLog.find(query).sort({ createdAt: -1 }).limit(100).lean();
+    // The Activity Log page asks for everything; entries older than a year are already gone
+    const logs = await ActivityLog.find(query).sort({ createdAt: -1 }).limit(req.query.all === '1' ? 0 : 100).lean();
     res.json({
       success: true,
       data: logs.map(({ previousState, ...log }) => ({ ...log, canUndo: isUndoable({ ...log, previousState }) }))
