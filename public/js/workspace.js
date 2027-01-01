@@ -3,9 +3,8 @@
 // ============================================================
 
 // ---- State ----
-let pwClassesList = [];
-let pwSubjectsList = [];
-let pwStudentsList = [];
+let pwData = null;      // the whole workspace as last read, so that it can be shown at once
+let pwSchool = null;    // the school's lists, put aside while inside the workspace
 
 // ---- Lock SVG ----
 function lockSVG(size = '14') {
@@ -22,8 +21,23 @@ const pwTitle = () => `Personal Workspace — ${pwOwner()}`;
 const pwCsvTitle = () => API.workspace ? [csvSafe(pwTitle()), '""'] : [];
 const pwFileName = name => API.workspace ? `Personal_Workspace_${pwOwner().trim().replace(/[\\/:*?"<>|\s]+/g, '_')}_${name}` : name;
 
-// While one side is being swapped for the other, the screen is not a page the back button should remember
-let pwSwitching = 0;
+// Reads the whole workspace in one request
+async function pwFetch() {
+  const { data } = await API.getWorkspaceData();
+  const inOrder = (a, b) => (a.order || 0) - (b.order || 0) || String(a.createdAt).localeCompare(String(b.createdAt));
+  data.classes.sort(inOrder);
+  data.subjects.sort(inOrder);
+  pwData = data;
+  return data;
+}
+
+// The pages read these lists, so swapping them needs no trip to the server
+function pwUse(lists) {
+  classesList = lists.classes;
+  subjectsList = lists.subjects;
+  cachedAllStudents = lists.students;
+  populateClassDropdowns();
+}
 
 // False when the person chose to stay because marks are not saved yet
 async function pwSetMode(on) {
@@ -32,22 +46,20 @@ async function pwSetMode(on) {
     const leave = await showCustomConfirm({ title: 'Unsaved Attendance', badge: 'Attendance', message: 'This attendance is not saved. Leave without saving?', confirmText: 'Leave', cancelText: 'Stay', isDanger: true });
     if (!leave) return false;
   }
+  if (on) pwSchool = { classes: classesList, subjects: subjectsList, students: cachedAllStudents };
+  else if (pwData) Object.assign(pwData, { classes: classesList, subjects: subjectsList });
   API.workspace = on;
   document.getElementById('app-shell').classList.toggle('pw-mode', on);
+  document.getElementById('pw-bar-photo').src = (currentUser && currentUser.avatarUrl) || DEFAULT_AVATAR;
   // Nothing of one side may stay on the screen of the other
-  classesList = []; subjectsList = []; studentsList = []; cachedAllStudents = []; listStudents = [];
+  studentsList = []; listStudents = [];
   attendanceRecords = []; attendanceLoadedFor = null; attendanceDirty = false;
   attendanceReadyToLoad = false; reportReadyToLoad = false;
   currentClass = ''; currentSubject = '';
   ['class-cards-container', 'subject-cards-container', 'student-directory-cards', 'attendance-list'].forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
   ['class-search-input', 'student-search-input'].forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
-  pwSwitching++;
-  try {
-    await loadClasses();
-    await loadSubjects();
-  } finally {
-    pwSwitching--;
-  }
+  pwUse((on ? pwData : pwSchool) || { classes: [], subjects: [], students: [] });
+  if (!on && !classesList.length) { loadClasses(); loadSubjects(); }
   return true;
 }
 
@@ -84,10 +96,20 @@ async function openPersonalWorkspace() {
   const shell = document.getElementById('app-shell');
   shell.setAttribute('data-tab', 'workspace');
   shell.classList.remove('teal-page', 'chat-page');
-  await loadPrivateData();
+  // Show the page at once, with what was read last time; then bring it up to date
+  const shown = JSON.stringify(pwData);
   renderWorkspaceHub();
   const main = document.querySelector('main');
   if (main) main.scrollTop = 0;
+  try {
+    await pwFetch();
+  } catch (error) {
+    showToast(error.message, true);
+    return;
+  }
+  if (!API.workspace || currentActiveTab !== 'workspace') return;
+  pwUse(pwData);
+  if (JSON.stringify(pwData) !== shown) renderWorkspaceHub();
 }
 
 function closePersonalWorkspace() {
@@ -96,24 +118,6 @@ function closePersonalWorkspace() {
   const wsView = document.getElementById('view-workspace');
   if (wsView) wsView.classList.add('hidden');
   selectTab(previousAppTab || 'home');
-}
-
-// ---- Load all private data ----
-async function loadPrivateData() {
-  try {
-    const [clRes, subRes, stRes] = await Promise.all([
-      API.getPrivateClasses(),
-      API.getPrivateSubjects(),
-      API.getPrivateStudents()
-    ]);
-    pwClassesList = (clRes && clRes.success) ? clRes.data : [];
-    pwSubjectsList = (subRes && subRes.success) ? subRes.data : [];
-    pwStudentsList = (stRes && stRes.success) ? stRes.data : [];
-  } catch (e) {
-    pwClassesList = [];
-    pwSubjectsList = [];
-    pwStudentsList = [];
-  }
 }
 
 // ---- Render Hub (main workspace screen) ----
@@ -137,10 +141,22 @@ function renderWorkspaceHub() {
   const container = document.getElementById('view-workspace');
   if (!container) return;
 
-  const classes = pwClassesList.length;
-  const subjects = pwSubjectsList.length;
-  const students = pwStudentsList.length;
-  if (!pwClassesList.some(c => c.name === pwPickedClass)) pwPickedClass = classes ? pwClassesList[0].name : '';
+  const photo = escapeHtml((currentUser && currentUser.avatarUrl) || DEFAULT_AVATAR);
+  const head = `<header>
+        <button type="button" onclick="closePersonalWorkspace()" aria-label="Exit Personal Workspace">‹</button>
+        <div><h2>My Workspace</h2><small>${lockSVG('12')} Only you can see this</small></div>
+        <img src="${photo}" alt="">
+      </header>`;
+  // The first time, hold the page's shape until the records arrive
+  if (!pwData) {
+    container.innerHTML = `<div class="pwh">${head}<div class="pwh-body" aria-busy="true"><div class="pwh-card pwh-wait"></div><div class="pwh-card pwh-wait tall"></div><div class="pwh-card pwh-wait"></div></div></div>`;
+    return;
+  }
+
+  const classes = pwData.classes.length;
+  const subjects = pwData.subjects.length;
+  const students = pwData.students.length;
+  if (!pwData.classes.some(c => c.name === pwPickedClass)) pwPickedClass = classes ? pwData.classes[0].name : '';
 
   // Until a class and a student exist there is nothing to mark, so show how to start
   const ready = classes && students;
@@ -148,7 +164,7 @@ function renderWorkspaceHub() {
   if (ready) {
     const day = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' });
     top = `<div class="pwh-card pwh-go"><div><b>Take attendance</b><small>${day}</small></div>
-      <div class="pwh-chips">${pwClassesList.map(c => `<button type="button" data-name="${escapeHtml(c.name)}" aria-pressed="${c.name === pwPickedClass}" onclick="pwPickClass(this)">${escapeHtml(c.name)}</button>`).join('')}</div>
+      <div class="pwh-chips">${pwData.classes.map(c => `<button type="button" data-name="${escapeHtml(c.name)}" aria-pressed="${c.name === pwPickedClass}" onclick="pwPickClass(this)">${escapeHtml(c.name)}</button>`).join('')}</div>
       <button type="button" class="pwh-start" onclick="pwOpenAttendance()">${pwIcon(PW_ICONS.attendance)} Start</button></div>`;
   } else {
     const steps = [
@@ -164,17 +180,12 @@ function renderWorkspaceHub() {
 
   const tile = (key, label, count, action) => `<button type="button" class="pwh-tile ${key}" onclick="${action}"><i>${pwIcon(PW_ICONS[key])}</i><strong>${count}</strong><small>${label}</small></button>`;
   const short = (icon, label, action) => `<button type="button" class="pwh-card" onclick="${action}"><i>${pwIcon(PW_ICONS[icon])}</i>${label}</button>`;
-  const photo = escapeHtml((currentUser && currentUser.avatarUrl) || DEFAULT_AVATAR);
 
   container.innerHTML = `
-    <div class="pwh pw-animate-enter">
-      <header>
-        <button type="button" onclick="closePersonalWorkspace()" aria-label="Exit Personal Workspace">‹</button>
-        <div><h2>My Workspace</h2><small>${lockSVG('12')} Only you can see this</small></div>
-        <img src="${photo}" alt="">
-      </header>
+    <div class="pwh">
+      ${head}
       <div class="pwh-body">
-        <div id="pw-today" class="pwh-card pwh-today"></div>
+        <div class="pwh-card pwh-today">${pwTodayHtml()}</div>
         ${top}
         <h4>Manage</h4>
         <div class="pwh-tiles">
@@ -186,24 +197,15 @@ function renderWorkspaceHub() {
           ${short('print', 'Print report', 'pwOpenReports()')}
           ${short('download', 'Download data', 'pwDownloadMyData()')}
         </div>
-        <div id="pw-recent"></div>
+        ${pwRecentHtml()}
         <button type="button" class="pwh-reset" onclick="pwResetWorkspace()">Reset my workspace</button>
       </div>
     </div>`;
-  pwLoadToday();
-  pwLoadRecent();
 }
 
 // Today's classes of the workspace timetable, above everything else. No reminders are sent for them.
-async function pwLoadToday() {
-  let slots = [];
-  try {
-    slots = (await API.getTimetable('', '', '')).data;
-  } catch (error) {
-    return;
-  }
-  const box = document.getElementById('pw-today');
-  if (!box) return;
+function pwTodayHtml() {
+  const slots = pwData.timetable;
   const now = new Date();
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const today = TIMETABLE_WEEK[(now.getDay() + 1) % 7];
@@ -211,7 +213,7 @@ async function pwLoadToday() {
     .filter(x => timetableSlotDays(x.slot).includes(today))
     .sort((a, b) => (a.range ? a.range.startMin : 9999) - (b.range ? b.range.startMin : 9999));
   const next = todays.find(x => x.range && x.range.endMin > nowMin);
-  box.innerHTML = `<div class="pwh-th"><b>Today's classes</b><button type="button" onclick="openMyTimetable()">${slots.length ? 'Timetable ›' : '+ Add timetable'}</button></div>
+  return `<div class="pwh-th"><b>Today's classes</b><button type="button" onclick="openMyTimetable()">${slots.length ? 'Timetable ›' : '+ Add timetable'}</button></div>
     ${todays.map(x => {
       const live = x === next && nowMin >= x.range.startMin;
       return `<button type="button" class="pwh-slot ${x === next ? 'on' : ''}" data-class="${escapeHtml(x.slot.class)}" data-subject="${escapeHtml(x.slot.subject)}" onclick="jumpToTakeAttendance(this.dataset.class, this.dataset.subject)">
@@ -222,16 +224,10 @@ async function pwLoadToday() {
 }
 
 // The last few days that were marked
-async function pwLoadRecent() {
-  let sessions = [];
-  try {
-    sessions = (await API.getWorkspaceData()).data.attendance;
-  } catch (error) {
-    return;
-  }
-  const box = document.getElementById('pw-recent');
-  if (!box || !sessions.length) return;
-  box.innerHTML = `<h4>Recent attendance</h4><div class="pwh-card pwh-recent">${[...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(a => {
+function pwRecentHtml() {
+  const sessions = pwData.attendance;
+  if (!sessions.length) return '';
+  return `<h4>Recent attendance</h4><div class="pwh-card pwh-recent">${[...sessions].sort((a, b) => b.date.localeCompare(a.date)).slice(0, 5).map(a => {
     const records = a.records || [];
     const day = new Date(`${a.date}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     return `<p><span>${day} · ${escapeHtml(a.class)}${a.subject ? ` · ${escapeHtml(a.subject)}` : ''}</span><b>${records.filter(r => r.status === 'P').length} / ${records.length}</b></p>`;
@@ -301,7 +297,7 @@ async function pwResetWorkspace() {
     });
     if (!ok) return;
     const res = await API.resetWorkspace();
-    await loadPrivateData();
+    pwUse(await pwFetch());
     renderWorkspaceHub();
     showToast(res.message);
   } catch (error) {
@@ -314,12 +310,12 @@ async function pwResetWorkspace() {
 // ================================================================
 async function pwOpenAttendance() {
   triggerNavHaptic('light');
-  if (!pwClassesList || pwClassesList.length === 0) {
+  if (!classesList.length) {
     showToast('Please add at least one private class first', true);
     return;
   }
-  const className = pwPickedClass || pwClassesList[0].name;
-  const subs = (pwSubjectsList || []).filter(s =>
+  const className = pwPickedClass || classesList[0].name;
+  const subs = subjectsList.filter(s =>
     (s.assignedClasses || []).some(ac => isClassEqual(ac, className)) || isClassEqual(s.class, className)
   );
   await jumpToTakeAttendance(className, subs.length > 0 ? subs[0].name : '');

@@ -51,7 +51,7 @@ const goBackOnePage = (() => {
 
   function readScreen() {
     readWindows();
-    if (!restoring && !(typeof pwSwitching !== 'undefined' && pwSwitching)) readPage();
+    if (!restoring) readPage();
   }
 
   const printListWaits = () => fromPrintList && document.getElementById('modal-print-data-choice').classList.contains('hidden');

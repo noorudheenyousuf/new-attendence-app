@@ -466,14 +466,20 @@
 
 /* Inside My Workspace, the school's pages carry a bar that leads back to it */
 #pw-bar { display: none; }
-#app-shell.pw-mode:not([data-tab="workspace"]) #pw-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 10px; padding: 10px 14px; border-radius: 16px; background: #0b3b40; color: #fff; font-weight: 800; font-size: 13px; }
-#pw-bar small { font-size: 10px; font-weight: 700; color: #5fe0bd; }
+#app-shell.pw-mode:not([data-tab="workspace"]) #app-main-header > #pw-bar { display: flex; align-items: center; gap: 12px; width: 100%; }
+#app-shell.pw-mode:not([data-tab="workspace"]) #app-main-header > :not(#pw-bar) { display: none; }
+#pw-bar > button { flex-shrink: 0; width: 44px; height: 44px; border-radius: 15px; background: rgba(255,255,255,.13); color: #fff; font-size: 30px; line-height: 1; }
+#pw-bar > div { flex: 1; min-width: 0; color: #fff; }
+#pw-bar h2 { font-size: 22px; font-weight: 800; line-height: 1.2; }
+#pw-bar small { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: #5fe0bd; }
+#pw-bar img { flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%; border: 2px solid #f3c56b; object-fit: cover; }
 /* The school's timetable and staff records have no place in a private workspace */
 body:has(#app-shell.pw-mode) #modal-print-data-choice :is([onclick*="teacher-activity"], [onclick*="'timetable'"]) { display: none; }
 body:has(#app-shell.pw-mode) :is(#input-class-teacher, #edit-class-teacher, #input-sub-teacher, #edit-sub-teacher), body:has(#app-shell.pw-mode) :is(label[for="input-class-teacher"], label[for="edit-class-teacher"], label[for="input-sub-teacher"], label[for="edit-sub-teacher"]) { display: none; }
 /* The workspace home has its own header */
 @media (max-width: 999px) { #app-shell[data-tab="workspace"] > header, #app-shell[data-tab="workspace"] #app-main-header { display: none; } }
 
+.pwh-wait { height: 96px; margin-bottom: 10px; opacity: .7; } .pwh-wait.tall { height: 170px; }
 .pwh-today { margin-bottom: 10px; padding: 12px 14px; }
 .pwh-th { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .pwh-th b { font-size: 15px; font-weight: 800; } .pwh-th button { font-size: 12px; font-weight: 800; color: #12796f; } .dark .pwh-th button { color: #5fe0bd; }
@@ -486,3 +492,6 @@ body:has(#app-shell.pw-mode) :is(#input-class-teacher, #edit-class-teacher, #inp
 .pwh-save h3 { padding: 2px 0 10px; font-size: 17px; font-weight: 800; }
 .pwh-save button { display: block; width: 100%; margin-top: 8px; padding: 13px 14px; border-radius: 16px; border: 1px solid var(--border-color); text-align: left; }
 .pwh-save b { display: block; font-size: 14px; } .pwh-save small { font-size: 11px; color: var(--text-sub); }
+/* No strip of page colour above the workspace header on a phone */
+@media (max-width: 999px) { .pwh { margin-top: -0.75rem; } }
+@media (min-width: 640px) and (max-width: 999px) { .pwh { margin-top: -1rem; } }
