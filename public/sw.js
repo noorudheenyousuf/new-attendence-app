@@ -1,4 +1,7 @@
-const CACHE_NAME = 'registerly-cache-v81';
+// Draws the class reminder again when one of its buttons is tapped
+importScripts('/js/notif-card.js?v=3');
+
+const CACHE_NAME = 'registerly-cache-v82';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -107,8 +110,13 @@ self.addEventListener('fetch', (event) => {
 
 // Notification click handler: handles Snooze and OK actions and app opening
 self.addEventListener('notificationclick', (event) => {
-  event.notification.close();
   const action = event.action;
+  // "View all" and "Back" only change the picture; the notification stays
+  if (event.notification.data?.kind === 'schedule' && (action === 'list' || action === 'card')) {
+    event.waitUntil(notifRefresh(self.registration, event.notification, action));
+    return;
+  }
+  event.notification.close();
   const tag = event.notification.tag || '';
 
   if (action === 'snooze') {

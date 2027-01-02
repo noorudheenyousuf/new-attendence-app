@@ -8601,43 +8601,44 @@ async function checkAndTriggerTimetableNotifications() {
       return (tA.hours * 60 + tA.minutes) - (tB.hours * 60 + tB.minutes);
     });
 
+    // What the pictures and the service worker need to know about today
+    const dayData = {
+      kind: 'schedule', appName, day: todayName, date: notifToday(now),
+      classes: todaySlots.map(slot => {
+        const range = _parseSlotTimeRange(slot.timeSlot || slot.time);
+        return { start: range ? range.startMin : null, end: range ? range.endMin : null,
+          subject: slot.subject || '', class: slot.class || '', label: slot.timeSlot || slot.time || 'Period' };
+      })
+    };
+
     // 1. Daily 6:00 AM morning summary notification for this email account only
+    const summaryTag = `tt-summary-${myAccountKey}-${todayStr}`;
     if (allowMorning && isMorningTime && notifStatus !== 'done' && notifStatus !== 'shown' && !isSnoozed) {
       localStorage.setItem(summaryNotifKey, 'shown');
 
-      // Format line by line: 9.00 am - 10 am : maths [class name]
-      const lines = todaySlots.map(s => {
-        const timePart = s.timeSlot || s.time || 'Period';
-        return `${timePart} : ${s.subject} [${s.class}]`;
-      });
-
-      const picture = lines.length > 0 && notifShowsPictures()
-        ? notifPicture(notifDayCard, { slots: todaySlots, appName, day: todayName })
-        : undefined;
-      const bodyText = lines.length > 0
-        ? `Today's Schedule (${todayName}):\n` + lines.join('\n')
-        : `No classes scheduled for you today (${todayName}). Have a wonderful day!`;
-
-      // Trigger phone notification: headline is App Name
-      showAppNotification(picture ? "Today's Schedule" : appName, {
-        body: picture ? '' : bodyText,
-        image: picture,
-        tag: `tt-summary-${myAccountKey}-${todayStr}`,
-        actions: [
-          { action: 'snooze', title: 'Snooze' },
-          { action: 'ok', title: 'OK' }
-        ]
-      });
+      // Nothing is sent to the phone once the day's last class is over
+      const schedule = todaySlots.length ? await notifSchedule(dayData, 'card', now) : null;
+      if (schedule) {
+        showAppNotification(schedule.title, { ...schedule.options, tag: summaryTag });
+      } else if (!todaySlots.length) {
+        showAppNotification(appName, {
+          body: `No classes scheduled for you today (${todayName}). Have a wonderful day!`,
+          tag: summaryTag,
+          actions: [{ action: 'ok', title: 'OK' }]
+        });
+      }
 
       // Show in-app background bubble notification
       renderBubbleTimetableModal(todayName, todaySlots, false);
+    } else {
+      await refreshScheduleNotification(summaryTag);
     }
 
     // 2. Notification 5 minutes before every class for this email account only
     if (allowPreclass) {
-      todaySlots.forEach(slot => {
+      for (const slot of todaySlots) {
         const timeInfo = _parseSlotStartTime(slot.timeSlot || slot.time);
-        if (!timeInfo) return;
+        if (!timeInfo) continue;
 
         const slotStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), timeInfo.hours, timeInfo.minutes, 0, 0);
         const diffMs = slotStart.getTime() - now.getTime();
@@ -8657,7 +8658,8 @@ async function checkAndTriggerTimetableNotifications() {
             const body = `Next Subject\n${slot.subject} (${timePart}) [${slot.class}]${slot.room ? ' • Room ' + slot.room : ''}`;
 
             // Trigger phone notification with Snooze and OK
-            const picture = notifShowsPictures() ? notifPicture(notifNextCard, { slot, appName }) : undefined;
+            const index = todaySlots.indexOf(slot);
+            const picture = await notifPicture(notifDayCard, dayData, { focus: dayData.classes[index], index, live: false });
             showAppNotification(picture ? `Next: ${slot.subject}` : appName, {
               body: picture ? '' : body,
               image: picture,
@@ -8672,10 +8674,25 @@ async function checkAndTriggerTimetableNotifications() {
             renderPreClassNotificationCard(slot);
           }
         }
-      });
+      }
     }
   } catch (err) {
     console.debug('[Timetable Notification Check Failed]', err);
+  }
+}
+
+// While the app is running, today's notification follows the classes, if it is still there
+async function refreshScheduleNotification(tag) {
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration || !registration.getNotifications) return;
+  for (const notification of await registration.getNotifications({ tag })) {
+    const data = notification.data;
+    if (!data || data.kind !== 'schedule') continue;
+    const state = notifState(data, new Date());
+    if (!state || data.shown !== `${state.index}-${state.live}-${state.left.length}`) {
+      await notifRefresh(registration, notification, data.view);
+    }
   }
 }
 
