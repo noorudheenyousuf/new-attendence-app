@@ -1,5 +1,5 @@
 // The class reminders' pictures. A phone notification cannot style its own text, so it is drawn.
-// Used by the page and, when a notification's button is tapped, by the service worker.
+// Used by the page, the service worker, and (for the day's rules) the server.
 const NOTIF_W = 800, NOTIF_H = 400; // Android shows a 2:1 picture under an expanded notification
 
 // A phone that shows pictures gets the words inside the picture, not a second time above it
@@ -158,6 +158,54 @@ function notifListCard(data, state) {
   return canvas;
 }
 
+// A slot's written time, such as "9.45 AM - 10.30 AM", as minutes of the day
+function _parseSlotTimeRange(timeStr) {
+  if (!timeStr) return null;
+  const parts = String(timeStr).split(/[-–—to]/i).map(p => p.trim()).filter(Boolean);
+  if (parts.length === 0) return null;
+
+  const meridiems = String(timeStr).match(/(am|pm)/gi) || [];
+  const defaultMeridiem = meridiems[meridiems.length - 1] ? meridiems[meridiems.length - 1].toLowerCase() : null;
+
+  function parsePart(partStr, fallbackMeridiem) {
+    if (!partStr) return null;
+    let m = fallbackMeridiem;
+    const directM = partStr.match(/(am|pm)/i);
+    if (directM) m = directM[1].toLowerCase();
+
+    const timeMatch = partStr.match(/(\d{1,2})[:.](\d{2})/);
+    let h = 0, min = 0;
+    if (timeMatch) {
+      h = parseInt(timeMatch[1], 10);
+      min = parseInt(timeMatch[2], 10);
+    } else {
+      const singleH = partStr.match(/(\d{1,2})/);
+      if (!singleH) return null;
+      h = parseInt(singleH[1], 10);
+      min = 0;
+    }
+    if (m === 'pm' && h < 12) h += 12;
+    if (m === 'am' && h === 12) h = 0;
+    if (isNaN(h) || isNaN(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
+    return h * 60 + min;
+  }
+
+  let startMin = parsePart(parts[0], meridiems.length > 1 ? meridiems[0].toLowerCase() : defaultMeridiem);
+  if (startMin === null) return null;
+
+  let endMin = null;
+  if (parts.length > 1) {
+    endMin = parsePart(parts[1], defaultMeridiem);
+  }
+  // "11:30 - 12:15 PM" starts in the morning
+  if (endMin !== null && endMin <= startMin && startMin >= 720 && meridiems.length === 1 && !/(am|pm)/i.test(parts[0])) startMin -= 720;
+  if (endMin === null || endMin <= startMin) {
+    endMin = startMin + 50; // default period 50 mins
+  }
+
+  return { startMin, endMin };
+}
+
 // A picture that cannot be drawn must never stop the reminder itself
 async function notifPicture(draw, data, state) {
   if (!notifShowsPictures()) return undefined;
@@ -204,3 +252,6 @@ async function notifRefresh(registration, notification, view) {
     silent: true
   });
 }
+
+// The server reads the day the same way
+if (typeof module !== 'undefined') module.exports = { _parseSlotTimeRange, notifState, notifToday };

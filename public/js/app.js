@@ -6850,54 +6850,6 @@ function closeTimetableConflictModal() {
   if (modal) modal.classList.add('hidden');
 }
 
-// Parse a slot time range like "09:00 AM - 10:00 AM" into start and end minute numbers
-function _parseSlotTimeRange(timeStr) {
-  if (!timeStr) return null;
-  const parts = String(timeStr).split(/[-–—to]/i).map(p => p.trim()).filter(Boolean);
-  if (parts.length === 0) return null;
-
-  const meridiems = String(timeStr).match(/(am|pm)/gi) || [];
-  const defaultMeridiem = meridiems[meridiems.length - 1] ? meridiems[meridiems.length - 1].toLowerCase() : null;
-
-  function parsePart(partStr, fallbackMeridiem) {
-    if (!partStr) return null;
-    let m = fallbackMeridiem;
-    const directM = partStr.match(/(am|pm)/i);
-    if (directM) m = directM[1].toLowerCase();
-
-    const timeMatch = partStr.match(/(\d{1,2})[:.](\d{2})/);
-    let h = 0, min = 0;
-    if (timeMatch) {
-      h = parseInt(timeMatch[1], 10);
-      min = parseInt(timeMatch[2], 10);
-    } else {
-      const singleH = partStr.match(/(\d{1,2})/);
-      if (!singleH) return null;
-      h = parseInt(singleH[1], 10);
-      min = 0;
-    }
-    if (m === 'pm' && h < 12) h += 12;
-    if (m === 'am' && h === 12) h = 0;
-    if (isNaN(h) || isNaN(min) || h < 0 || h > 23 || min < 0 || min > 59) return null;
-    return h * 60 + min;
-  }
-
-  let startMin = parsePart(parts[0], meridiems.length > 1 ? meridiems[0].toLowerCase() : defaultMeridiem);
-  if (startMin === null) return null;
-
-  let endMin = null;
-  if (parts.length > 1) {
-    endMin = parsePart(parts[1], defaultMeridiem);
-  }
-  // "11:30 - 12:15 PM" starts in the morning
-  if (endMin !== null && endMin <= startMin && startMin >= 720 && meridiems.length === 1 && !/(am|pm)/i.test(parts[0])) startMin -= 720;
-  if (endMin === null || endMin <= startMin) {
-    endMin = startMin + 50; // default period 50 mins
-  }
-
-  return { startMin, endMin };
-}
-
 // Clean printable weekly schedule view (Print / Save as PDF)
 function printTimetableSchedule() {
   const printSheet = document.getElementById('timetable-print-sheet');
@@ -8522,9 +8474,62 @@ function dismissPreClassAlert() {
   }
 }
 
+// With a push subscription the server sends the reminders, and the app does not send them a second time
+let pushReady = null;
+
+function startPushReminders() {
+  if (!pushReady) {
+    pushReady = subscribeToPush().catch(error => {
+      console.debug('[Push]', error);
+      return false;
+    });
+    // A failed try is made again at the next check
+    pushReady.then(ok => { if (!ok) pushReady = null; });
+  }
+  return pushReady;
+}
+
+async function subscribeToPush() {
+  if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return false;
+  const registration = await navigator.serviceWorker.getRegistration();
+  if (!registration || !registration.pushManager) return false;
+  const { data } = await API.request('/push/key');
+  const key = Uint8Array.from(atob(data.publicKey.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+  const subscription = await registration.pushManager.getSubscription()
+    || await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+  const now = new Date();
+  const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  const myKey = String(currentUser._id || currentUser.email || currentUser.name || 'user');
+  await API.request('/push/subscribe', {
+    method: 'POST',
+    body: JSON.stringify({
+      subscription,
+      morning: localStorage.getItem('admin_notif_morning') !== 'false',
+      preclass: localStorage.getItem('admin_notif_preclass') !== 'false',
+      morningDone: localStorage.getItem(`tt_summary_${myKey}_${todayStr}`) ? notifToday(now) : undefined
+    })
+  });
+  return true;
+}
+
+// Signing out: this device gets no more of the person's reminders
+async function stopPushReminders() {
+  pushReady = null;
+  try {
+    const registration = await navigator.serviceWorker?.getRegistration();
+    const subscription = await registration?.pushManager?.getSubscription();
+    if (!subscription) return;
+    await fetch(`${API.baseUrl}/push/unsubscribe`, { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+    await subscription.unsubscribe();
+  } catch (error) {
+    console.debug('[Push]', error);
+  }
+}
+
 async function checkAndTriggerTimetableNotifications() {
   try {
     if (!currentUser || !isTeacherPortalContext()) return; // Teacher portal only
+    const pushed = await startPushReminders();
 
     const now = new Date();
     const dayNames = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -8617,8 +8622,10 @@ async function checkAndTriggerTimetableNotifications() {
       localStorage.setItem(summaryNotifKey, 'shown');
 
       // Nothing is sent to the phone once the day's last class is over
-      const schedule = todaySlots.length ? await notifSchedule(dayData, 'card', now) : null;
-      if (schedule) {
+      const schedule = todaySlots.length && !pushed ? await notifSchedule(dayData, 'card', now) : null;
+      if (pushed) {
+        // The server sends it
+      } else if (schedule) {
         showAppNotification(schedule.title, { ...schedule.options, tag: summaryTag });
       } else if (!todaySlots.length) {
         showAppNotification(appName, {
@@ -8660,7 +8667,7 @@ async function checkAndTriggerTimetableNotifications() {
             // Trigger phone notification with Snooze and OK
             const index = todaySlots.indexOf(slot);
             const picture = await notifPicture(notifDayCard, dayData, { focus: dayData.classes[index], index, live: false });
-            showAppNotification(picture ? `Next: ${slot.subject}` : appName, {
+            if (!pushed) showAppNotification(picture ? `Next: ${slot.subject}` : appName, {
               body: picture ? '' : body,
               image: picture,
               tag: `tt-class-${myAccountKey}-${slotKey}`,

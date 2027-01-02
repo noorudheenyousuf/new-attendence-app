@@ -215,6 +215,7 @@ app.use('/api/student-portal', require('./routes/studentPortalRoutes'));
 app.use('/api/announcements', require('./routes/announcementRoutes'));
 app.use('/api/events', require('./routes/eventRoutes'));
 app.use('/api/promotion', require('./routes/promotionRoutes'));
+app.use('/api/push', require('./routes/pushRoutes'));
 
 // Fallback for SPA routing
 app.use((req, res, next) => {
@@ -269,6 +270,9 @@ if (require.main === module) {
       return tidy();
     })
     .catch(error => console.error('[Startup Error]', error));
+  // Class reminders are looked for twice a minute while the server is awake
+  const { tick } = require('./services/pushService');
+  setInterval(() => tick().catch(error => console.error('[Push]', error.message)), 30 * 1000).unref();
   app.listen(PORT, () => {
     console.log(`[REGISTERLY] Server running on http://localhost:${PORT}`);
   });

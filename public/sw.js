@@ -1,7 +1,7 @@
 // Draws the class reminder again when one of its buttons is tapped
-importScripts('/js/notif-card.js?v=3');
+importScripts('/js/notif-card.js?v=4');
 
-const CACHE_NAME = 'registerly-cache-v82';
+const CACHE_NAME = 'registerly-cache-v83';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -108,6 +108,55 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
+// Class reminders sent by the server. Every push has to show something.
+const NOTIF_ICON = '/icons/book-modern.svg';
+
+async function showPush(push) {
+  const base = { tag: push.tag, icon: NOTIF_ICON, badge: NOTIF_ICON, vibrate: [200, 100, 200], renotify: true };
+  const quiet = { tag: push.tag, icon: NOTIF_ICON, badge: NOTIF_ICON, silent: true, renotify: false };
+  const data = push.data || {};
+  if (push.type === 'summary' || push.type === 'refresh') {
+    const [present] = await self.registration.getNotifications({ tag: push.tag });
+    const next = await notifSchedule(data, present?.data?.view || 'card');
+    const how = push.type === 'refresh' ? quiet : base;
+    if (next) return self.registration.showNotification(next.title, { ...next.options, ...how, data: { ...next.options.data, push: true } });
+    return self.registration.showNotification(data.appName || "Today's Schedule", { ...how, body: (data.classes || []).map(c => `${c.label} : ${c.subject} [${c.class}]`).join('\n') });
+  }
+  if (push.type === 'next') {
+    const slot = data.classes[push.index];
+    const image = await notifPicture(notifDayCard, data, { focus: slot, index: push.index, live: false });
+    return self.registration.showNotification(image ? `Next: ${slot.subject}` : data.appName, {
+      ...base,
+      body: image ? '' : `Next Subject\n${slot.subject} (${slot.label}) [${slot.class}]`,
+      image,
+      data: { push: true, slot: push.index },
+      actions: [{ action: 'snooze', title: 'Snooze' }, { action: 'ok', title: 'OK' }]
+    });
+  }
+  if (push.type === 'over') {
+    return self.registration.showNotification("Today's classes are over", { ...quiet, body: data.appName || '' });
+  }
+  return self.registration.showNotification(push.title || 'Reminder', { ...base, body: push.body || '', actions: [{ action: 'ok', title: 'OK' }] });
+}
+
+self.addEventListener('push', (event) => {
+  let push = {};
+  try { push = event.data.json(); } catch (error) { /* shown as a plain reminder */ }
+  event.waitUntil(showPush(push));
+});
+
+// Tells the server what was done with a reminder, even while the app is closed
+async function tellServer(path, extra) {
+  const subscription = await self.registration.pushManager?.getSubscription();
+  if (!subscription) return;
+  await fetch(`/api/push/${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpoint: subscription.endpoint, ...extra }) }).catch(() => {});
+}
+
+// Swiped away: the day's card is not brought back
+self.addEventListener('notificationclose', (event) => {
+  if ((event.notification.tag || '').startsWith('tt-summary-')) event.waitUntil(tellServer('dismiss'));
+});
+
 // Notification click handler: handles Snooze and OK actions and app opening
 self.addEventListener('notificationclick', (event) => {
   const action = event.action;
@@ -118,6 +167,8 @@ self.addEventListener('notificationclick', (event) => {
   }
   event.notification.close();
   const tag = event.notification.tag || '';
+  if (tag.startsWith('tt-summary-')) event.waitUntil(tellServer('dismiss'));
+  if (action === 'snooze' && event.notification.data?.push) event.waitUntil(tellServer('snooze', { slot: event.notification.data.slot }));
 
   if (action === 'snooze') {
     event.waitUntil(

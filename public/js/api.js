@@ -26,6 +26,7 @@ const API = {
       localStorage.removeItem('registerly_token');
       localStorage.removeItem('registerly_auth_active');
       localStorage.setItem('registerly_signed_out', '1');
+      if (typeof stopPushReminders === 'function') stopPushReminders();
       fetch(`${this.baseUrl}/auth/logout`, { method: 'POST', credentials: 'same-origin', keepalive: true }).catch(() => {});
     }
   },
