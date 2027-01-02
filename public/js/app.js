@@ -8611,13 +8611,16 @@ async function checkAndTriggerTimetableNotifications() {
         return `${timePart} : ${s.subject} [${s.class}]`;
       });
 
+      // The first lines show while the notification is small; the full list is for phones without pictures
+      const first = todaySlots[0];
       const bodyText = lines.length > 0
-        ? `Today's Schedule (${todayName}):\n` + lines.join('\n')
+        ? `${todayName} · ${lines.length} ${lines.length === 1 ? 'class' : 'classes'}\nFirst: ${notifTime(first).join(' ').trim()} ${first.subject}\n\n` + lines.join('\n')
         : `No classes scheduled for you today (${todayName}). Have a wonderful day!`;
 
       // Trigger phone notification: headline is App Name
       showAppNotification(appName, {
         body: bodyText,
+        image: lines.length > 0 ? notifPicture(notifDayCard, todaySlots) : undefined,
         tag: `tt-summary-${myAccountKey}-${todayStr}`,
         actions: [
           { action: 'snooze', title: 'Snooze' },
@@ -8655,6 +8658,7 @@ async function checkAndTriggerTimetableNotifications() {
             // Trigger phone notification with Snooze and OK
             showAppNotification(appName, {
               body,
+              image: notifPicture(notifNextCard, slot),
               tag: `tt-class-${myAccountKey}-${slotKey}`,
               actions: [
                 { action: 'snooze', title: 'Snooze' },

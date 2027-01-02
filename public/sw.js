@@ -1,4 +1,4 @@
-const CACHE_NAME = 'registerly-cache-v79';
+const CACHE_NAME = 'registerly-cache-v80';
 const STATIC_ASSETS = [
   '/',
   '/index.html',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   '/fonts/noto-sans-malayalam.woff2',
   '/js/i18n.js',
   '/js/api.js',
+  '/js/notif-card.js',
   '/js/app.js',
   '/js/home.js',
   '/css/home.css',
