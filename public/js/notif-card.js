@@ -34,6 +34,22 @@ function notifText(pen, text, x, y, size, colour, maxWidth) {
   return pen.measureText(shown).width;
 }
 
+const NOTIF_HEAD = 82;
+
+// A phone that shows pictures gets the words inside the picture, not a second time above it
+const notifShowsPictures = () => 'Notification' in window && 'image' in Notification.prototype;
+
+// The app's name, and a badge saying what the card is
+function notifHeading(pen, appName, label) {
+  notifBox(pen, 0, 0, NOTIF_W, NOTIF_HEAD, 0, '#0b3b40');
+  const middle = NOTIF_HEAD / 2 + 1;
+  pen.font = '800 25px system-ui, sans-serif';
+  const w = pen.measureText(label).width + 40;
+  notifBox(pen, NOTIF_W - 18 - w, middle - 25, w, 48, 24, '#f3c56b');
+  notifText(pen, label, NOTIF_W + 2 - w, middle, 25, '#3b2a05', w);
+  notifText(pen, appName, 24, middle, 32, '#ffffff', NOTIF_W - w - 64);
+}
+
 // The class name in a pill that ends at the right edge. Returns the pill's width.
 function notifBadge(pen, text, right, middle, size, maxWidth) {
   pen.font = `800 ${size}px system-ui, sans-serif`;
@@ -50,18 +66,20 @@ function notifTime(slot) {
 }
 
 // Today's classes, one row each
-function notifDayCard(slots) {
+function notifDayCard({ slots, appName, day }) {
   const { canvas, pen } = notifCanvas();
+  notifHeading(pen, appName, `${day} · ${slots.length} ${slots.length === 1 ? 'class' : 'classes'}`);
+  const space = NOTIF_H - NOTIF_HEAD;
   // Five rows stay readable; a longer day shows the first four and how many more there are
   const shown = slots.length > 5 ? slots.slice(0, 4) : slots;
   const rows = shown.length + (slots.length > shown.length ? 1 : 0);
-  const height = Math.min(96, (NOTIF_H - 16) / rows);
-  const top = (NOTIF_H - height * rows) / 2;
+  const height = Math.min(92, (space - 12) / rows);
+  const top = NOTIF_HEAD + (space - height * rows) / 2;
   shown.forEach((slot, i) => {
-    const y = top + i * height + 4, h = height - 8, middle = y + h / 2;
+    const y = top + i * height + 3, h = height - 6, middle = y + h / 2;
     const [time, half] = notifTime(slot);
     notifBox(pen, 12, y, NOTIF_W - 24, h, 20, '#ffffff');
-    notifBox(pen, 20, y + 6, 158, h - 12, 15, '#0b3b40');
+    notifBox(pen, 20, y + 5, 158, h - 10, 13, '#0b3b40');
     notifText(pen, time, 32, middle + 1, 30, '#ffffff', half ? 94 : 136);
     notifText(pen, half, 128, middle + 2, 19, '#5fe0bd', 40);
     const badge = notifBadge(pen, slot.class || '', NOTIF_W - 26, middle, 22, 190);
@@ -75,16 +93,15 @@ function notifDayCard(slots) {
 }
 
 // The class that is about to begin
-function notifNextCard(slot) {
+function notifNextCard({ slot, appName }) {
   const { canvas, pen } = notifCanvas();
+  notifHeading(pen, appName, 'Next class');
   const [time, half] = notifTime(slot);
-  notifBox(pen, 20, 20, NOTIF_W - 40, NOTIF_H - 40, 34, '#0b3b40');
-  notifText(pen, 'NEXT CLASS', 56, 72, 28, '#5fe0bd', 300);
-  const width = notifText(pen, time, 56, 148, 82, '#ffffff', 560);
-  notifText(pen, half, 56 + width + 16, 160, 34, '#5fe0bd', 90);
-  notifText(pen, slot.subject, 56, 248, 58, '#ffffff', NOTIF_W - 112);
-  const badge = notifBadge(pen, slot.class || '', NOTIF_W - 56, 328, 30, 400);
-  if (slot.room) notifText(pen, `Room ${slot.room}`, 56, 328, 30, '#cfe5e0', NOTIF_W - 112 - badge - 20);
+  const width = notifText(pen, time, 40, 152, 84, '#0b3b40', 560);
+  notifText(pen, half, 40 + width + 16, 164, 34, '#12796f', 90);
+  notifText(pen, slot.subject, 40, 250, 58, '#0f2a2e', NOTIF_W - 80);
+  const badge = notifBadge(pen, slot.class || '', NOTIF_W - 30, 340, 30, 400);
+  if (slot.room) notifText(pen, `Room ${slot.room}`, 40, 340, 30, '#4b6466', NOTIF_W - 90 - badge);
   return canvas.toDataURL('image/png');
 }
 

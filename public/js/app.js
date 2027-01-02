@@ -8611,16 +8611,17 @@ async function checkAndTriggerTimetableNotifications() {
         return `${timePart} : ${s.subject} [${s.class}]`;
       });
 
-      // The first lines show while the notification is small; the full list is for phones without pictures
-      const first = todaySlots[0];
+      const picture = lines.length > 0 && notifShowsPictures()
+        ? notifPicture(notifDayCard, { slots: todaySlots, appName, day: todayName })
+        : undefined;
       const bodyText = lines.length > 0
-        ? `${todayName} · ${lines.length} ${lines.length === 1 ? 'class' : 'classes'}\nFirst: ${notifTime(first).join(' ').trim()} ${first.subject}\n\n` + lines.join('\n')
+        ? `Today's Schedule (${todayName}):\n` + lines.join('\n')
         : `No classes scheduled for you today (${todayName}). Have a wonderful day!`;
 
       // Trigger phone notification: headline is App Name
-      showAppNotification(appName, {
-        body: bodyText,
-        image: lines.length > 0 ? notifPicture(notifDayCard, todaySlots) : undefined,
+      showAppNotification(picture ? "Today's Schedule" : appName, {
+        body: picture ? '' : bodyText,
+        image: picture,
         tag: `tt-summary-${myAccountKey}-${todayStr}`,
         actions: [
           { action: 'snooze', title: 'Snooze' },
@@ -8656,9 +8657,10 @@ async function checkAndTriggerTimetableNotifications() {
             const body = `Next Subject\n${slot.subject} (${timePart}) [${slot.class}]${slot.room ? ' • Room ' + slot.room : ''}`;
 
             // Trigger phone notification with Snooze and OK
-            showAppNotification(appName, {
-              body,
-              image: notifPicture(notifNextCard, slot),
+            const picture = notifShowsPictures() ? notifPicture(notifNextCard, { slot, appName }) : undefined;
+            showAppNotification(picture ? `Next: ${slot.subject}` : appName, {
+              body: picture ? '' : body,
+              image: picture,
               tag: `tt-class-${myAccountKey}-${slotKey}`,
               actions: [
                 { action: 'snooze', title: 'Snooze' },
